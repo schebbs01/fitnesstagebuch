@@ -51,7 +51,7 @@ Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A
 **Handgriffe von Micha:**
 
 - Vor Etappe A: Git für Windows und Node.js (LTS) installieren. Erledigt.
-- Zu Beginn von Etappe A: die 8 Testeinträge (`eintraege`) im echten Konto in der Firebase-Konsole löschen. Danach die Test-App „T2“ vom Home-Bildschirm löschen.
+- Zu Beginn von Etappe A: die 8 Testeinträge (`eintraege`) im echten Konto in der Firebase-Konsole löschen. Danach die Test-App „T2“ vom Home-Bildschirm löschen. Erledigt (27.11.2026). Die Konten in Authentication bleiben bestehen: Testkonto für Etappe A, echtes Konto ab Etappe B.
 - Zu Beginn von Etappe B: Wechsel ins echte Konto.
 - Nach Version 0, falls die Lauf-Historie übernommen wird: frischen Export aus Garmin ziehen.
 
