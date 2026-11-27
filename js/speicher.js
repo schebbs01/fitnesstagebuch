@@ -143,9 +143,19 @@ export async function legeKopieAn(uid, { konto, schemaVersion, bestand, anlass }
   return id;
 }
 
+/**
+ * Liest die Köpfe der Kopien vom Server. Zwei Versuche, weil die Verbindung direkt nach dem Öffnen
+ * der App vom Home-Bildschirm oft noch nicht steht. Danach der Zwischenspeicher, sonst der erste Fehler.
+ */
 export async function listeKopien(uid) {
-  let snap;
-  try { snap = await getDocsFromServer(kopienSammlung(uid)); } catch (_) { snap = await getDocs(kopienSammlung(uid)); }
+  let ersterFehler = null, snap = null;
+  for (let versuch = 0; versuch < 2 && !snap; versuch++) {
+    try { snap = await getDocsFromServer(kopienSammlung(uid)); }
+    catch (e) { ersterFehler = ersterFehler || e; await new Promise((r) => setTimeout(r, 1500)); }
+  }
+  if (!snap) {
+    try { snap = await getDocs(kopienSammlung(uid)); } catch (_) { throw ersterFehler; }
+  }
   return snap.docs.map((d) => d.data()).sort((a, b) => b.erstellt_am.localeCompare(a.erstellt_am));
 }
 

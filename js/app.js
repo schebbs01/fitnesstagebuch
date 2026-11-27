@@ -202,7 +202,9 @@ function vWiederherstellen() {
 
   if (wh.phase === "quelle") {
     const kopien = wh.kopien === null ? `<p class="small">Kopien werden geladen …</p>`
-      : wh.kopien === "fehler" ? `<p class="small">Kopien sind nur mit Internet sichtbar.</p>`
+      : wh.kopien === "fehler" ? `<div class="hinweis"><b>Kopien nicht geladen</b>
+          <span>${navigator.onLine ? "" : "Kopien sind nur mit Internet sichtbar. "}Fehler: ${esc(wh.kopienFehler)}</span>
+          <button class="btn secondary" data-a="whKopienLaden">Erneut laden</button></div>`
       : wh.kopien.length === 0 ? `<p class="small">Noch keine automatische Kopie vorhanden.</p>`
       : `<div class="zeilen">${wh.kopien.map((k) => `<button class="zeile" data-a="whKopie" data-id="${esc(k.id)}">
           <span class="stack"><b>${esc(zeitpunktKurz(k.erstellt_am))}</b>
@@ -300,7 +302,16 @@ function exportiere() {
 }
 
 async function ladeKopien() {
-  try { st.wh.kopien = await sp.listeKopien(st.nutzer.uid); } catch (_) { st.wh.kopien = "fehler"; }
+  if (!st.wh) return;
+  st.wh.kopien = null;
+  st.wh.kopienFehler = "";
+  zeichne();
+  try {
+    st.wh.kopien = await sp.listeKopien(st.nutzer.uid);
+  } catch (e) {
+    st.wh.kopien = "fehler";
+    st.wh.kopienFehler = sp.fehlerText(e);
+  }
   zeichne();
 }
 
@@ -371,6 +382,7 @@ const aktionen = {
   whAbbrechen: () => { st.wh = null; st.ansicht = "verwalten"; },
   whZurueck: () => { st.wh.phase = "quelle"; st.wh.quelle = null; },
   whKopie: (el) => { waehleKopie(el.dataset.id); },
+  whKopienLaden: () => { ladeKopien(); },
   whLos: () => { stelleWiederHer(); },
 };
 
