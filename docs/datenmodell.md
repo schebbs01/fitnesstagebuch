@@ -392,7 +392,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - `meta/zustand` trägt `schema_version`. Die App kennt ihre eigene Schemaversion.
 - **Ältere Version in der Cloud:** Die App legt zuerst eine Vollkopie unter `sicherungen` ab (wegen der Größengrenze je Dokument in Teilen, mit `erstellt_am`, `schema_version` und Zahl der Teile), stellt dann alle Dokumente um und setzt zuletzt `schema_version`. Die Umstellung braucht Netz. Ohne Netz meldet die App, dass sie auf Netz wartet.
 - **Neuere Version in der Cloud:** Die App schreibt nichts und bittet um ein Update.
-- Es bleiben die letzten drei Kopien (Vorschlag, in Etappe A festlegen).
+- Es bleiben die letzten drei Kopien (festgelegt 27.11.2026, Etappe A).
 
 ### Anzeige und Verwaltung
 
@@ -489,7 +489,7 @@ Jede Etappe ist am iPhone ausprobierbar und wird dort abgenommen, bevor die näc
 
 | Etappe | Inhalt | Abnahme am iPhone |
 |---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, `meta` und Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen anlegen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite mit „Zuletzt“; Verlaufsliste mit Bearbeiten und Löschen. Läuft im **Testkonto**. | Schnelleintrag in 2 Tipps; vorbefüllte Felder werden beim Antippen markiert; offline erfasst kommt an; Export und Wiederherstellen ergeben denselben Bestand; eine Schemaänderung legt eine Kopie an. |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, `meta` und Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen anlegen, umbenennen und Messgrößen ergänzen (inkl. zweite Übung einer eigenständigen Trainingsart); Kern der Bearbeiten-Ansicht (Satzzeilen, Haken, Satzmenü); Schnelleintrag; Grease the Groove; einfache Startseite mit „Zuletzt“; Verlaufsliste mit Bearbeiten und Löschen. Läuft im **Testkonto**. | Schnelleintrag in 2 Tipps; vorbefüllte Felder werden beim Antippen markiert; offline erfasst kommt an; Export und Wiederherstellen ergeben denselben Bestand; eine Schemaänderung legt eine Kopie an. |
 | **B Training erfassen** | Laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, drei Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, „Alle abhaken“, Blockdauer, Abschluss, Bearbeiten fertiger Workouts, **Start aus dem Verlauf**. Danach **echte Nutzung im echten Konto.** | Ein echtes Training komplett erfasst; Stoppuhr übersteht Sperre und Schließen; Schwelle für gesammeltes Abhaken passt. |
 | **C Vorlagen** | „Workout anlegen“, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf mit Kennzeichnung, Frage nach dem Abschluss. | Zwei Durchläufe derselben Vorlage; Frage erscheint nur bei spontanem oder geändertem Workout. |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung (Übungen, Trainingsarten, Vorlagen) mit Lösch- und Archivregeln, je Seite nachträglich ändern. | Summen stimmen mit eigener Erwartung überein (je Seite, Aufwärmsatz, archiviert). |
@@ -498,7 +498,7 @@ Jede Etappe ist am iPhone ausprobierbar und wird dort abgenommen, bevor die näc
 
 ## 16. Offene Punkte für den Bau
 
-1. **Zahl der automatischen Kopien:** Vorschlag drei, in Etappe A festlegen.
+1. **Zahl der automatischen Kopien:** drei (festgelegt 27.11.2026).
 2. **Umstellung ohne Netz:** Die App wartet auf Netz. Prüfen in Etappe A, ob das im Alltag stört.
 3. **Schwelle für gesammeltes Abhaken:** Vorschlag 10 Sekunden, in Etappe B prüfen.
 4. **Bezeichnung „Dauer im Satz“** in der Auswertung: Vorschlag „Übungszeit“, in Etappe D festlegen.

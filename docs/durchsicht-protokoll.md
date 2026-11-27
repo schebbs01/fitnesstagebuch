@@ -384,6 +384,15 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 
 *Entscheidungen während des Baus, die vom Datenmodell abweichen oder es ergänzen. Je Eintrag: Datum, Etappe, was und warum. Das Datenmodell wird jeweils mitgeändert.*
 
+### 27.11.2026, Etappe A: Zuschnitt
+
+- **Bearbeiten-Ansicht schon in A.** Grease the Groove („Sätze bearbeiten“) und das Bearbeiten aus dem Verlauf nutzen laut Datenmodell dieselbe Ansicht wie das laufende Workout, das erst in B kommt. Entscheidung: In A entsteht der Kern dieser Ansicht (Block mit Satzzeilen, Werte, Haken, Satzmenü mit Aufwärmsatz und Löschen, „+ Satz“). B ergänzt Stoppuhr, Formate und Abschluss. Grund: keine Wegwerf-Ansicht, die in B ersetzt werden müsste.
+- **Übungen und Trainingsarten in A anlegen und ändern.** Zusätzlich zum Anlegen: Umbenennen und Messgrößen ergänzen. Grund: Ein Tippfehler im Namen soll nicht bis Etappe D stehen bleiben. Löschen, Archivieren und „je Seite“ nachträglich ändern bleiben in D.
+- **Etappe A in vier Teilschritten,** jeder am iPhone kurz anschaubar: 1 Anmeldung, Spiegelung, Sicherung; 2 Trainingsarten und Übungen; 3 Schnelleintrag und Grease the Groove; 4 Startseite und Verlauf.
+- **Festgelegt aus den offenen Punkten:** drei automatische Kopien vor Schemaänderungen (Vorschlag übernommen). Schalter für Grease the Groove zunächst im Schnelleintrag, wie im Datenmodell; das Benutzen zeigt, ob er dort richtig ist.
+- **Technik:** App im Wurzelordner des Repositorys, Rechenregeln in eigenen Modulen, damit Node sie ohne Build-Schritt testen kann. Jede veröffentlichte Fassung bekommt eine neue Versionsnummer, die der Service Worker als Name seines Zwischenspeichers nutzt. Sonst käme ein Update nie auf dem iPhone an, weil Technik-Test 2 die eigenen Dateien immer aus dem Zwischenspeicher lädt.
+- **Altdaten:** Firestore ist vor dem Start leer (27.11.2026, von Micha in der Konsole geprüft). Die Konten `test2@fitness.test` und das echte Konto bestehen weiter.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
