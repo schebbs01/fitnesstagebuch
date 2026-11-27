@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   baueSicherung, liesSicherung, sortiereEintraege, exportDateiname, planeErsetzen,
-  teileAuf, setzeZusammen, ueberzaehligeKopien, zaehle, leererBestand,
+  teileAuf, setzeZusammen, ueberzaehligeKopien, zaehle, leererBestand, neuesterTag,
 } from "../js/sicherung.js";
 
 const bestand = () => ({
@@ -71,6 +71,11 @@ test("Ersetzen ist wiederholbar: zweiter Lauf löscht nichts mehr", () => {
   const neu = { ...leererBestand(), eintraege: [{ id: "b" }] };
   const plan = planeErsetzen(neu, neu);
   assert.deepEqual(plan.eintraege.loeschen, []);
+});
+
+test("Neuester Eintrag für die Vorschau", () => {
+  assert.equal(neuesterTag(bestand()), "2026-11-27");
+  assert.equal(neuesterTag(leererBestand()), null);
 });
 
 test("Zählen für die Vorschau", () => {

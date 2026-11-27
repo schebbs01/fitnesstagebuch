@@ -81,6 +81,13 @@ export function liesSicherung(text) {
   };
 }
 
+/** Tag des neuesten Eintrags („2026-11-27“) oder null. Zeigt in der Vorschau, ob eine Sicherung alt ist. */
+export function neuesterTag(bestand) {
+  let max = null;
+  for (const e of bestand.eintraege || []) if (e.datum && (max === null || e.datum > max)) max = e.datum;
+  return max;
+}
+
 /** Zahlen für die Vorschau. Versteckte Übungen eigenständiger Trainingsarten zählen als Übung mit. */
 export function zaehle(bestand) {
   return Object.fromEntries(SAMMLUNGEN.map((s) => [s, (bestand[s] || []).length]));

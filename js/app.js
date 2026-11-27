@@ -1,7 +1,7 @@
 // Oberfläche des Fitness-Tagebuchs. Etappe A, Teilschritt 1: Anmeldung, Spiegelung, Sicherung.
 import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
-import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen } from "./sicherung.js";
+import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen, neuesterTag } from "./sicherung.js";
 import { sicherungsStand, datumLang, zeitpunktKurz } from "./anzeige.js";
 import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
 
@@ -183,11 +183,15 @@ function vVerwalten() {
   <div class="spacer"></div>`;
 }
 
-function vergleichsTabelle(jetzt, danach) {
+const tagKurz = (t) => (t ? t.split("-").reverse().join(".") : "–");
+
+function vergleichsTabelle(bestandJetzt, bestandDanach) {
+  const jetzt = zaehle(bestandJetzt), danach = zaehle(bestandDanach);
   const namen = { eintraege: "Einträge", uebungen: "Übungen", trainingsarten: "Trainingsarten", vorlagen: "Vorlagen" };
+  const zeile = (name, a, b) => `<tr><td>${name}</td><td>${esc(a)}</td><td class="${a !== b ? "anders" : ""}">${esc(b)}</td></tr>`;
   return `<table class="vergleich"><thead><tr><th></th><th>Jetzt</th><th>Danach</th></tr></thead><tbody>
-    ${["eintraege", "uebungen", "trainingsarten", "vorlagen"].map((k) =>
-      `<tr><td>${namen[k]}</td><td>${jetzt[k]}</td><td class="${jetzt[k] !== danach[k] ? "anders" : ""}">${danach[k]}</td></tr>`).join("")}
+    ${zeile("Neuester Eintrag", tagKurz(neuesterTag(bestandJetzt)), tagKurz(neuesterTag(bestandDanach)))}
+    ${["eintraege", "uebungen", "trainingsarten", "vorlagen"].map((k) => zeile(namen[k], jetzt[k], danach[k])).join("")}
   </tbody></table>`;
 }
 
@@ -225,7 +229,7 @@ function vWiederherstellen() {
       <dt>Konto</dt><dd>${esc(q.konto || "unbekannt")}</dd>
       <dt>Schemaversion</dt><dd>${q.schemaVersion}${lage === "umstellen" ? ` (wird auf ${SCHEMA_VERSION} angehoben)` : ""}</dd>
     </dl></div></section>
-    <section class="sec"><div class="eyebrow">Vorschau</div>${vergleichsTabelle(zaehle(st.bestand), zaehle(q.bestand))}</section>
+    <section class="sec"><div class="eyebrow">Vorschau</div>${vergleichsTabelle(st.bestand, q.bestand)}</section>
     ${fremd ? `<div class="hinweis"><b>Anderes Konto</b><span>Die Sicherung stammt aus ${esc(q.konto)}. Ihre Daten kommen in dieses Konto (${esc(st.nutzer.email)}).</span></div>` : ""}
     ${zuNeu ? `<div class="hinweis"><b>Zu neu</b><span>Diese Sicherung stammt von einer neueren Fassung der App (Schemaversion ${q.schemaVersion}). Erst die App aktualisieren.</span></div>`
       : `<p class="small">Ersetzt den gesamten Bestand, auch in der Cloud. Vorher legt die App automatisch eine Kopie des jetzigen Stands an („vor Wiederherstellen“). Damit lässt sich ein Fehlgriff rückgängig machen.</p>`}
@@ -291,7 +295,8 @@ function exportiere() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  melde(`${daten.eintraege.length} Einträge exportiert.`);
+  const n = daten.eintraege.length;
+  melde(`${n} ${n === 1 ? "Eintrag" : "Einträge"} exportiert.`);
 }
 
 async function ladeKopien() {
@@ -342,7 +347,7 @@ async function stelleWiederHer() {
     st.wh = null;
     st.ansicht = "verwalten";
     zeichne();
-    melde(`Wiederhergestellt: ${z.eintraege} Einträge, ${z.uebungen} Übungen.`, { dauer: 6000 });
+    melde(`Wiederhergestellt: ${z.eintraege} ${z.eintraege === 1 ? "Eintrag" : "Einträge"}, ${z.uebungen} ${z.uebungen === 1 ? "Übung" : "Übungen"}.`, { dauer: 6000 });
   } catch (e) {
     wh.phase = "fehler";
     wh.fehler = sp.fehlerText(e);
