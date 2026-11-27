@@ -3,7 +3,7 @@ import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
 import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen } from "./sicherung.js";
 import { sicherungsStand, datumLang, zeitpunktKurz } from "./anzeige.js";
-import { APP_VERSION } from "./version.js";
+import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -27,7 +27,7 @@ const st = {
 let beendeSpiegelung = null;
 
 /** Schreiben ist nur erlaubt, wenn der Datenstand geprüft ist und zur App passt. */
-export const darfSchreiben = () => st.schema.status === "ok";
+export const darfSchreiben = () => st.schema.status === "ok" && kontoErlaubt(st.nutzer?.email);
 
 // ---------- Meldung unten ----------
 function melde(text, { knopf, aktion, dauer = 3500 } = {}) {
@@ -73,6 +73,7 @@ function setzeSchemaStatus(status, text = "") { st.schema = { status, text }; ze
 
 async function pruefeSchema() {
   const uid = st.nutzer.uid;
+  if (!kontoErlaubt(st.nutzer.email)) return setzeSchemaStatus("falsches_konto");
   setzeSchemaStatus("pruefe");
   try {
     const { version, vomServer } = await sp.leseSchema(uid);
@@ -106,6 +107,7 @@ function schemaHinweis() {
   const s = st.schema;
   const box = (titel, text, knopf) => `<div class="hinweis" role="alert"><b>${esc(titel)}</b><span>${esc(text)}</span>${knopf || ""}</div>`;
   switch (s.status) {
+    case "falsches_konto": return box("Falsches Konto", `Angemeldet ist ${st.nutzer.email}. Diese Fassung der App ist nur zum Ausprobieren im Testkonto ${NUR_KONTO} da und speichert in keinem anderen Konto etwas. Bitte unter „Verwalten“ abmelden und mit dem Testkonto anmelden.`);
     case "pruefe": return `<p class="small">Datenstand wird geprüft …</p>`;
     case "wartet_netz": return box("Wartet auf Internet", "Die App muss den Datenstand einmal mit der Cloud abgleichen. Bis dahin wird nichts gespeichert.");
     case "umstellung": return box("Daten werden umgestellt", "Vorher entsteht eine Kopie. Bitte die App offen lassen.");
@@ -139,7 +141,7 @@ function sicherungsZeile() {
 function vHeute() {
   const n = st.bestand.eintraege.length;
   return `
-  <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}</div><h1>Heute</h1></div>
+  <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : ""}</div><h1>Heute</h1></div>
     <button class="ghost" data-a="verwalten">Verwalten</button></header>
   ${schemaHinweis()}
   <section class="sec"><div class="eyebrow">Zuletzt</div>
@@ -161,6 +163,7 @@ function vVerwalten() {
       : `<button class="link warn" style="align-self:flex-start" data-a="abmeldenFrage">Abmelden</button>`;
   return `
   <header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Verwalten</h2><span></span></header>
+  ${kontoErlaubt(st.nutzer.email) ? "" : schemaHinweis()}
   <section class="sec"><div class="eyebrow">Sicherung</div>
     <div class="karte">
       <dl class="angaben">
@@ -173,7 +176,7 @@ function vVerwalten() {
         <dt>App-Fassung</dt><dd>${esc(APP_VERSION)}</dd>
       </dl>
       <button class="btn secondary" data-a="export" ${alleGeladen ? "" : "disabled"}>JSON herunterladen</button>
-      <button class="btn secondary" data-a="whStart">Wiederherstellen</button>
+      <button class="btn secondary" data-a="whStart" ${kontoErlaubt(st.nutzer.email) ? "" : "disabled"}>Wiederherstellen</button>
     </div>
     ${abmelden}
   </section>
@@ -323,6 +326,7 @@ async function waehleKopie(id) {
 
 async function stelleWiederHer() {
   const wh = st.wh, uid = st.nutzer.uid;
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
   wh.phase = "laeuft";
   zeichne();
   try {

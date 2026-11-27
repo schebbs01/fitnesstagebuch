@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { sicherungsStand, kalendertag } from "../js/anzeige.js";
-import { APP_VERSION } from "../js/version.js";
+import { APP_VERSION, kontoErlaubt } from "../js/version.js";
+
+test("Etappe A: Schreiben nur im Testkonto", () => {
+  assert.equal(kontoErlaubt("test2@fitness.test"), true);
+  assert.equal(kontoErlaubt("jemand@example.com"), false);
+  assert.equal(kontoErlaubt(undefined), false);
+});
 
 const T0 = Date.parse("2026-11-27T12:00:00Z");
 
