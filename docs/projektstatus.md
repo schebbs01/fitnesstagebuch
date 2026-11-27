@@ -1,13 +1,14 @@
 # Projektstatus Fitness-Tagebuch
 
-Stand: 26.11.2026. Wird bei jedem größeren Schritt aktualisiert.
+Stand: 27.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 
 ## Kurzstand
 
 - **Planung abgeschlossen.** Die Durchsicht aller acht Bereiche ist erledigt (Protokoll in `claude/Durchsicht-Protokoll.md`). Ergebnis ist das **Datenmodell v0.6, Fassung für Version 0** (`docs/datenmodell.md`). Es ist die Vorgabe für den Bau.
 - **Technik geklärt:** Web-App auf dem iPhone, Daten lokal und automatisch in Firebase gespiegelt. Beide Technik-Tests bestanden.
 - **Bau im Code-Bereich der Claude-App** (26.11.2026 entschieden). Repository außerhalb von OneDrive, gesichert auf GitHub, und gültige Quelle für Datenmodell, Projektstatus und Protokoll.
-- **Nächster Schritt:** Einrichtung (Git, Node.js, GitHub-Repository), dann Etappe A (siehe Fahrplan).
+- **Einrichtung erledigt (27.11.2026):** Git und Node.js installiert, Repository `schebbs01/fitnesstagebuch` angelegt (öffentlich, wegen GitHub Pages) und erster Stand hochgeladen. Commits mit der GitHub-Ersatzadresse, damit die private E-Mail nicht öffentlich wird. GitHub Pages wird eingeschaltet, sobald die erste App-Seite existiert.
+- **Nächster Schritt:** Etappe A (siehe Fahrplan).
 
 ## Einstieg
 
@@ -30,7 +31,7 @@ Stand: 26.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 | Durchsicht der Bereiche | `docs/durchsicht-protokoll.md` (Begründung aller Entscheidungen) |
 | Cloud-Datenbank | Firebase-Projekt „Fitness Tagebuch“, verwaltet über Michas bestehendes Google-Konto, Firestore Standort Frankfurt (europe-west3). Enthält derzeit nur Testdaten aus Technik-Test 2 und das Testkonto `test2@fitness.test`. Wird für Version 0 weiterverwendet. |
 | Referenzcode | `docs/referenz/technik-test-2` (Kopie von Technik-Test 2: Anmeldung, Spiegelung, Service Worker, Zugriffsregeln) |
-| Repositorys | GitHub `schebbs01/fitnesstagebuch` (Version 0, wird in der ersten Code-Sitzung angelegt) und `schebbs01/fitnesstagebuch-test-2` (Nachweis, bleibt), Adresse `https://schebbs01.github.io/fitnesstagebuch-test-2/`. Neue Repositorys müssen in der Claude-App auf GitHub einzeln freigegeben werden, sofern dort nicht „All repositories“ gewählt ist. |
+| Repositorys | GitHub `schebbs01/fitnesstagebuch` (Version 0, öffentlich, angelegt am 27.11.2026) und `schebbs01/fitnesstagebuch-test-2` (Nachweis, bleibt), Adresse `https://schebbs01.github.io/fitnesstagebuch-test-2/`. Neue Repositorys müssen in der Claude-App auf GitHub einzeln freigegeben werden, sofern dort nicht „All repositories“ gewählt ist. |
 
 Hinweis: OneDrive-Dateien, die nur in der Cloud liegen, kann Claude nicht lesen („Immer auf diesem Gerät behalten“).
 
@@ -49,7 +50,7 @@ Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A
 
 **Handgriffe von Micha:**
 
-- Vor Etappe A: Git für Windows und Node.js (LTS) installieren.
+- Vor Etappe A: Git für Windows und Node.js (LTS) installieren. Erledigt.
 - Zu Beginn von Etappe A: die 8 Testeinträge (`eintraege`) im echten Konto in der Firebase-Konsole löschen. Danach die Test-App „T2“ vom Home-Bildschirm löschen.
 - Zu Beginn von Etappe B: Wechsel ins echte Konto.
 - Nach Version 0, falls die Lauf-Historie übernommen wird: frischen Export aus Garmin ziehen.
