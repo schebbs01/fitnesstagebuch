@@ -8,7 +8,8 @@ Stand: 27.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Technik geklärt:** Web-App auf dem iPhone, Daten lokal und automatisch in Firebase gespiegelt. Beide Technik-Tests bestanden.
 - **Bau im Code-Bereich der Claude-App** (26.11.2026 entschieden). Repository außerhalb von OneDrive, gesichert auf GitHub, und gültige Quelle für Datenmodell, Projektstatus und Protokoll.
 - **Einrichtung erledigt (27.11.2026):** Git und Node.js installiert, Repository `schebbs01/fitnesstagebuch` angelegt (öffentlich, wegen GitHub Pages) und erster Stand hochgeladen. Commits mit der GitHub-Ersatzadresse, damit die private E-Mail nicht öffentlich wird. GitHub Pages wird eingeschaltet, sobald die erste App-Seite existiert.
-- **Nächster Schritt:** Etappe A (siehe Fahrplan).
+- **Etappe A läuft (seit 27.11.2026)** in vier Teilschritten: 1 Anmeldung, Spiegelung, Sicherung; 2 Trainingsarten und Übungen; 3 Schnelleintrag und Grease the Groove; 4 Startseite und Verlauf. **Teilschritt 1 gebaut,** lokal geprüft bis zur Anmeldung, wartet auf Prüfung mit dem Testkonto.
+- **Nächster Schritt:** Teilschritt 1 mit dem Testkonto prüfen, dann veröffentlichen (GitHub Pages einschalten) und am iPhone ansehen. Danach Teilschritt 2.
 
 ## Einstieg
 
@@ -41,7 +42,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | nächster Schritt |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritt 1 gebaut) |
 | **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |

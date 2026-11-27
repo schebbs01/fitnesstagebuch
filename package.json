@@ -1,0 +1,9 @@
+{
+  "name": "fitnesstagebuch",
+  "private": true,
+  "description": "Node.js dient nur den automatischen Tests, nicht der App selbst.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

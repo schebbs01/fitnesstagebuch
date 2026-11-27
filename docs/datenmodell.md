@@ -409,6 +409,7 @@ Notausgang für Anbieterwechsel und Archiv in OneDrive, nach Belieben, ohne Erin
 
 - Quelle: eine JSON-Datei oder eine der automatischen Kopien, beide über denselben Weg. Schon in Etappe A.
 - **Ersetzt den gesamten Bestand,** kein Zusammenführen.
+- **Vorher automatische Kopie** des jetzigen Stands mit Anlass „vor Wiederherstellen“ (ergänzt 27.11.2026). Sie zählt zu den drei aufbewahrten Kopien und macht einen Fehlgriff rückgängig.
 - Vorher eine Vorschau: Datum, Schemaversion, Zahl der Einträge, Übungen und Vorlagen im Vergleich zum aktuellen Stand.
 - Nur mit Netz. Ältere Schemaversionen werden angehoben, neuere abgelehnt.
 - Wiederholbar mit gleichem Ergebnis. Bricht der Vorgang ab, meldet die App das und bietet „Erneut versuchen“.

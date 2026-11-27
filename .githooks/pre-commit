@@ -1,0 +1,3 @@
+#!/bin/sh
+# Automatische Tests vor jedem Commit (CLAUDE.md: Rechenregeln als Tests, Tests laufen vor jedem Commit).
+node --test tests/ >/tmp/ft-tests.log 2>&1 || { cat /tmp/ft-tests.log; echo "Tests fehlgeschlagen, Commit abgebrochen."; exit 1; }

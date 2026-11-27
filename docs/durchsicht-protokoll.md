@@ -391,6 +391,8 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Etappe A in vier Teilschritten,** jeder am iPhone kurz anschaubar: 1 Anmeldung, Spiegelung, Sicherung; 2 Trainingsarten und Übungen; 3 Schnelleintrag und Grease the Groove; 4 Startseite und Verlauf.
 - **Festgelegt aus den offenen Punkten:** drei automatische Kopien vor Schemaänderungen (Vorschlag übernommen). Schalter für Grease the Groove zunächst im Schnelleintrag, wie im Datenmodell; das Benutzen zeigt, ob er dort richtig ist.
 - **Technik:** App im Wurzelordner des Repositorys, Rechenregeln in eigenen Modulen, damit Node sie ohne Build-Schritt testen kann. Jede veröffentlichte Fassung bekommt eine neue Versionsnummer, die der Service Worker als Name seines Zwischenspeichers nutzt. Sonst käme ein Update nie auf dem iPhone an, weil Technik-Test 2 die eigenen Dateien immer aus dem Zwischenspeicher lädt.
+- **Kopie vor dem Wiederherstellen** (ergänzt das Datenmodell): Wiederherstellen ersetzt den ganzen Bestand, auch in der Cloud. Ein Fehlgriff (falsche Datei, alte Kopie) würde alle neueren Einträge überschreiben. Deshalb legt die App vorher eine Kopie „vor Wiederherstellen“ an, die zu den drei aufbewahrten zählt. Bei „Erneut versuchen“ entsteht keine zweite Kopie vom halb ersetzten Stand.
+- **Schemaänderung am iPhone prüfen:** Am Ende von Etappe A erscheint eine Fassung mit Schemaversion 2 und einer kleinen, harmlosen Umstellung. So wird der echte Weg über Firebase geprüft, nicht nur die automatischen Tests.
 - **Altdaten:** Firestore ist vor dem Start leer (27.11.2026, von Micha in der Konsole geprüft). Die Konten `test2@fitness.test` und das echte Konto bestehen weiter.
 
 ## Parkplatz
