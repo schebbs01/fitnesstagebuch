@@ -1,0 +1,402 @@
+# Durchsicht-Protokoll Fitness-Tagebuch
+
+Angelegt: 21.10.2026. Ziel: alle Bereiche der App einzeln durchgehen, den Bestand zusammenfassen, ihn mit der Erfahrung aus dem Training abgleichen und entscheiden, was bleibt, sich ändert und in Version 0 kommt. Ein Chat pro Bereich.
+
+**Abgeschlossen am 26.11.2026.** Ergebnis ist das Datenmodell v0.6 (Fassung für Version 0), im Repository als `docs/datenmodell.md`. Es ist ab jetzt die Vorgabe für den Bau. Dieses Protokoll bleibt als Begründung der Entscheidungen. Entscheidungen, die während des Baus fallen, kommen unten in den Abschnitt „Bau“.
+
+## Spielregeln
+
+- **Ablauf jedes Chats:** 1. Bestand (was steht in Datenmodell und Skizzen) → 2. Prüfung (passt das zur Erfahrung, was fehlt, was ist zu viel) → 3. Entscheidung (bleibt, ändert sich, Version 0 oder später) → 4. Festhalten in diesem Protokoll.
+- **Jeder Chat schreibt sein Ergebnis hier hinein,** bevor er endet. Neue Chats kennen die vorigen nicht, das Protokoll ist das Gedächtnis.
+- **Das Datenmodell wird erst in Bereich 8 überarbeitet,** einmal als Fassung für Version 0. Keine Zwischenfassungen nach jedem Chat.
+- Neue Ideen, die nicht zum aktuellen Bereich gehören, kommen unten unter „Parkplatz“.
+- **Nachträgliches Korrigieren ist für Ausnahmen da, kein regelmäßiger Umweg** (festgehalten in Bereich 4). Die App soll Workarounds abschaffen, nicht neue einführen. Vorschläge nach dem Muster „läuft schon, danach korrigieren“ sind keine Lösung für den Normalfall.
+- **Wege in der Oberfläche sind beschriftet** (festgehalten in Bereich 6). Kein bloßes „›“, kein unbeschriftetes Antippen einer Karte, kein langes Drücken.
+
+## Einstieg in einen neuen Chat
+
+Zuerst die beiden Projektordner freigeben (OneDrive `01_Projekte\App Fitnesstagebuch` und Vault `01_Projekte\App_Fitness_Tagebuch`). Dann:
+
+> Durchsicht Fitness-Tagebuch, Bereich [Nr. und Name]. Lies `claude/Durchsicht-Protokoll.md` und `claude/Projektstatus.md`, dazu im Vault das Datenmodell v0.5 und im Projektordner die Bildschirmskizzen (Version 4). Arbeite nach den Spielregeln im Protokoll.
+
+*Seit Bereich 8 nicht mehr nötig. Für den Bau gilt der Einstieg im Projektstatus.*
+
+## Reihenfolge und Stand
+
+| Nr. | Bereich | Inhalt | Stand |
+|---|---|---|---|
+| 1 | Grundbegriffe | Aktivität, Übung, Messgrößen, je Seite, Aufwärmsatz | erledigt (21.10.2026) |
+| 2 | Training erfassen | Workout starten, Blöcke, Formate, Abhaken, Stoppuhr, Abschluss | erledigt (07.11.2026) |
+| 3 | Einzelerfassung | Schnelleintrag, Grease the Groove (neu) | erledigt (07.11.2026), ergänzt 26.11.2026 |
+| 4 | Vorlagen | Workout anlegen, Meine Workouts, Start aus dem Verlauf | erledigt (07.11.2026) |
+| 5 | Verwaltung | Übungen, Aktivitäten, gespeicherte Workouts | erledigt (07.11.2026) |
+| 6 | Startseite und Auswertung | Wochenüberblick, letzte Einträge, Summentabelle | erledigt (07.11.2026) |
+| 7 | Datensicherung | Export, Import, Löschen, Anforderungen aus dem Technik-Test | erledigt (26.11.2026) |
+| 8 | Abschluss | Datenmodell für Version 0, Umfang, Bau-Etappen, Fahrplan, Projektstatus neu ordnen | erledigt (26.11.2026) |
+
+## Ausgangslage (vor Bereich 1)
+
+- Technik-Test vollständig bestanden, inklusive Stoppuhr (läuft bei Sperre und geschlossener App weiter) und Offline-Betrieb (21.10.2026).
+- Bildschirmskizze Version 4 im Training benutzt: Die grundsätzliche Bedienung passt. Gefehlt hat nur Grease the Groove.
+- Vorschlag aus dem Planungschat, in Bereich 8 zu entscheiden: Version 0 in vier Etappen bauen (A Grundgerüst, Export/Import, Übungen, Schnelleintrag · B Training erfassen · C Vorlagen · D Startseite, Auswertung, Verwaltung) und schon nach Etappe B echt nutzen.
+
+## Ergebnisse je Bereich
+
+### 1 Grundbegriffe
+
+Durchgesehen am 21.10.2026 (Datenmodell v0.5, Abschnitte 5–7 und 10, Skizze Version 4 einschließlich Code).
+
+**Entschieden:**
+
+- **Freie Messgrößen nicht in Version 0.** Es gibt derzeit keine Übung, die sich mit Wiederholungen, Gewicht, Dauer und Distanz nicht erfassen lässt. Nach Version 0 grundsätzlich prüfen, ob sie überhaupt noch eingebaut werden (Parkplatz).
+- **Distanz:** Speichern weiter in Metern. Anzeige unter 1 km in m, ab 1 km in km mit bis zu zwei Nachkommastellen. Grund: Die Skizze rundet auf eine Nachkommastelle (250 m → „0,3 km“), Strecken unter 1 km kommen vor.
+- **Reihenfolge der Messgrößen** überall gleich, wie in der Workout-Zeile der Skizze: Gewicht, Wiederholungen, Distanz, Dauer. Die Skizze nutzt im Schnelleintrag noch eine andere Reihenfolge.
+- **je Seite nur an der Übung**, nicht pro Eintrag änderbar (abweichend von v0.5, Abschnitt 10). Wer eine Übung einseitig und beidseitig macht, legt zwei Übungen an: „Kettlebell Swing“ (20 Swings = 20 Wdh) und „Einarmiger Swing“ (je Seite, 10 je Seite = 20 in der Summe). Der Wert wird trotzdem in die Übung im Block kopiert, damit eine spätere Änderung an der Übung keine alten Summen verschiebt. Ungleiche Seiten (v0.5, offener Punkt 7) bleiben für später. *Ergänzt in Bereich 5: Beim Ändern fragt die App, ob die bisherigen Einträge mitgeändert werden.*
+- **Aufwärmsatz:** Der Knopf „+ Aufwärmsatz“ unter jeder Übung entfällt. Stattdessen lässt sich ein gemachter Satz als Aufwärmsatz markieren, auch nachträglich im Verlauf. Derzeit werden keine Aufwärmsätze gemacht, das kann sich ändern. Die Rechenregel bleibt (zählt nicht in Summen, Höchstgewicht und Bestwerten). Wo das Markieren sitzt, klärt Bereich 2.
+- **Eine Aktivität je Übung bleibt.** Mehrfachzuordnung (z. B. Krafttraining und Kettlebell) wird nicht eingebaut, weil sich die Summen je Aktivität sonst überschneiden und jede Übung beim Anlegen mehr Tipps kostet. „Kettlebell“ wird später ein **Schlagwort**. Schlagworte sind nicht in Version 0 nötig: Weil alle Einträge per ID auf die Übung verweisen, wirkt ein später vergebenes Schlagwort rückwirkend auf alle alten Einträge.
+- **Faustregel für Aktivitäten** (ins Datenmodell aufnehmen): Eine eigene Aktivität lohnt sich, wenn ihre Zahlen nicht in eine andere Summe gehören. Beispiel: Sprünge beim Seilspringen sollen nicht in die Wiederholungen von Krafttraining zählen.
+- **`tempo_mindestdistanz_m` nicht in Version 0**, weil es nur für Bestwerte gebraucht wird (Version 1).
+
+**Für Bereich 2 vorgemerkt:**
+
+- Format Klassisch muss **jede** Übung zulassen, auch reine Dauer-Übungen (Plank 3 × 45 s, Seitstütz 3 × 30 s je Seite). Die Skizze lässt in Klassisch nur Übungen mit Wiederholungen oder Gewicht zu.
+- Aufwärmsatz markieren: Vorschlag ist ein kleines Menü an der Satzzeile („Als Aufwärmsatz markieren“, „Löschen“). Kein langes Drücken, weil das in iPhone-Web-Apps schlecht auffindbar ist und mit der Textauswahl kollidiert.
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- **Begriff „Aktivität“:** Vorschlag „Trainingsart“ prüfen und festlegen. Gründe: Die Skizze muss „Aktivität“ erklären, und bei Garmin heißt jede einzelne Aufzeichnung „Aktivität“ (Verwechslung beim späteren Import). „Sportart“ passt schlecht zu „Aufwärmen“. Bis dahin heißt es weiter „Aktivität“. *Entschieden in Bereich 8: „Trainingsart“.*
+- Eigenständige Aktivität über das Feld `eigenstaendig` erkennen, wie in v0.5. Die Skizze erkennt es über den gleichen Namen, und das funktioniert nach einem Umbenennen nicht mehr.
+- Aus der Fassung für Version 0 streichen bzw. als „später“ kennzeichnen: freie Messgrößen, `tempo_mindestdistanz_m`, `je_seite` pro Eintrag änderbar.
+
+### 2 Training erfassen
+
+Durchgesehen am 29.10. und 07.11.2026 (Datenmodell v0.5, Abschnitte 1, 3, 8–10, 16–17, Skizze Version 4 einschließlich Code für laufendes Workout und Abschluss).
+
+**Entschieden (alles Version 0):**
+
+- **Klassisch lässt jede Übung zu,** auch reine Dauer-Übungen. Das Planblatt zeigt nur die Messgrößen der Übung. Dauer überall einheitlich als m:ss (die Skizze sagt im Planblatt „Sekunden“, in der Zeile „Min“).
+- **Menü „…“ an jeder Satzzeile** mit „Als Aufwärmsatz markieren/aufheben“ und „Löschen“. Gleich beim Anlegen, im laufenden Workout und beim nachträglichen Bearbeiten. Behebt nebenbei eine Lücke der Skizze: Im laufenden Workout ließ sich keine Zeile löschen.
+- **Gespeicherte Workouts lassen sich bearbeiten.** Die Skizze kann ein fertiges Workout nicht mehr öffnen. Das widerspricht dem Grundsatz „jeder zählende Wert ist korrigierbar“ und der Entscheidung aus Bereich 1 (Aufwärmsatz nachträglich markieren). Ein gespeichertes Workout öffnet sich in derselben Ansicht wie das laufende, nur ohne Stoppuhr. Werte, Haken, Satzmenü, Dauer, Tag, Name und Notiz sind änderbar, dazu Löschen des ganzen Workouts. Von wo man es öffnet, klärt Bereich 6. *Geklärt in Bereich 6: aus der Verlaufsliste und aus „Zuletzt“ auf der Startseite.*
+- **Drei Formate bleiben:** Einmal, Klassisch, Frei. Frei ist laut Modell der dauerhafte Notausgang, kein Platzhalter. EMOM, AMRAP usw. kommen in Version 1 dazu, Frei bleibt danach für alles, was in kein Format passt. **Jeder Block bekommt eine optionale Notiz** (`notiz` steht im Modell schon an jedem Block), nicht nur Frei.
+- **Blockdauer aus den Uhrzeiten der Haken.** Jeder Durchgang speichert beim Abhaken die Uhrzeit (`abgehakt_am`, neu). Blockdauer = letzter Haken im Block minus letzter Haken im vorherigen Block, beim ersten Block minus Workout-Start. Ruhezeiten zwischen den Sätzen zählen zum Block, der Umbau zum nächsten Block nicht. Liegen die Haken eines Blocks innerhalb weniger Sekunden (gesammeltes Abhaken, Nachtragen), zeigt die App keine Blockdauer an. Von Hand überschreibbar (`dauer_quelle` = `eingegeben`). Grund für Version 0: Uhrzeiten lassen sich später nicht nachholen. Ersetzt die reine Handeingabe aus v0.5 für Klassisch und Frei. Bei Einmal bleibt die Dauer aus dem Durchgang. *Ergänzt in Bereich 8: Die Blockdauer wird beim Abschluss berechnet und gespeichert, beim Bearbeiten nicht neu berechnet. „Gesammelt“ heißt: mindestens zwei Haken, alle innerhalb von 10 Sekunden (Vorschlag, in Etappe B prüfen).*
+- **„Alle abhaken“ bleibt** (je Block und im Abschluss), bisher nicht genutzt, aber für größere Workouts und das Nachtragen nötig. Abhaken je Satz hat sich im Training bewährt. Die Warnung im Abschluss nennt die offenen Übungen („Kniebeuge: 1 Satz offen“) statt nur einer Zahl, damit „Alle abhaken“ eine bewusste Wahl ist. Kein automatisches Abhaken beim Ändern eines Werts, weil Gewichte oft vorher angepasst werden.
+- **Rückfrage „Vergessen zu stoppen“** nach 3 Stunden (Pause nach 1 Stunde) wie in v0.5. Nötig, weil die Stoppuhr auch bei geschlossener App weiterläuft. Start, Ende und Pausen einzeln korrigieren kommt nicht in Version 0, Dauer und Tag im Abschluss reichen.
+- **Ablauf am Block: `nacheinander` oder `im_wechsel`** (neues Feld `ablauf`, Voreinstellung `nacheinander`, Schalter im Block). Im Wechsel zeigt die App die Zeilen nach Runden (Runde 1: Push-up, Row; Runde 2: Push-up, Row). „+ Satz“ fügt dann eine ganze Runde hinzu. Ungleiche Satzzahlen bleiben möglich. Gespeichert wird weiter je Übung, an der Statistik ändert sich nichts. Die Bezeichnung „Supersatz“/„Komplex“ bleibt freier Text, die App leitet daraus nichts ab. Grund: Im Training hat gestört, bei Supersätzen und Komplexen zwischen den Übungen zu springen. Ändert die Entscheidung vom 11.10.2026 („das speichert die App nicht“). Die damalige Ablehnung galt der automatischen Markierung „im Wechsel“, nicht der Wahl am Block.
+- **Frei wird mit den Werten vom letzten Mal vorbefüllt,** wie Klassisch. In der Skizze ist die erste Zeile leer.
+- **Notiz am Workout** (im Modell vorhanden, in der Skizze nicht), optional im Abschluss und beim Bearbeiten.
+
+**Für Bereich 6 vorgemerkt:**
+
+- Verlaufsliste, aus der sich gespeicherte Workouts zum Bearbeiten öffnen lassen. Die Startseite zeigt bisher nur die letzten drei Einträge. *Erledigt in Bereich 6.*
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- Neu: `abgehakt_am` am Durchgang, `ablauf` am Block.
+- Blockdauer: Quelle `berechnet` für Klassisch und Frei aus den Haken, Regel wie oben.
+- Abschnitt 3 und Einleitung: „Mehrere Übungen in einem Block … das speichert die App nicht“ ersetzen.
+- Bearbeiten gespeicherter Workouts in Abschnitt 8 und Umfang (Abschnitt 16) aufnehmen.
+
+### 3 Einzelerfassung
+
+Durchgesehen am 07.11.2026 (Datenmodell v0.5, Abschnitte 8, 10, 12, 16; Skizze Version 4 einschließlich Code für den Schnelleintrag).
+
+**Entschieden (alles Version 0):**
+
+- **Schnelleintrag vorbefüllt.** Vorausgewählt ist die zuletzt benutzte Übung (nicht die meistgenutzte), die Felder tragen die Werte vom letzten Mal dieser Übung. Ein wiederholter Eintrag braucht damit 2 Tipps (Schnelleintrag, Speichern) statt 5–6. Gleiches Prinzip wie bei Frei (Bereich 2). Gegen eine falsche Übung hilft die Meldung nach dem Speichern, die den Namen nennt und „Rückgängig“ bietet.
+- **Reihenfolge der Messgrößen** im Schnelleintrag wie im Workout: Gewicht, Wiederholungen, Distanz, Dauer (aus Bereich 1).
+- **Grease the Groove als Tageszähler.** Bisheriges Muster: eine Übung pro Tag, etwa alle 30 Minuten ein Satz, meist mit geplanter Wiederholungszahl, die aber variieren kann.
+  - **Start:** Schalter im Schnelleintrag („über den Tag sammeln“), nur für heute. Die Satzgröße kommt vom letzten Mal und ist änderbar. Ob der Schalter im Schnelleintrag der richtige Ort ist oder ein eigener Knopf auf der Startseite besser wäre, zeigt das Ausprobieren in Version 0.
+  - **Startseite:** Solange der Tag läuft, zeigt sie eine Karte, z. B. „Push-ups heute: 3 Sätze · 30 Wdh“, mit einem großen Knopf, der die Wiederholungszahl des letzten Satzes trägt (nach 12 Wdh also „+12“). Beim ersten Satz des Tages steht dort die Zahl aus dem Start. Ein Tipp ergibt einen Satz, gespeichert mit Uhrzeit. Die Meldung „Satz 4 gespeichert · Rückgängig“ fängt Fehltipps ab.
+  - **Abweichende Zahl:** Ein zweiter Knopf daneben („andere Zahl“) öffnet direkt die Zifferntastatur, die letzte Zahl ist vorausgefüllt. Ab dann zeigt der große Knopf die neue Zahl.
+  - **Korrigieren:** Ein Tipp auf die Karte öffnet den Eintrag in der Bearbeiten-Ansicht aus Bereich 2 (Sätze ändern, löschen). *Geändert in Bereich 8: beschrifteter Link „Sätze bearbeiten“ auf der Karte statt Antippen der Karte (Regel aus Bereich 6, so umgesetzt in Skizze v5).*
+  - **Ende:** automatisch um Mitternacht. Im Verlauf steht eine Zeile, z. B. „Grease the Groove · Push-ups · 8 Sätze · 80 Wdh“.
+  - **Eine Übung gleichzeitig** in Version 0, weil bisher nur eine pro Tag gemacht wird.
+  - **Speicherung:** Ein Eintrag pro Tag, jeder Satz ist ein abgehakter Durchgang darin. Keine Dauer, damit der Tag nicht in die Trainingszeit eingeht. Die Wiederholungen zählen normal in Übung und Aktivität.
+- **Normale Schnelleinträge werden nicht zusammengeführt,** auch nicht bei derselben Übung am selben Tag. Zusammengeführt wird nur bei Grease the Groove. Zwei Läufe an einem Tag sind selten, sie bleiben zwei Einträge.
+- **Kein Tagesziel** wie in GtG Counter. Passt nicht zu „Tagebuch, kein Trainingsplaner“.
+
+**Ergänzt am 26.11.2026 (aufgefallen beim Benutzen der Skizze, Schnelleintrag Laufen, Notiz im Vault `Technik Test\Notizen Tech Check 2.md`):**
+
+- **Vorbefüllte Werte werden durch die erste Eingabe ersetzt,** ohne dass der alte Wert vorher von Hand gelöscht werden muss. Gilt für alle vorbefüllten Felder: Schnelleintrag, „andere Zahl“ bei Grease the Groove, Frei (Bereich 2) und Start aus Vorlagen (Bereich 4). Umsetzung: Beim Antippen wird der ganze Inhalt des Felds markiert. Verworfen: den letzten Wert nur grau als Platzhalter zeigen, weil der Platzhalter seit Bereich 4 „beim letzten Mal nicht gemacht“ bedeutet und ein Speichern ohne Eingabe dann keinen Wert hätte. In Etappe A am iPhone prüfen, weil das automatische Markieren in iPhone-Web-Apps nicht immer zuverlässig greift.
+
+**Für Bereich 6 vorgemerkt:**
+
+- Schnelleinträge müssen sich wie gespeicherte Workouts aus dem Verlauf öffnen, bearbeiten und löschen lassen (Grundsatz aus Bereich 2). Bisher gibt es nur „Rückgängig“ direkt nach dem Speichern. *Erledigt in Bereich 6: öffnet das Schnelleintrag-Formular mit „Löschen“.*
+- Grease-the-Groove-Karte auf der Startseite einplanen. Ein Grease-the-Groove-Tag zählt in der Wochenzahl „Einträge“ als ein Eintrag. *Erledigt in Bereich 6.*
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- Feld `schnelleintrag` (ja/nein) am Workout ersetzen durch eine Art des Eintrags: `workout`, `schnelleintrag`, `gtg`.
+- Abschnitt 8 „Wege zu einem Workout“ um Grease the Groove ergänzen. Der Schnelleintrag hat weiterhin genau einen Durchgang, Grease the Groove hat mehrere (je mit `abgehakt_am`).
+- Der Knopf leitet seine Zahl aus dem letzten Durchgang ab, eine eigene Vorgabe wird nicht gespeichert.
+- Abschnitt 14 um ein Beispiel Grease the Groove ergänzen.
+
+### 4 Vorlagen
+
+Durchgesehen am 07.11.2026 (Datenmodell v0.5, Abschnitte 8, 9, 10, 11, 15; Skizze Version 4 einschließlich Code für „Workout starten“, „Workout anlegen“ und Verwalten → Workouts).
+
+**Gefunden in der Skizze (zwei Fehler, beide über „Anpassen“):**
+
+- „Anpassen“ aus einer Vorlage, dann „Starten“: Die Vorlage wird mit dem heutigen Stand überschrieben (z. B. ohne die heute abgewählten Swings). Die Ansicht bietet dort außerdem „Workout löschen“, und das löscht die Vorlage.
+- „Anpassen“ aus dem Verlauf, dann „Starten“: Es entsteht eine zweite Vorlage mit gleichem Namen, weil der Name mitkommt, der Verweis auf die Vorlage aber nicht.
+
+**Entschieden (alles Version 0):**
+
+- **„Anpassen“ bleibt, die Stoppuhr startet erst mit „Starten“.** Anpassen ändert nur das heutige Workout, nie die Vorlage. Keine Speicherfunktion im Anpassen. „Workout löschen“ wird dort zu „Abbrechen“. Damit sind beide Fehler behoben. Die Idee, Anpassen zu streichen und im laufenden Workout zu ändern, ist verworfen (siehe Spielregel zu Workarounds).
+- **Eine Vorlage entsteht nur auf ausdrückliche Wahl.** Ein Name allein speichert nichts. In der Skizze erzeugte ein Name beim Anlegen eine Vorlage, ein Name im Abschluss nicht. Das entfällt. **Name ist optional,** auch für Vorlagen (abweichend von v0.5, dort Pflicht). Ohne Namen zeigt „Meine Workouts“ die Blöcke, wie der Verlauf.
+- **Wege zu einer Vorlage:**
+  - „Für später speichern“ beim Anlegen. „Starten“ beim Anlegen speichert keine Vorlage.
+  - **Frage nach dem Abschluss: „Als Vorlage speichern?“** Gefragt wird nur, wenn das Workout **spontan** war (nicht aus einer Vorlage, dazu zählt auch ein Start aus dem Verlauf ohne Vorlage) **oder der Aufbau von der Vorlage abweicht**. Sonst nicht, damit ein unverändertes „Kettlebell A“ keinen Extra-Tipp kostet. Bei „Ja“ erkennt die App, ob das Workout aus einer Vorlage stammt, und bietet dann „Vorlage aktualisieren“ oder „Neue Vorlage anlegen“, sonst direkt eine neue Vorlage. Nicht bei Schnelleintrag und Grease the Groove.
+  - **Was als Abweichung zählt:** Block, Übung oder Satz hinzugefügt oder gelöscht, Format oder Ablauf geändert. Nicht als Abweichung zählen: geänderte Werte (die kommen ohnehin vom letzten Mal), beim Start abgewählte Blöcke (Wahl für den einen Tag) und nicht abgehakte Sätze.
+  - **Gespeichert wird der Aufbau, wie er im Workout geplant war,** also mit den nicht abgehakten Zeilen. Sonst würde aus 3 × 10 nach einem schwachen Tag eine Vorlage mit 2 Sätzen.
+  - Kein „Als Vorlage speichern“ in der Bearbeiten-Ansicht eines fertigen Workouts, weil dort die nicht abgehakten Zeilen schon verworfen sind. Vergessen ist kein Problem: Der Start aus dem Verlauf bleibt ein vollwertiger Weg.
+  - Vorlage direkt bearbeiten und löschen: in der Verwaltung (Bereich 5).
+- **Werte beim Start aus einer Vorlage kommen vom letzten Durchlauf dieser Vorlage.** Die Vorlage legt den Aufbau fest (Blöcke, Übungen, Satzzahl), jede Zeile trägt den Wert vom letzten Mal. Gleiches Prinzip wie Schnelleintrag und Frei (Bereiche 2 und 3). *Ergänzt in Bereich 5: Wurde die Vorlage nach dem letzten Durchlauf in der Verwaltung geändert, gelten einmal die Werte aus der Vorlage.*
+  - **Beim letzten Mal nicht gemachte Sätze** bleiben als leere Zeile stehen, gekennzeichnet mit einem **kurzen Zeichen statt Text**, der Wert aus der Vorlage steht grau als Platzhalter darin. Ein Tipp auf den Haken übernimmt den Platzhalter. Beispiel: Vorlage 3 × 10 Get-ups, gemacht 10 und 8 → nächster Start zeigt 10, 8 und eine gekennzeichnete leere Zeile mit Platzhalter 10. So ist sichtbar: 3 geplant, 2 gemacht. **Keine 0 als Wert,** weil ein Gewohnheits-Tipp sonst einen Satz mit 0 Wiederholungen speichert.
+  - **Noch nie gemacht:** Werte aus der Vorlage.
+  - **Beim letzten Start abgewählte Blöcke:** Werte aus dem letzten Durchlauf, in dem der Block dabei war.
+- **„Meine Workouts“ nach „zuletzt gemacht“ sortiert.** Noch nie gemachte Vorlagen stehen oben, weil eine neu angelegte meist für das nächste Training gedacht ist.
+- **Start aus dem Verlauf** bleibt wie in der Skizze: letzte 7 Tage, „Ältere anzeigen“ auf 30 Tage. Schnelleinträge und Grease-the-Groove-Tage erscheinen dort nicht. Stammt das Workout aus einer Vorlage, wird deren Verweis übernommen.
+
+**Beim Ausprobieren in Version 0 prüfen:**
+
+- Passt die Regel für die Frage nach dem Abschluss, oder fehlt die Frage in Fällen, in denen sie gebraucht wird?
+
+**Für Bereich 5 vorgemerkt:**
+
+- In der Verwaltung ist der einzige Ort, an dem eine Vorlage direkt geändert wird. Die Ansicht dort braucht kein „Starten“ und kein „Anpassen“, aber „Löschen“ (mit der Regel aus v0.5, Abschnitt 15: intern nur archiviert, wenn Workouts darauf verweisen). *Erledigt in Bereich 5.*
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- **Vorgabe als Liste geplanter Zeilen** je Übung im Block (je Zeile Werte je Messgröße, ggf. Aufwärmsatz), statt eines einzelnen Wertesatzes plus `saetze` im Rahmen. v0.5 kann „6, 6, 5“ aus dem Verlauf oder vier Frei-Zeilen nicht abbilden. Die Skizze arbeitet schon so.
+- Vorlagen tragen auch `ablauf` und die Blocknotiz (Bereich 2).
+- **Verweis vom Block auf seinen Vorlagen-Block** (z. B. `vorlage_block_id`), damit die Werte-Regel „letzter Durchlauf, in dem der Block dabei war“ und der Vergleich auf Abweichung funktionieren.
+- Abschnitt 11 „Entstehung“ neu fassen: Name optional, Vorlage nur auf Wahl, Frage nach dem Abschluss mit Regel. Den Weg „Anlegen mit Namen und direkt Starten erzeugt nebenbei eine Vorlage“ streichen (auch in Abschnitt 8).
+- Abschnitt 11 „Starten“: Werte-Regel vom letzten Durchlauf aufnehmen, Anpassen ändert nie die Vorlage.
+- Abschnitt 8 „Aus dem Verlauf starten“: Schnelleinträge und Grease the Groove ausgenommen.
+- Abschnitt 14, Beispiel 1 „Kettlebell A“ an die neuen Regeln anpassen.
+
+### 5 Verwaltung
+
+Durchgesehen am 07.11.2026 (Datenmodell v0.5, Abschnitte 6, 7, 11, 15; Skizze Version 4 einschließlich Code für Verwalten, Übungs- und Aktivitätsformular).
+
+**Gefunden in der Skizze:**
+
+- **Werte einer Vorlage ändern wirkt nicht.** Seit Bereich 4 kommen die Werte beim Start vom letzten Durchlauf. Die Verwaltung zeigt die Werte aus der Vorlage (z. B. 16 kg), der Start bringt die vom letzten Mal (18 kg). Eine Änderung auf 20 kg in der Verwaltung wäre wirkungslos.
+- **Vorlage löschen** in der Verwaltung löscht sofort, ohne die Archivregel. Die Ansicht bietet außerdem „Starten“ und „Für später speichern“.
+- **Übungen lassen sich nicht löschen,** nur archivieren. Eine Übung mit Tippfehler bliebe für immer im Bestand.
+- **Archivierte Übung mit gleichem Namen:** Der Namensvorschlag beim Anlegen übergeht exakt gleiche Namen, so entsteht eine doppelte Übung. In „Übung wählen“ erscheint weder ein Treffer noch „neu anlegen“ (Sackgasse).
+- **Eigenständige Aktivitäten:** Die versteckte Übung (z. B. „Laufen“) steht im Reiter Übungen und lässt sich dort umbenennen, danach gilt die Aktivität nicht mehr als eigenständig. Die Messgrößen von Laufen sind nur dort änderbar, im Aktivitätsformular nicht.
+- **Aktivitäten** lassen sich weder löschen noch archivieren.
+- Im Übungsformular fehlt der Hinweis, dass Umbenennen und Wechsel der Aktivität auch alte Einträge betreffen. Im Aktivitätsformular steht er.
+
+**Entschieden (alles Version 0):**
+
+- **Vorlagen sind in der Verwaltung vollständig änderbar,** Aufbau und Werte. Die Verwaltung zeigt die Werte, mit denen der nächste Start tatsächlich beginnt (also die vom letzten Durchlauf, sonst die aus der Vorlage). Wer dort ändert und speichert, legt den Stand für den nächsten Start fest. Regel beim Start: Wurde die Vorlage nach ihrem letzten Durchlauf in der Verwaltung gespeichert, gelten die Werte aus der Vorlage, sonst die vom letzten Durchlauf. Danach gilt wieder „Werte vom letzten Durchlauf“. Ergänzt die Werte-Regel aus Bereich 4. Verworfen: nur den Aufbau änderbar machen (die Verwaltung ist zum Ändern da).
+- **Vorlagen-Ansicht in der Verwaltung:** „Speichern“ und „Abbrechen“, kein „Starten“, kein „Für später speichern“, kein „Anpassen“. „Löschen“ mit Rückfrage, intern nur archiviert, wenn Workouts auf die Vorlage verweisen. Die Liste ist sortiert wie „Meine Workouts“ (zuletzt gemacht, noch nie gemachte oben).
+- **Übung löschen:** ein Knopf „Löschen“ mit derselben Regel wie bei Vorlagen. Ohne Einträge und ohne Verwendung in einer Vorlage wird die Übung wirklich gelöscht, sonst archiviert. Die Meldung sagt, was passiert ist. Archivierte Übungen haben „Wieder einblenden“ und stehen am Ende ihrer Gruppe. In Vorlagen bleibt eine archivierte Übung erhalten, sie fehlt nur in den Auswahllisten.
+- **je Seite ändern mit Rückfrage:** Hat die Übung schon Einträge, fragt die App „Nur für neue Einträge“ oder „Auch für die bisherigen N Einträge“. So lässt sich ein beim Anlegen vergessenes „je Seite“ korrigieren, ohne die Entscheidung aus Bereich 1 (Wert wird in den Eintrag kopiert) aufzugeben.
+- **Eigenständige Aktivitäten:** Die versteckte Übung erscheint nicht im Reiter Übungen. Das Formular einer eigenständigen Aktivität zeigt Name und Messgrößen.
+- **Aktivität löschen** nur, wenn sie keine Übungen hat. Sonst Hinweis „Erst Übungen verschieben oder löschen“. **Kein eigenes Archivieren:** Eine Aktivität verschwindet aus der Auswahl, sobald alle ihre Übungen archiviert sind. Eine eigenständige Aktivität folgt der Regel ihrer Übung (mit Einträgen archiviert, sonst gelöscht).
+- **Archivierte Übungen beim Neuanlegen und Suchen:** Bei gleichem oder ähnlichem Namen zeigt die App „Push-up ist archiviert · wieder einblenden“, statt eine zweite Übung anzulegen.
+- **Hinweis im Übungsformular:** „Umbenennen und Wechsel der Aktivität wirken auch auf alte Einträge.“
+- Übungen zusammenführen und Schlagworte bleiben aufgeschoben.
+
+**Für Bereich 6 vorgemerkt:**
+
+- Archivierte Übungen und ausgeblendete Aktivitäten zählen in Summentabelle und Wochenüberblick weiter mit. Festlegen, ob und wie sie dort erkennbar sind. *Erledigt in Bereich 6.*
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- **Eigenes Datum für Änderungen aus der Verwaltung** an der Vorlage (z. B. `werte_geaendert_am`), nicht das allgemeine `geaendert_am`. Grund: „Vorlage aktualisieren“ nach einem Workout (Bereich 4) ändert die Vorlage auch, dort sollen aber weiter die Werte vom letzten Durchlauf gelten. Werte-Regel in Abschnitt 11 entsprechend ergänzen.
+- Abschnitt 6: Feld `archiviert` an der Aktivität streichen, Löschregel (nur ohne Übungen) und Ausblenden über die Übungen aufnehmen.
+- Abschnitt 7: `je_seite` ändern mit Rückfrage „nur neue / auch bisherige Einträge“ statt „betrifft nur künftige Einträge“.
+- Abschnitt 15: Übung ohne Einträge und ohne Vorlage wird echt gelöscht. Eine Übung in einer Vorlage wird archiviert.
+
+### 6 Startseite und Auswertung
+
+Durchgesehen am 07.11.2026 (Datenmodell v0.5, Abschnitte 6, 12, 16; Skizze Version 4 einschließlich Code für Startseite und Wochenzahlen).
+
+**Gefunden in der Skizze:**
+
+- **Summentabelle fehlt ganz.** Kein Bildschirm, kein Weg dorthin, obwohl sie im Umfang von Version 0 steht.
+- **Kachel „Std. trainiert“ unter einer Stunde falsch:** Aus 45:12 wird „45 Std.“, weil der Code bei m:ss die Sekunden abschneidet.
+- **Kachel „km gelaufen“ hängt an einer festen Aktivitäts-ID.** In der echten App legt der Nutzer Aktivitäten selbst an. Alle Distanzen zusammenzählen geht nicht, weil dann Schwimmen oder kurze Tragestrecken mitzählen.
+- **„Zuletzt“ nicht antippbar, keine Verlaufsliste.**
+- „Letzte Sicherung: vor 3 Tagen“ ist fest eingetragen (Bereich 7).
+
+**Gefunden im Datenmodell:**
+
+- **Höchstgewicht je Aktivität ist bedeutungslos** (Get-up und Kniebeuge in einer Zahl). Höchstgewicht nur je Übung.
+- **Zwei Dauern verwechselbar:** Trainingsdauer (Workout-Dauer, Frage 1) und Dauer im Satz (Plank, Lauf). Sie brauchen in der Auswertung getrennte Bezeichnungen.
+
+**Entschieden (alles Version 0):**
+
+- **Wochenüberblick:** drei Kacheln, Woche Montag bis Sonntag.
+  - *Einträge:* Workout, Schnelleintrag und Grease-the-Groove-Tag zählen je 1.
+  - *Trainingsdauer:* unter 1 Stunde „45 Min“, ab 1 Stunde „1:30 Std.“.
+  - *Distanz:* **Schalter an der Aktivität „Kilometer auf der Startseite zeigen“**, gesetzt bei genau einer Aktivität (hier Laufen). Die Kachel trägt deren Namen. Anzeige nach der Regel aus Bereich 1 (unter 1 km in m).
+  - Archivierte Übungen zählen mit, ohne Kennzeichnung.
+- **Weg zur Auswertung:** beschrifteter Knopf **„Auswertung“** auf der Startseite. Kein bloßes „›“ und kein unbeschriftetes Antippen einer Karte.
+- **Verlauf:** „Zuletzt“ zeigt weiter drei Einträge, dazu ein beschrifteter Weg zur ganzen Liste. Die Liste läuft nach Datum, gegliedert nach Monaten, ohne Filter und Suche. Jede Zeile ist antippbar, auch die drei auf der Startseite.
+  - Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht aus Bereich 2.
+  - **Schnelleintrag öffnet das Schnelleintrag-Formular,** vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“. Grund: In der Workout-Ansicht stünden bei einem Lauf zwei Dauerfelder (Workout und Satz).
+- **Auswertung (Summentabelle):**
+  - Umschalter **Monat / Jahr** mit Wechsel ‹ November 2026 › bzw. ‹ 2026 ›. Das Jahr kommt gleich in Version 0.
+  - Kopfzeile: „Trainiert: 14:30 Std. · 18 Einträge“ (Summe der Workout-Dauern, Zahl der Einträge).
+  - Je Aktivität eine Summenzeile, darunter eingerückt ihre Übungen.
+  - Spalten nur für Messgrößen, die die Übung hat: Wiederholungen, Distanz, Dauer im Satz (eigene Bezeichnung, nicht „Dauer“), Höchstgewicht **nur je Übung**. Bei Distanz und Dauer zusätzlich Tempo aus den Summen.
+  - Archivierte Übungen zählen mit und stehen grau mit „archiviert“, damit die Aktivitätssumme zu den sichtbaren Zeilen passt.
+  - Grund für Version 0 trotz kurzer Laufzeit: Nur hier ist sichtbar, ob die Rechenregeln (je Seite, Aufwärmsatz, nicht abgehakt) der eigenen Erwartung entsprechen.
+- **Grease-the-Groove-Karte** direkt unter „Heute“, vor dem Wochenüberblick. Sie kann neben der Karte eines laufenden Workouts stehen.
+
+**Für Bereich 7 vorgemerkt:**
+
+- Platz für die Sicherungsanzeige auf der Startseite (bisher fest „vor 3 Tagen“). *Erledigt in Bereich 7: Zeile mit dem Stand der Spiegelung.*
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- Neues Feld an der Aktivität, z. B. `auf_startseite` (ja/nein, höchstens eine Aktivität). Ersetzt „Laufkilometer“ im Wochenüberblick (Abschnitt 12).
+- Abschnitt 6: Höchstgewicht aus den Summen je Aktivität streichen, nur je Übung.
+- Abschnitt 12: Dauer im Satz in der Auswertung eigen bezeichnen, getrennt von der Trainingsdauer. „Summe je Zeitraum“ in Version 0: Monat und Jahr.
+- Abschnitt 16: Startseite mit Knopf „Auswertung“, Verlaufsliste mit Bearbeiten, Summentabelle mit Monat und Jahr.
+- Verlauf sortiert nach `datum`, nicht nach `erstellt_am` (Tag ist beim Abschluss änderbar).
+
+### 7 Datensicherung
+
+Durchgesehen am 07./08.11. und 26.11.2026 (Datenmodell v0.5, Abschnitte 3, 13, 15, 16; Skizze Version 4; Code und Testexporte von Technik-Test 1 und 2; Anleitung, Ergebnistabelle und kopierte Stati von Technik-Test 2).
+
+**Bestand:**
+
+- Datenmodell: JSON-Export mit allen Daten, `schema_version`, `exportiert_am`, Import ohne Datenverlust auch aus älteren Schemaversionen, Erinnerung nach 7 Tagen, CSV/Markdown nur zum Lesen (Version 1).
+- Skizze: nur der feste Satz „Letzte Sicherung: vor 3 Tagen“, kein Bildschirm und kein Weg für Export oder Import.
+- Technik-Test: Export über „Herunterladen“, dann von Hand nach OneDrive. Import ergänzt nur Einträge mit neuer ID.
+
+**Gefunden bei der Prüfung:**
+
+- **Grundproblem:** Die Sicherung hängt an einer Gewohnheit (wöchentlich 4–6 Tipps bis OneDrive), die die App weder erzwingen noch prüfen kann. Ob die Datei wirklich in OneDrive gelandet ist, erfährt sie nicht. Im Ernstfall ist alles seit dem letzten Export verloren. Das widerspricht der Spielregel, Workarounds abzuschaffen.
+- Die Import-Regel des Technik-Tests („nur neue IDs ergänzen“) taugt nicht für die echte App, in der sich fast alles ändern und löschen lässt: Gelöschtes käme zurück, Änderungen einer neueren Datei würden übersprungen.
+- Weitere Punkte für die Feinregeln: Erinnerung nur sinnvoll, wenn seither etwas Neues erfasst wurde; Schema ändert sich während der Bau-Etappen (Dateien älterer Versionen anheben, neuere ablehnen); Import muss ganz oder gar nicht wirken; Testdaten aus Etappe A müssen vor echter Nutzung weg; laufendes Workout und Grease-the-Groove-Tag gehören in die Sicherung.
+
+**Geprüfte Alternativen:**
+
+- Datei automatisch nach OneDrive hochladen: verworfen. Microsoft begrenzt die Anmeldung für Web-Apps auf etwa 24 Stunden, also fast tägliches Neuanmelden.
+- Supabase und Appwrite: verworfen. Kostenlose Projekte werden nach etwa 7 Tagen geringer Aktivität pausiert (passt nicht zu Urlaub oder Trainingspause), und die Offline-Spiegelung müsste selbst gebaut werden.
+- Eigener Server (NAS, Webspace mit PocketBase oder CouchDB): verworfen, Wartung von Updates, HTTPS und Erreichbarkeit.
+- Dexie Cloud: passt vom Prinzip (lokal mit Cloud-Kopie) gut, aber kleiner Anbieter, Serverstandort nicht angegeben, ab dem 4. Nutzer kostenpflichtig. War Rückfallebene für den Fall, dass der Test mit Firebase scheitert. **Nicht mehr nötig** seit Technik-Test 2.
+
+**Entschieden (bestätigt durch Technik-Test 2 am 26.11.2026):**
+
+- **Neues Fundament: lokal speichern, automatisch in Firebase spiegeln** (Google, Firestore, Standort Frankfurt europe-west3, kostenloser Spark-Tarif). Die App arbeitet weiter offline auf dem iPhone und schickt jede Änderung selbst an die Datenbank, ohne Netz später. Weil nur ein Gerät schreibt, entfällt das Zusammenführen. Wiederherstellen heißt: anmelden. Ersetzt „Daten lokal, Sicherung als Datei nach OneDrive“. Cloud-Speicherung der Trainingsdaten ist ausdrücklich in Ordnung.
+- **Anmeldung in der App mit E-Mail und Passwort,** weil Google-Anmeldung und Anmeldelink per E-Mail in einer installierten iPhone-Web-App aus der App herausführen. Das App-Konto ist unabhängig vom Google-Konto, mit dem das Firebase-Projekt verwaltet wird.
+- **Verwaltung des Firebase-Projekts über das bestehende Google-Konto,** mit Bestätigung in zwei Schritten. Ein eigenes Projektkonto lässt sich später als Inhaber eintragen, falls die App für andere geöffnet wird oder zur Coaching-Tätigkeit gehört.
+- **JSON-Export bleibt als Notausgang** (Anbieterwechsel, Archiv in OneDrive), ohne regelmäßige Pflicht.
+- **Daten von Anfang an je Konto getrennt,** mit Zugriffsregeln „nur eigene Daten“. Hält die Tür für andere Nutzer offen, ohne dass sie jetzt gebaut wird. Für eine Öffnung wären zusätzlich nötig: Registrierung, Passwort vergessen, Konto löschen, ein erster Start ohne vorhandene Daten, Impressum, Datenschutzerklärung, Auftragsverarbeitung, Klärung, ob Trainingsdaten als Gesundheitsdaten gelten (rechtlich prüfen lassen).
+
+**Technik-Test 2 (08.11.–26.11.2026): bestanden.** Test-App und Anleitung in `02_App/technik-test-2`, Anleitung mit ausgefüllter Ergebnistabelle und kopierte Stati im Vault unter `Technik Test`. Alle Fragen mit „ja“, ohne Abweichungen:
+
+- Anmeldung hält an Tag 8 (16.11.) und am letzten Testtag (26.11., 18 Tage nach Tag 1) ohne neue Anmeldung.
+- Spiegelung online in Sekunden. Offline erfasst, geändert und gelöscht, nach Schließen der App und Netzrückkehr korrekt nachgeliefert.
+- Offline-Start mit Anmeldung, Stoppuhr bei Sperre und geschlossener App.
+- Lesen und Schreiben am PC, Zugriffsschutz gesperrt, Testkonto sieht keine fremden Daten.
+- Wiederherstellen nach Neuinstallation nur durch Anmelden: alle 8 Einträge zurück, nichts doppelt.
+- JSON-Export als Notausgang funktioniert (`03_Exporte\Testexporte\ft-test2-2026-11-26-1755.json`, nach Datum sortiert).
+- „Speicher dauerhaft“ durchgehend „ja“.
+
+**Erkenntnisse aus Technik-Test 2 für die Feinregeln:**
+
+- „Letzte Anmeldung mit Passwort“ (Firebase) gilt für das Konto, nicht für das Gerät. Der Wert sprang am 08.11. von 12:06 auf 12:12, vermutlich durch die Anmeldung am PC. Taugt nicht als Nachweis, dass ein bestimmtes Gerät angemeldet blieb. Falls die App so etwas anzeigen soll, muss sie es lokal speichern.
+- Stoppuhr-Schritt verkürzt durchgeführt (42 Sekunden statt etwa 2 Minuten, Vorgabe übersehen). Unkritisch, weil das Weiterlaufen bei Sperre und geschlossener App in Test 1 belegt ist.
+
+**Gefunden im Abschluss (26.11.2026):**
+
+- **Kein eigener lokaler Speicher.** In Technik-Test 2 ist der Zwischenspeicher von Firestore selbst der lokale Speicher. Offline Gelöschtes liefert Firestore selbst nach (in Test 2 belegt). Eine Löschmarkierung (`geloescht_am`) ist nicht nötig.
+- **Spiegelung ist keine Sicherung.** Die Spiegelung überträgt Fehler genauso zuverlässig wie Einträge. Löscht ein Programmfehler oder eine fehlerhafte Schemaänderung Daten, sind sie Sekunden später auch in Frankfurt weg. Eine eingebaute Sicherung hat Firebase im kostenlosen Tarif nach bisherigem Stand nicht. Besonders riskant während der Bau-Etappen, in denen sich das Schema mehrmals ändert.
+- **Lesekontingent hängt am Zuschnitt der Daten.** Frei sind 50.000 Lesevorgänge pro Tag. War die App länger als 30 Minuten ohne Verbindung, zählt Firebase beim Öffnen jedes Dokument neu. Ist jeder Satz ein eigenes Dokument, wäre die Grenze nach etwa zwei Jahren bei mehrmaligem Öffnen am Tag erreicht. Folge wäre kein Geld (kein Zahlungsmittel hinterlegt), aber eine Spiegelung, die bis zum nächsten Morgen stillsteht.
+- **Abmelden mit offenen Änderungen:** Nicht gesicherte Änderungen bleiben in einer Warteschlange, die erst bei erneuter Anmeldung desselben Kontos weiterläuft.
+- **„Ganz oder gar nicht“ beim Import** lässt sich in Firestore ab 500 Schreibvorgängen nicht streng garantieren.
+
+**Entschieden im Abschluss (26.11.2026, alles Version 0):**
+
+- **Automatische Kopie vor jeder Schemaänderung.** Bevor die App ihre Daten auf ein neues Schema umstellt, legt sie eine Vollkopie in Firebase ab, in einem eigenen Bereich unter dem Konto (z. B. `sicherungen`), wegen der Größengrenze je Dokument in Teilen. Vorschlag zum Bau: Die letzten drei Kopien bleiben. Schützt gegen Fehler beim Bauen, ohne Handgriff. Verworfen: JSON-Export von Hand vor jeder Bau-Etappe (wieder eine Gewohnheit) und Risiko ohne Schutz tragen.
+- **JSON-Export nach Belieben, ohne Erinnerung.** Notausgang für Anbieterwechsel und Archiv in OneDrive. Export über „Herunterladen“, Einträge nach Datum sortiert. Laufendes Workout und Grease-the-Groove-Tag sind normale Einträge und damit enthalten.
+- **Anzeige auf der Startseite:** unauffällige Zeile „Alles gesichert“. Bei offenen Änderungen z. B. „3 Einträge noch nicht gesichert · kein Netz“. Deutlicher Hinweis erst, wenn Änderungen länger als 24 Stunden offen sind oder die Anmeldung fehlt. Kein Export-Datum auf der Startseite. Ersetzt den Platzhalter „Letzte Sicherung: vor 3 Tagen“.
+- **Reiter „Sicherung“ in der Verwaltung:** angemeldet als, Abmelden, Stand der Spiegelung, „JSON herunterladen“, „Wiederherstellen“.
+- **Wiederherstellen schon in Etappe A,** weil ein Export, dessen Rückweg nie geprüft wurde, keine verlässliche Sicherung ist. Quelle: eine JSON-Datei oder eine der automatischen Kopien, beide über denselben Weg.
+  - Ersetzt den gesamten Bestand, kein Zusammenführen.
+  - Vorher eine Vorschau: Datum der Datei, Schemaversion, Zahl der Workouts, Übungen und Vorlagen im Vergleich zum aktuellen Stand.
+  - Nur mit Netz. Ältere Schemaversionen werden angehoben, neuere abgelehnt.
+  - Statt strengem „ganz oder gar nicht“: Der Vorgang ist wiederholbar und führt bei Wiederholung zum selben Ergebnis. Bricht er ab, meldet die App das und bietet „Erneut versuchen“.
+  - Zurück kommen alle Trainingsdaten und Einstellungen, keine Gerätestatistik.
+- **Abmelden nur, wenn alles gesichert ist.** Sonst Hinweis, dass noch Änderungen offen sind.
+- **Dauerhafter Speicher:** beim Start weiter anfordern. Wichtig nur noch für nicht gesicherte Änderungen. Warnung nur, wenn er fehlt und gleichzeitig etwas ungesichert ist. Keine Aufforderung zum Export mehr.
+- **Kein „Alle Daten löschen“ in Version 0.** Ein solcher Knopf würde durch die Spiegelung auch in der Cloud löschen. Stattdessen Etappe A im vorhandenen Testkonto (`test2@fitness.test`) ausprobieren, echte Nutzung im echten Konto. Die Trennung je Konto erledigt das ohne Löschen.
+- **Firebase-Projekt:** dasselbe Projekt weiterverwenden. Anmeldung, Regeln und Domain sind eingerichtet, die Regeln gelten für jede Struktur unter dem eigenen Konto. Die 8 Testeinträge (`eintraege`) im echten Konto zu Beginn von Etappe A in der Konsole löschen. Die Test-App „T2“ danach vom Home-Bildschirm löschen, das Repository `fitnesstagebuch-test-2` bleibt als Nachweis.
+- **Liste „Anforderungen an Version 0 aus dem Technik-Test“** im Projektstatus neu bewertet: Erinnerung, Anzeige „zuletzt Export“ und Aufforderung zum Export entfallen. Neu: Abmelden-Schutz, Kopie vor Schemaänderung, ein Workout als ein Dokument.
+
+**Für Bereich 8 vorgemerkt (Datenmodell für Version 0):**
+
+- Abschnitt 3 „Offline-first, nur für den Eigengebrauch“ und Abschnitt 15 auf das neue Fundament umschreiben (lokal + Spiegelung in Firebase, Kopie vor Schemaänderung, JSON-Export als Notausgang, Wiederherstellen mit den Regeln oben). Teilen-Menü und Erinnerung nach 7 Tagen streichen.
+- Daten je Konto getrennt ablegen. Löschen kommt über Firestore in der Spiegelung an (Technik-Test 2), keine Löschmarkierung `geloescht_am`. Die Bemerkung dazu in Abschnitt 15 streichen.
+- **Ein Workout als ein Dokument:** Workout, Schnelleintrag und Grease-the-Groove-Tag jeweils samt Blöcken, Übungen im Block und Durchgängen in einem Firestore-Dokument. Übungen, Aktivitäten und Vorlagen je ein eigenes Dokument. Grund: Lesekontingent (siehe oben). Größengrenze je Dokument (1 MB) ist für ein Workout kein Problem.
+- Bau-Etappe A um Anmeldung, Spiegelung, Sicherungsanzeige, Reiter „Sicherung“ mit Export und Wiederherstellen sowie die Kopie vor Schemaänderung erweitern.
+- Garmin-Felder (`quelle`, `externe_id`, `zusatzdaten`) nicht in die Fassung für Version 0 übernehmen (siehe Parkplatz, 26.11.2026). Ein späterer Import bekommt seine Felder über eine neue Schemaversion.
+
+### 8 Abschluss
+
+Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v0.5, Skizze Version 5 einschließlich Code für Grease the Groove, Zugriffsregeln und JSON-Export aus Technik-Test 2). Version 5 statt Version 4, weil v5 die Bereiche 1 bis 6 schon umsetzt.
+
+**Ergebnis:** Datenmodell **v0.6, Fassung für Version 0**, im Vault unter `Datenmodell/datenmodell-fitness-tagebuch-v0.6.md`. Es setzt alle Vormerkungen aus Bereich 1 bis 7 um und ist ab jetzt die Vorgabe für den Bau. v0.5 bleibt unverändert.
+
+**Gefunden bei der Prüfung** (Lücken, die die Vormerkungen nicht schließen):
+
+- Blockdauer: Ein beim Bearbeiten Tage später gesetzter Haken hätte eine Blockdauer von Tagen ergeben.
+- Laufendes Workout: Seit Bereich 7 ein normaler Eintrag in Firebase, aber ohne Status und ohne gespeicherte offene Zeilen. Nach einem Absturz wäre der Plan weg.
+- Datum als Zeitstempel: Wochen- und Monatsgrenzen hängen an der Zeitzone, „gestern“ hat keine Uhrzeit.
+- Die Schemaversion hatte keinen Ort in der Cloud. Ohne ihn weiß die App nicht, wann sie umstellen und die Kopie anlegen muss.
+- Eine eigenständige Trainingsart, die eine zweite Übung bekommt (Laufen und Intervalllauf), stand in v0.5, hatte aber keine Oberfläche.
+- Widerspruch bei der Grease-the-Groove-Karte zwischen Bereich 3 (Antippen der Karte) und Skizze v5 (Link „Sätze bearbeiten“).
+- Beim Vergleich auf Abweichung (Bereich 4) lassen sich beim Start abgewählte und im Training gelöschte Blöcke nicht unterscheiden.
+- Etappenplan: Wer nach Etappe B echt nutzt, müsste bis Etappe C jedes Workout von Hand aufbauen.
+
+**Entschieden (alles Version 0):**
+
+- **Begriff „Trainingsart“** statt „Aktivität“, auch in den Feldnamen (`trainingsart_id`). Jetzt ohne Kosten, später nur mit Umstellung der Daten.
+- **Blockdauer** wird beim Abschluss berechnet und gespeichert, beim Bearbeiten nicht neu berechnet. Von Hand überschreibbar. „Gesammeltes Abhaken“ heißt: mindestens zwei Haken im Block, alle innerhalb von 10 Sekunden (Vorschlag, in Etappe B prüfen). Grund für „mindestens zwei“: Ein Block mit einem Satz hätte sonst nie eine Dauer.
+- **Laufendes Workout:** `status` = `laufend` oder `fertig`, höchstens ein laufendes Workout. Eine offene Zeile ist ein Durchgang ohne `abgehakt_am`, beim Abschluss verworfen. Das Feld `vorgabe` entfällt, Plan gibt es nur in Vorlagen und offenen Zeilen. Platzhalter und Kennzeichen „letztes Mal nicht gemacht“ nur an offenen Zeilen.
+- **Datum als Kalendertag** (`2026-11-26`). Im Verlauf innerhalb eines Tages nach Startzeit, sonst nach Erfassungszeit.
+- **`meta/zustand`** je Konto mit `schema_version`. Umstellung nur mit Netz, neuere Version in der Cloud → App schreibt nicht und bittet um Update.
+- **Nur auf dem Gerät, nicht gespiegelt:** der Entwurf vor „Starten“ (Anlegen, Anpassen) und der Start von Grease the Groove bis zum ersten Satz, wie in Skizze v5. Ein Grease-the-Groove-Eintrag entsteht mit dem ersten Satz.
+- **Eigenständige Trainingsart mit zweiter Übung in Version 0.** Micha läuft regelmäßig Intervalle. Eine eigene Trainingsart dafür wäre ein Workaround mit falsch aufgeteilten Kilometern. Beim ersten Anlegen fragt die App nach und bietet ein Namensfeld für die bisherige Übung (z. B. „Dauerlauf“). Danach `eigenstaendig` = nein, kein Weg zurück, kein neues Feld. Ein Intervalllauf wird mit Gesamtdistanz und Gesamtzeit als Schnelleintrag erfasst. Verworfen: auf den Parkplatz schieben.
+- **Grease-the-Groove-Karte:** Der beschriftete Link „Sätze bearbeiten“ aus Skizze v5 gilt. Bereich 3 ist angepasst.
+- **Vorlagen:** `je_seite` wird nicht in der Vorlage gespeichert, sondern beim Start aus der Übung kopiert. Übungen werden dem letzten Durchlauf über `uebung_id` zugeordnet, bei doppelter Übung im Block über die Position. Neues Feld `abgewaehlt` am Eintrag für die beim Start abgewählten Blöcke. Nach „Neue Vorlage anlegen“ verweist das Workout auf die neue Vorlage und zählt als ihr erster Durchlauf.
+- **Keine Skizze Version 6.** Datenmodell v0.6 und dieses Protokoll sind die Vorgabe. Was v5 fehlt (Rückfrage „Vergessen zu stoppen“, Sicherungsanzeige, Reiter „Sicherung“, zweite Übung einer eigenständigen Trainingsart), steht in den Bau-Etappen.
+- **Bau-Etappen**, jede am iPhone abgenommen:
+  - **A Fundament und Einzelerfassung** im Testkonto: Anmeldung, Spiegelung, Schemaversion mit Kopie, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen, Trainingsarten und Übungen, Schnelleintrag, Grease the Groove, einfache Startseite, Verlaufsliste mit Bearbeiten und Löschen. Verlaufsliste und Grease the Groove sind gegenüber dem Planungschat vorgezogen, weil Schnelleinträge korrigierbar sein müssen und Grease the Groove zur Einzelerfassung gehört.
+  - **B Training erfassen**, dazu **Start aus dem Verlauf** (vorgezogen aus C). Danach echte Nutzung im echten Konto.
+  - **C Vorlagen.**
+  - **D Auswertung und Verwaltung.**
+  - Rechenregeln ab A als automatische Tests.
+- **Fahrplan:** Reihenfolge und Abnahme je Etappe, keine Termine.
+- **Projektstatus neu geordnet:** kurzer Stand, Fahrplan, Entschieden nach Themen, offene Fragen, aufgeschoben, Nachweise der Technik-Tests am Ende.
+
+## Bau
+
+*Entscheidungen während des Baus, die vom Datenmodell abweichen oder es ergänzen. Je Eintrag: Datum, Etappe, was und warum. Das Datenmodell wird jeweils mitgeändert.*
+
+## Parkplatz
+
+*Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
+
+- **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
+- **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
+- **Schlagworte** (aus Bereich 1): erster Anwendungsfall „Kettlebell“ für Kettlebell-Übungen innerhalb von Krafttraining. Später einbauen, wirkt rückwirkend.
+- **Optik** (aus Bereich 2, wenn die Gestaltung an der Reihe ist): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
+- **Optik** (aus Bereich 4): Zeichen für „beim letzten Mal nicht gemacht“ an einer Satzzeile festlegen. Kurz, kein Text. Darf nicht mit dem Haken oder einer gesperrten Zeile verwechselbar sein.
+- **Grease the Groove mit mehreren Übungen gleichzeitig** (aus Bereich 3): erst, wenn es vorkommt.
+- **Aktivität samt Übungen ausblenden** (aus Bereich 5): erst, wenn das Einzeln-Archivieren der Übungen nervt.
+- **Verlauf filtern und durchsuchen** (aus Bereich 6): nach Übung oder Aktivität, erst wenn die Liste lang wird.
+- **App für andere Nutzer öffnen** (aus Bereich 7): technisch durch Konten und getrennte Daten vorbereitet. Nötig wären Registrierung, Passwort vergessen, Konto löschen, erster Start ohne Daten sowie Impressum, Datenschutzerklärung, Auftragsverarbeitung und rechtliche Klärung zu Gesundheitsdaten. Dann ein eigenes Google-Konto als Projektinhaber.
+- **Auswertung am PC** (aus Bereich 7): Mit der Spiegelung in Firebase grundsätzlich möglich, erst nach Version 0.
+- **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
+- **Einmalige Übernahme der 87 Läufe aus Garmin:** nach Version 0 entscheiden, wenn die Auswertung steht. Vorher zieht Micha einen frischen Export aus Garmin.

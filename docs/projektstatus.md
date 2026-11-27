@@ -1,0 +1,203 @@
+# Projektstatus Fitness-Tagebuch
+
+Stand: 26.11.2026. Wird bei jedem größeren Schritt aktualisiert.
+
+## Kurzstand
+
+- **Planung abgeschlossen.** Die Durchsicht aller acht Bereiche ist erledigt (Protokoll in `claude/Durchsicht-Protokoll.md`). Ergebnis ist das **Datenmodell v0.6, Fassung für Version 0** (`docs/datenmodell.md`). Es ist die Vorgabe für den Bau.
+- **Technik geklärt:** Web-App auf dem iPhone, Daten lokal und automatisch in Firebase gespiegelt. Beide Technik-Tests bestanden.
+- **Bau im Code-Bereich der Claude-App** (26.11.2026 entschieden). Repository außerhalb von OneDrive, gesichert auf GitHub, und gültige Quelle für Datenmodell, Projektstatus und Protokoll.
+- **Nächster Schritt:** Einrichtung (Git, Node.js, GitHub-Repository), dann Etappe A (siehe Fahrplan).
+
+## Einstieg
+
+**Bau (Code-Bereich der Claude-App):** Neue Sitzung, „Dieser Computer“, Ordner `C:\Users\micha\Code\fitnesstagebuch`. Claude Code liest `CLAUDE.md` von selbst. Erster Satz z. B.: „Etappe A, weiter beim nächsten offenen Schritt im Projektstatus.“
+
+**Planung und Abnahme (Chat-Projekt „Fitness Tagebuch“ auf claude.ai):** Der Chat liest die Dokumente aus dem GitHub-Repository.
+
+## Wo liegt was
+
+| Was | Ort |
+|---|---|
+| **Repository (gültige Fassung)** | `C:\Users\micha\Code\fitnesstagebuch`, gesichert auf GitHub. Enthält App-Code, Tests und `docs/` mit Datenmodell, Projektstatus und Durchsicht-Protokoll. Diese drei Dokumente werden nur hier gepflegt. |
+| Projektordner (Design, Exporte, Technik-Tests) | `OneDrive\01_Projekte\App Fitnesstagebuch`. Der App-Code von Version 0 liegt nicht mehr in `02_App`, sondern im Repository (außerhalb von OneDrive, wegen Git und Synchronisation). |
+| Datenmodell | `docs/datenmodell.md` im Repository. Im Vault bleibt der Stand v0.6 vom 26.11.2026 als Archiv, ältere Fassungen v0.2 bis v0.5 daneben. |
+| Bildschirmskizzen | `…\App Fitnesstagebuch\01_Design\Bildschirmskizzen\bildschirmskizzen-v5.html` (aktuell, Stand nach Bereich 1–6; `bildschirmskizzen.html` ist Version 4, `-v1` die erste Fassung) |
+| Skizze zum Durchklicken am Handy | Artifact „Fitness-Tagebuch Skizzen v5“ in claude.ai (Version 4 weiter als Artifact „Fitness-Tagebuch Skizzen“) |
+| App-Code | `…\App Fitnesstagebuch\02_App` (`technik-test` und `technik-test-2` bleiben unverändert, Version 0 kommt als eigener Unterordner) |
+| Exporte | `…\App Fitnesstagebuch\03_Exporte` (Testdaten in `Testexporte`) |
+| Notizen zu den Technik-Tests | Vault `…\App_Fitness_Tagebuch\Technik Test` (Anleitung 2 mit Ergebnistabelle, kopierte Stati, Notizen) |
+| Durchsicht der Bereiche | `docs/durchsicht-protokoll.md` (Begründung aller Entscheidungen) |
+| Cloud-Datenbank | Firebase-Projekt „Fitness Tagebuch“, verwaltet über Michas bestehendes Google-Konto, Firestore Standort Frankfurt (europe-west3). Enthält derzeit nur Testdaten aus Technik-Test 2 und das Testkonto `test2@fitness.test`. Wird für Version 0 weiterverwendet. |
+| Referenzcode | `docs/referenz/technik-test-2` (Kopie von Technik-Test 2: Anmeldung, Spiegelung, Service Worker, Zugriffsregeln) |
+| Repositorys | GitHub `schebbs01/fitnesstagebuch` (Version 0, wird in der ersten Code-Sitzung angelegt) und `schebbs01/fitnesstagebuch-test-2` (Nachweis, bleibt), Adresse `https://schebbs01.github.io/fitnesstagebuch-test-2/`. Neue Repositorys müssen in der Claude-App auf GitHub einzeln freigegeben werden, sofern dort nicht „All repositories“ gewählt ist. |
+
+Hinweis: OneDrive-Dateien, die nur in der Cloud liegen, kann Claude nicht lesen („Immer auf diesem Gerät behalten“).
+
+## Fahrplan
+
+Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgenommen, bevor die nächste beginnt. Keine Termine. Einzelheiten und Abnahmepunkte im Datenmodell, Abschnitt 15.
+
+| Etappe | Inhalt | Konto | Stand |
+|---|---|---|---|
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | nächster Schritt |
+| **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
+| **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
+| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
+
+Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A als automatische Tests mit.
+
+**Handgriffe von Micha:**
+
+- Vor Etappe A: Git für Windows und Node.js (LTS) installieren.
+- Zu Beginn von Etappe A: die 8 Testeinträge (`eintraege`) im echten Konto in der Firebase-Konsole löschen. Danach die Test-App „T2“ vom Home-Bildschirm löschen.
+- Zu Beginn von Etappe B: Wechsel ins echte Konto.
+- Nach Version 0, falls die Lauf-Historie übernommen wird: frischen Export aus Garmin ziehen.
+
+## Anforderungen an Version 0 aus den Technik-Tests
+
+Sind im Datenmodell enthalten. Hier als Prüfliste für den Bau.
+
+- Beim Start dauerhaften Speicher anfordern. Warnen nur, wenn er fehlt und gleichzeitig Änderungen noch nicht gesichert sind.
+- Export-Knopf öffnet direkt den Speichern-Dialog („Herunterladen“), nicht das Teilen-Menü.
+- Exportdatei nach Datum sortiert schreiben.
+- Wiederherstellen bringt alle Trainingsdaten und Einstellungen zurück, keine Gerätestatistik.
+- Abmelden nur, wenn alles gesichert ist.
+- Vor jeder Schemaänderung automatisch eine Vollkopie in Firebase ablegen.
+- Ein Eintrag samt Blöcken und Sätzen als ein Firestore-Dokument, wegen des Lesekontingents.
+- Vorbefüllte Felder beim Antippen ganz markieren, damit die erste Eingabe sie ersetzt. In Etappe A am iPhone prüfen.
+- „Letzte Anmeldung mit Passwort“ aus Firebase gilt für das Konto, nicht für das Gerät. Taugt nicht als Gerätenachweis.
+
+## Entschieden
+
+Begründungen im Durchsicht-Protokoll, Regeln im Datenmodell.
+
+### Plattform und Daten
+
+- Web-App statt nativer App (kein Mac), Start auf dem iPhone. Installation aus Firefox funktioniert, Safari ist nicht nötig.
+- Daten lokal und automatisch in Firebase gespiegelt (Firestore, Standort Frankfurt). Cloud-Speicherung der Trainingsdaten ist in Ordnung. Ersetzt „Daten lokal, Sicherung als Datei nach OneDrive“ (Bereich 7).
+- Anmeldung in der App mit E-Mail und Passwort. Firebase-Projekt über das bestehende Google-Konto mit Bestätigung in zwei Schritten. Daten je Konto getrennt, damit eine spätere Öffnung für andere ohne Umbau möglich bleibt.
+- Spiegelung ist keine Sicherung: automatische Vollkopie vor jeder Schemaänderung. JSON-Export nach Belieben über „Herunterladen“, ohne Erinnerung. Wiederherstellen aus Datei oder Kopie ab Etappe A, ersetzt den Bestand nach Vorschau.
+- Startseite zeigt den Stand der Spiegelung, Reiter „Sicherung“ in der Verwaltung. Kein „Alle Daten löschen“ in Version 0, Etappe A läuft im Testkonto.
+- Ein Eintrag (Workout, Schnelleintrag, Grease-the-Groove-Tag) ist ein Dokument. Schemaversion in `meta/zustand`. Datum als Kalendertag. Entwurf vor dem Starten nur auf dem Gerät (Bereich 8).
+- Garmin-Import nicht in Version 0, Läufe werden manuell eingetragen. Puls und andere Uhrwerte geparkt.
+
+### Grundbegriffe
+
+- **„Trainingsart“** statt „Aktivität“ (Bereich 8). Eine Trainingsart je Übung, Querschnitte wie „Kettlebell“ später über Schlagworte.
+- Eigenständige Trainingsarten (Laufen) mit versteckter Übung. Sie können in Version 0 eine zweite Übung bekommen (Intervalllauf), mit Rückfrage und Namensfeld, ohne Weg zurück (Bereich 8).
+- Messgrößen Gewicht, Wiederholungen, Distanz, Dauer, überall in dieser Reihenfolge. Freie Messgrößen nicht in Version 0.
+- je Seite nur an der Übung. Einseitige und beidseitige Ausführung sind zwei Übungen. Beim Ändern fragt die App, ob auch die bisherigen Einträge mitgeändert werden.
+- Aufwärmsatz wird an einem gemachten Satz markiert, im Menü „…“ der Satzzeile, auch nachträglich.
+
+### Erfassen
+
+- Durchgang zählt nur, wenn abgehakt, gespeichert mit Uhrzeit. Offene Zeilen sind Plan und werden beim Abschluss verworfen.
+- Formate in Version 0: `einmal`, `klassisch` (jede Übung, auch Dauer), `frei` (dauerhafter Notausgang). Ablauf am Block `nacheinander` oder `im_wechsel`. Notiz an jedem Block und am Workout.
+- Blockdauer aus den Uhrzeiten der Haken, beim Abschluss berechnet und gespeichert, von Hand korrigierbar, keine bei gesammeltem Abhaken.
+- „Alle abhaken“ je Block und im Abschluss. Warnung nennt die offenen Übungen. Rückfrage „Vergessen zu stoppen“ nach 3 Stunden bzw. 1 Stunde Pause.
+- Fertige Einträge lassen sich bearbeiten und löschen.
+- Schnelleintrag mit letzter Übung und letzten Werten vorbefüllt (2 Tipps). Vorbefüllte Werte werden durch die erste Eingabe ersetzt, in allen vorbefüllten Feldern. Normale Schnelleinträge werden nie zusammengeführt.
+- Grease the Groove als Tageszähler: Start im Schnelleintrag, Karte mit +-Knopf und Link „Sätze bearbeiten“ auf der Startseite, ein Eintrag pro Tag, Ende um Mitternacht, eine Übung gleichzeitig, kein Tagesziel.
+- „Workout anlegen“ ist für bevorstehende Workouts. Ganze Trainings nachtragen geht über Starten und Korrektur von Tag und Dauer beim Abschluss.
+- Nachträgliches Korrigieren ist für Ausnahmen da, kein regelmäßiger Umweg.
+
+### Vorlagen
+
+- Vorlage nur auf ausdrückliche Wahl, Name optional. Wege: „Für später speichern“ beim Anlegen oder Frage nach dem Abschluss („Vorlage aktualisieren“ / „Neue Vorlage anlegen“), nur bei spontanem Workout oder geändertem Aufbau.
+- „Anpassen“ vor dem Start ändert nur das heutige Workout, nie die Vorlage. Die Stoppuhr startet erst mit „Starten“.
+- Start: Aufbau aus der Vorlage, Werte vom letzten Durchlauf. Damals nicht gemachte Sätze als leere, gekennzeichnete Zeile mit Platzhalter, keine 0. Nach einer Änderung in der Verwaltung gelten einmal deren Werte.
+- „Meine Workouts“ nach „zuletzt gemacht“ sortiert, noch nie gemachte oben. Start aus dem Verlauf: letzte 7 Tage, erweiterbar auf 30, ohne Schnelleinträge und Grease the Groove.
+
+### Verwaltung
+
+- Vorlagen in der Verwaltung vollständig änderbar, mit „Speichern“, „Abbrechen“ und „Löschen“, ohne „Starten“.
+- Übungen und Vorlagen: ohne Verweise wirklich gelöscht, sonst archiviert. Trainingsarten nur löschbar ohne Übungen, kein eigenes Archivieren.
+- Archivierte Übungen werden beim Anlegen und Suchen angeboten („wieder einblenden“) statt doppelt angelegt.
+
+### Startseite und Auswertung
+
+- Startseite: Grease-the-Groove-Karte oben, Wochenüberblick (Montag bis Sonntag) mit Einträgen, Trainingsdauer und Kilometern der Trainingsart mit „auf der Startseite“, „Zuletzt“ mit drei Einträgen und Weg zum Verlauf, Knopf „Auswertung“, Sicherungszeile.
+- Verlaufsliste nach Datum und Monaten, jede Zeile antippbar.
+- Auswertung: Summentabelle je Trainingsart und Übung, Monat und Jahr, mit Trainingsdauer und Zahl der Einträge. Höchstgewicht nur je Übung, Dauer im Satz getrennt von der Trainingsdauer bezeichnet, archivierte Übungen grau mitgezählt.
+
+### Oberfläche
+
+- Wege sind beschriftet: kein bloßes „›“, kein unbeschriftetes Antippen, kein langes Drücken.
+- Eingeben muss schneller gehen als Schreiben auf Papier.
+- Keine Skizze Version 6. Für den Bau gelten Datenmodell und Skizze v5, bei Abweichung das Datenmodell.
+- Bau im Code-Bereich der Claude-App. Repository außerhalb von OneDrive, gesichert auf GitHub. Die Dokumente im Repository sind die gültige Fassung (26.11.2026).
+
+## Offene Fragen
+
+Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
+
+- Zahl der automatischen Kopien vor Schemaänderungen: Vorschlag drei, in Etappe A festlegen.
+- Stört es, dass die App für eine Schemaumstellung auf Netz wartet? Etappe A.
+- Greift das Markieren vorbefüllter Felder am iPhone zuverlässig? Etappe A.
+- Schalter für Grease the Groove im Schnelleintrag oder eigener Knopf auf der Startseite? Etappe A.
+- Schwelle für gesammeltes Abhaken (Vorschlag 10 Sekunden)? Etappe B.
+- Reicht „Alle abhaken“, damit das Nachtragen nicht nervt? Stand 07.11.: bisher nicht gebraucht.
+- Passt die Regel, wann nach dem Abschluss nach einer Vorlage gefragt wird? Etappe C.
+- Bezeichnung für „Dauer im Satz“ in der Auswertung (Vorschlag „Übungszeit“)? Etappe D.
+- Grenzwerte der Stoppuhr (3 Stunden, 1 Stunde) nach den ersten Wochen prüfen.
+
+## Aufgeschoben
+
+| Thema | Wann wieder anschauen |
+|---|---|
+| Formate EMOM, AMRAP, For Time, Intervall, Pyramide | Version 1 |
+| Bestwerte, Verlauf je Übung, Zeitraumvergleich, Vergleich gleicher Workouts, Aufteilung der Dauer nach Format | Version 1; dazu Anzeige, wenn ein neuer Bestwert erreicht wird |
+| Freie Messgrößen | nach Version 0 prüfen, ob überhaupt nötig |
+| Schlagworte (z. B. „alle Kettlebell-Übungen“) | wenn die Auswertung danach fragt; wirkt rückwirkend |
+| Ungleiche Seiten (links/rechts getrennt) | wenn es vorkommt |
+| Block-Vorlagen (einzelnen Komplex in beliebiges Workout einfügen) | nach Version 0, falls vermisst |
+| Option „nur einmal“ für Vorlagen | wenn „Meine Workouts“ zu lang wird; durch „Vorlage nur auf Wahl“ weniger dringend |
+| Übungen zusammenführen | wenn Doppelte auftauchen |
+| Trainingsart samt Übungen ausblenden | wenn das Einzeln-Archivieren der Übungen nervt |
+| Verlauf filtern und durchsuchen | wenn die Liste lang wird |
+| Grease the Groove mit mehreren Übungen gleichzeitig | wenn es vorkommt |
+| Start, Ende und Pausen einzeln korrigieren | nach Version 0, falls Dauer und Tag nicht reichen |
+| App für andere Nutzer öffnen | technisch vorbereitet; erst bei konkretem Bedarf, mit Rechtsklärung |
+| „Alle Daten löschen“ / Konto löschen | erst bei Öffnung für andere Nutzer |
+| Auswertung am PC | nach Version 0; durch die Spiegelung möglich |
+| Einmalige Übernahme der 87 Läufe aus Garmin | nach Version 0, wenn die Auswertung steht; vorher frischen Export ziehen (Micha) |
+| Puls und andere Uhrwerte aus Garmin | geparkt; erst wenn der Puls in der App konkret fehlt. Später über die Uhrzeiten der Einträge auch rückwirkend zuordenbar |
+| CSV/Markdown-Export zum Lesen | Version 1 |
+| Intervall-Timer mit Ton und Ansage der nächsten Übung | später |
+| Optik des Hakens (wirkt ausgegraut), Zeichen für „letztes Mal nicht gemacht“ | wenn die Gestaltung an der Reihe ist |
+| Diagramme, Volumen (Wdh × Gewicht), HealthKit | nicht geplant |
+
+## Nachweise
+
+### Technik-Test 1 (10.10.–21.10.2026): bestanden
+
+- Installation aus Firefox auf den Home-Bildschirm funktioniert. Die Statusanzeige meldet „Safari“, weil installierte Web-Apps auf dem iPhone immer mit der Safari-Engine laufen.
+- Daten überleben 11 Tage ohne Öffnen: alle 5 Einträge da, kein Warnhinweis.
+- Neuinstallation mit Import: alle 5 Einträge identisch zurück, nichts doppelt.
+- Nach der Neuinstallation war „Speicher dauerhaft“ zunächst „nein“, erst nach manuellem Anfordern „ja“. In der ersten Test-App nach knapp vier Wochen weiter „ja“ (08.11.2026), danach gelöscht.
+- Export: OneDrive erscheint im Teilen-Menü nicht. Funktionierender Weg: „Herunterladen“, dann in OneDrive speichern. Testexporte vom 10.10. und 21.10. in `03_Exporte\Testexporte`.
+- Der Import übernahm nur die Einträge, nicht die Zusatzangaben. Einträge standen nach ID sortiert, nicht nach Zeit. Der Zeitpunkt „letzter Export“ wurde beim Auslösen gesetzt, nicht beim Sichern.
+- Stoppuhr läuft weiter bei gesperrtem Bildschirm, bei geschlossener App und bei beidem zusammen.
+- Offline (Flugmodus): App startet normal, Erfassen und Stoppuhr funktionieren.
+
+### Skizze im Training (21.10.2026)
+
+Bildschirmskizze Version 4 im Training benutzt. Die grundsätzliche Bedienung passt. Gefehlt hat nur Grease the Groove. Skizze Version 5 (08.11.2026) setzt die Bereiche 1 bis 6 um, am iPhone noch nicht ausprobiert.
+
+### Technik-Test 2 (08.11.–26.11.2026): bestanden
+
+Anleitung mit Ergebnistabelle im Vault (`Technik Test\ANLEITUNG 2.md`), kopierte Stati von Tag 8 und Tag 15 daneben. Alle Fragen mit „ja“, ohne Abweichungen.
+
+- Anmeldung hält an Tag 8 (16.11.) und am letzten Testtag (26.11., nach 18 Tagen) ohne neue Anmeldung.
+- Spiegelung online in Sekunden. Offline erfasst, geändert und gelöscht, nach Schließen der App und Netzrückkehr korrekt nachgeliefert.
+- Offline-Start mit Anmeldung, Stoppuhr bei Sperre und geschlossener App (Schritt verkürzt mit 42 Sekunden statt etwa 2 Minuten, unkritisch wegen Test 1).
+- Lesen und Schreiben am PC, Zugriffsschutz gesperrt, Testkonto sieht keine fremden Daten.
+- Wiederherstellen nach Neuinstallation nur durch Anmelden: alle 8 Einträge zurück, nichts doppelt.
+- JSON-Export funktioniert (`03_Exporte\Testexporte\ft-test2-2026-11-26-1755.json`, nach Datum sortiert).
+- „Speicher dauerhaft“ durchgehend „ja“.
+- „Letzte Anmeldung mit Passwort“ sprang am 08.11. von 12:06 auf 12:12, vermutlich durch die Anmeldung am PC. Gilt für das Konto, nicht für das Gerät.
+
+### Durchsicht (21.10.–26.11.2026)
+
+Acht Bereiche, je ein Chat, Ergebnisse in `claude/Durchsicht-Protokoll.md`: 1 Grundbegriffe, 2 Training erfassen, 3 Einzelerfassung, 4 Vorlagen, 5 Verwaltung, 6 Startseite und Auswertung, 7 Datensicherung, 8 Abschluss.

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FT-Test 2</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FT-Test 2">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#6b3a1f">
+<style>
+  :root {
+    --bg: #f4f1ea; --karte: #ffffff; --text: #1d1d1b; --leise: #6b6a65;
+    --akzent: #6b3a1f; --akzent-text: #f4f1ea; --gut: #2e7d4f; --schlecht: #b3402f; --linie: #ddd8cc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161412; --karte: #211d1a; --text: #ecebe6; --leise: #9a9690;
+      --akzent: #e0a77f; --akzent-text: #231309; --gut: #6fcf97; --schlecht: #ef8a78; --linie: #36302b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    max-width: 640px; margin-inline: auto;
+  }
+  h1 { font-size: 1.3rem; margin: 4px 0 2px; }
+  .unter { color: var(--leise); margin: 0 0 16px; font-size: .9rem; }
+  section { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: .92rem; }
+  dt { color: var(--leise); }
+  dd { margin: 0; font-weight: 600; word-break: break-word; }
+  .ja { color: var(--gut); } .nein { color: var(--schlecht); }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 14px 16px;
+    background: var(--akzent); color: var(--akzent-text); min-height: 48px; cursor: pointer;
+  }
+  button.zweit { background: transparent; color: var(--text); border: 1px solid var(--linie); }
+  button.klein { min-height: 36px; padding: 6px 12px; font-size: .88rem; }
+  button.warn { border-color: var(--schlecht); color: var(--schlecht); }
+  .reihe { display: flex; gap: 8px; flex-wrap: wrap; }
+  .reihe > * { flex: 1 1 140px; }
+  input {
+    font: inherit; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--linie);
+    background: var(--bg); color: var(--text); margin-bottom: 8px;
+  }
+  label { font-size: .85rem; color: var(--leise); }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; font-size: .92rem; }
+  li { padding: 8px 0; border-top: 1px solid var(--linie); }
+  li small { color: var(--leise); display: block; }
+  li .reihe { margin-top: 6px; }
+  li .reihe > * { flex: 0 0 auto; }
+  .uhr { font-size: 2.4rem; font-variant-numeric: tabular-nums; font-weight: 700; text-align: center; margin: 4px 0 10px; }
+  .hinweis { font-size: .85rem; color: var(--leise); margin: 8px 0 0; }
+  #meldung { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px);
+    background: var(--text); color: var(--bg); padding: 12px 14px; border-radius: 12px; display: none; z-index: 9; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Technik-Test 2</h1>
+<p class="unter">Fitness-Tagebuch · prüft Anmeldung und automatische Spiegelung in Firebase</p>
+
+<section id="anmeldung" hidden>
+  <h2>Anmelden</h2>
+  <label for="a-mail">E-Mail</label>
+  <input id="a-mail" type="email" autocomplete="username" inputmode="email">
+  <label for="a-pass">Passwort</label>
+  <input id="a-pass" type="password" autocomplete="current-password">
+  <button id="b-anmelden" style="width:100%">Anmelden</button>
+  <p class="hinweis">Die Anmeldung braucht einmal Internet. Danach soll die App angemeldet bleiben, auch offline.</p>
+</section>
+
+<section>
+  <h2>Status</h2>
+  <dl>
+    <dt>Als App gestartet</dt><dd id="s-app">…</dd>
+    <dt>Angemeldet als</dt><dd id="s-konto">…</dd>
+    <dt>Letzte Anmeldung mit Passwort</dt><dd id="s-login">–</dd>
+    <dt>Internet</dt><dd id="s-netz">…</dd>
+    <dt>Einträge</dt><dd id="s-anzahl">–</dd>
+    <dt>Noch nicht gesichert</dt><dd id="s-offen">–</dd>
+    <dt>Letzte Bestätigung vom Server</dt><dd id="s-abgleich">–</dd>
+    <dt>Lokaler Zwischenspeicher</dt><dd id="s-cache">…</dd>
+    <dt>Speicher dauerhaft</dt><dd id="s-persist">…</dd>
+    <dt>Offline bereit</dt><dd id="s-offline">…</dd>
+    <dt>Version</dt><dd id="s-version"></dd>
+  </dl>
+</section>
+
+<div id="app" hidden>
+<section>
+  <h2 id="e-titel">Eintrag</h2>
+  <input id="e-text" type="text" placeholder="z. B. Push-up 3 × 10" autocomplete="off">
+  <div class="reihe">
+    <button id="b-speichern">Speichern</button>
+    <button id="b-abbrechen" class="zweit" hidden>Abbrechen</button>
+  </div>
+  <ul id="liste"></ul>
+</section>
+
+<section>
+  <h2>Stoppuhr</h2>
+  <div class="uhr" id="uhr">0:00</div>
+  <div class="reihe">
+    <button id="b-start">Start</button>
+    <button id="b-fertig" class="zweit">Fertig (als Eintrag speichern)</button>
+  </div>
+</section>
+
+<section>
+  <h2>Prüfen und Sichern</h2>
+  <div class="reihe">
+    <button id="b-schutz" class="zweit">Zugriffsschutz prüfen</button>
+    <button id="b-export" class="zweit">JSON herunterladen</button>
+    <button id="b-persist" class="zweit">Dauerhaft anfragen</button>
+    <button id="b-kopieren" class="zweit">Status kopieren</button>
+  </div>
+  <p class="hinweis" id="s-schutz">Zugriffsschutz noch nicht geprüft.</p>
+</section>
+
+<section>
+  <div class="reihe"><button id="b-abmelden" class="zweit warn">Abmelden</button></div>
+  <p class="hinweis">Nur für den Test mit dem zweiten Konto. Abmelden löscht auf diesem Gerät nichts in der Datenbank.</p>
+</section>
+</div>
+
+<div id="meldung"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged,
+  signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentSingleTabManager, memoryLocalCache,
+  collection, collectionGroup, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy,
+  getDocsFromServer, getDocsFromCache } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const VERSION = "Test 2 · 1.0 (08.11.2026)";
+const firebaseConfig = {
+  apiKey: "AIzaSyAOddpiBMgBASuJPnbcnY4YuVA2kR_44AM",
+  authDomain: "fitness-tagebuch-6976d.firebaseapp.com",
+  projectId: "fitness-tagebuch-6976d",
+  storageBucket: "fitness-tagebuch-6976d.firebasestorage.app",
+  messagingSenderId: "537122208546",
+  appId: "1:537122208546:web:f86d5874e31375e719837b"
+};
+
+const $ = (id) => document.getElementById(id);
+const fmt = (iso) => iso ? new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "–";
+const neueId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
+const jetzt = () => new Date().toISOString();
+const ls = {
+  get(k) { try { return localStorage.getItem("ft2-" + k); } catch (_) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem("ft2-" + k) : localStorage.setItem("ft2-" + k, v); } catch (_) {} },
+};
+function jaNein(el, wert, text) { el.textContent = text ?? (wert ? "ja" : "nein"); el.className = wert ? "ja" : "nein"; }
+function melde(text) {
+  const m = $("meldung"); m.textContent = text; m.style.display = "block";
+  clearTimeout(melde.t); melde.t = setTimeout(() => (m.style.display = "none"), 3000);
+}
+const alsApp = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+// ---------- Firebase ----------
+const app = initializeApp(firebaseConfig);
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+let db, cacheOk = true;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
+} catch (e) {
+  cacheOk = false;
+  db = initializeFirestore(app, { localCache: memoryLocalCache() });
+}
+
+let nutzer = null, eintraege = [], abmeldenListe = null, bearbeiteId = null;
+const sammlung = () => collection(db, "users", nutzer.uid, "eintraege");
+
+function fehlerText(e) {
+  const c = e && e.code || "";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "E-Mail oder Passwort falsch.";
+  if (c.includes("network-request-failed")) return "Kein Internet. Die erste Anmeldung braucht Netz.";
+  if (c.includes("too-many-requests")) return "Zu viele Versuche. Bitte später erneut.";
+  if (c.includes("permission-denied")) return "Zugriff verweigert (Regeln).";
+  return (e && e.message) || String(e);
+}
+
+// ---------- Anmeldung ----------
+$("b-anmelden").onclick = async () => {
+  const mail = $("a-mail").value.trim(), pass = $("a-pass").value;
+  if (!mail || !pass) { melde("Bitte E-Mail und Passwort eingeben."); return; }
+  try { await signInWithEmailAndPassword(auth, mail, pass); $("a-pass").value = ""; melde("Angemeldet."); }
+  catch (e) { melde(fehlerText(e)); }
+};
+$("a-pass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("b-anmelden").click(); });
+$("b-abmelden").onclick = async () => {
+  if (!$("b-abmelden").dataset.sicher) {
+    $("b-abmelden").dataset.sicher = "1"; $("b-abmelden").textContent = "Wirklich abmelden?";
+    setTimeout(() => { delete $("b-abmelden").dataset.sicher; $("b-abmelden").textContent = "Abmelden"; }, 4000);
+    return;
+  }
+  await signOut(auth); melde("Abgemeldet.");
+};
+
+onAuthStateChanged(auth, (u) => {
+  nutzer = u;
+  if (abmeldenListe) { abmeldenListe(); abmeldenListe = null; }
+  $("anmeldung").hidden = !!u; $("app").hidden = !u;
+  eintraege = [];
+  if (u) {
+    abmeldenListe = onSnapshot(query(sammlung(), orderBy("erstellt_am", "desc")), { includeMetadataChanges: true }, (snap) => {
+      eintraege = snap.docs.map((d) => ({ id: d.id, ...d.data(), offen: d.metadata.hasPendingWrites }));
+      if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) ls.set("abgleich", jetzt());
+      zeigeListe(); zeigeStatus(snap.metadata.hasPendingWrites);
+    }, (e) => melde("Liste: " + fehlerText(e)));
+  }
+  zeigeListe(); zeigeStatus();
+});
+
+// ---------- Einträge ----------
+function speichereNeu(text) {
+  const id = neueId(), t = jetzt();
+  // Nicht auf den Server warten: offline bleibt das Versprechen offen, die Daten liegen sofort lokal.
+  setDoc(doc(sammlung(), id), { text, erstellt_am: t, geaendert_am: t, geraet: alsApp() ? "App" : "Browser" })
+    .catch((e) => melde("Nicht gesichert: " + fehlerText(e)));
+}
+$("b-speichern").onclick = () => {
+  const text = $("e-text").value.trim();
+  if (!text) { melde("Bitte etwas eintragen."); return; }
+  if (bearbeiteId) {
+    updateDoc(doc(sammlung(), bearbeiteId), { text, geaendert_am: jetzt() }).catch((e) => melde(fehlerText(e)));
+    melde("Geändert."); beendeBearbeiten();
+  } else { speichereNeu(text); melde("Gespeichert."); }
+  $("e-text").value = "";
+};
+$("e-text").addEventListener("keydown", (e) => { if (e.key === "Enter") $("b-speichern").click(); });
+function beendeBearbeiten() {
+  bearbeiteId = null; $("e-titel").textContent = "Eintrag"; $("b-speichern").textContent = "Speichern";
+  $("b-abbrechen").hidden = true; $("e-text").value = "";
+}
+$("b-abbrechen").onclick = beendeBearbeiten;
+
+function zeigeListe() {
+  const ul = $("liste"); ul.innerHTML = "";
+  for (const e of eintraege.slice(0, 30)) {
+    const li = document.createElement("li");
+    const t = document.createElement("div"); t.textContent = e.text; li.appendChild(t);
+    const s = document.createElement("small");
+    s.textContent = fmt(e.erstellt_am) + (e.geaendert_am && e.geaendert_am !== e.erstellt_am ? " · geändert " + fmt(e.geaendert_am) : "") +
+      " · " + (e.offen ? "noch nicht gesichert" : "gesichert");
+    s.className = e.offen ? "nein" : ""; li.appendChild(s);
+    const r = document.createElement("div"); r.className = "reihe";
+    const bA = document.createElement("button"); bA.className = "zweit klein"; bA.textContent = "Ändern";
+    bA.onclick = () => { bearbeiteId = e.id; $("e-text").value = e.text; $("e-titel").textContent = "Eintrag ändern";
+      $("b-speichern").textContent = "Änderung speichern"; $("b-abbrechen").hidden = false; $("e-text").focus(); window.scrollTo(0, $("e-titel").offsetTop - 20); };
+    const bL = document.createElement("button"); bL.className = "zweit klein warn"; bL.textContent = "Löschen";
+    bL.onclick = () => {
+      if (!bL.dataset.sicher) { bL.dataset.sicher = "1"; bL.textContent = "Wirklich löschen?"; setTimeout(() => { delete bL.dataset.sicher; bL.textContent = "Löschen"; }, 4000); return; }
+      deleteDoc(doc(sammlung(), e.id)).catch((x) => melde(fehlerText(x))); melde("Gelöscht.");
+    };
+    r.append(bA, bL); li.appendChild(r); ul.appendChild(li);
+  }
+}
+
+// ---------- Status ----------
+let offeneAenderungen = false;
+async function zeigeStatus(offen) {
+  if (offen !== undefined) offeneAenderungen = offen;
+  jaNein($("s-app"), alsApp());
+  $("s-version").textContent = VERSION;
+  if (nutzer) {
+    $("s-konto").textContent = nutzer.email; $("s-konto").className = "ja";
+    $("s-login").textContent = fmt(nutzer.metadata.lastSignInTime && new Date(nutzer.metadata.lastSignInTime).toISOString());
+  } else { jaNein($("s-konto"), false, "nicht angemeldet"); $("s-login").textContent = "–"; }
+  jaNein($("s-netz"), navigator.onLine, navigator.onLine ? "verbunden" : "offline");
+  $("s-anzahl").textContent = nutzer ? String(eintraege.length) : "–";
+  const nOffen = eintraege.filter((e) => e.offen).length;
+  if (nutzer) jaNein($("s-offen"), !(nOffen || offeneAenderungen),
+    nOffen ? nOffen + " Einträge" : offeneAenderungen ? "Änderungen ausstehend" : "nichts, alles gesichert");
+  $("s-abgleich").textContent = fmt(ls.get("abgleich"));
+  jaNein($("s-cache"), cacheOk, cacheOk ? "ja (bleibt offline erhalten)" : "nein, nur im Arbeitsspeicher");
+  if (navigator.storage && navigator.storage.persisted) jaNein($("s-persist"), await navigator.storage.persisted());
+  else $("s-persist").textContent = "nicht unterstützt";
+  const bereit = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  jaNein($("s-offline"), bereit, bereit ? "ja" : "nein (App einmal schließen und neu öffnen)");
+}
+window.addEventListener("online", () => zeigeStatus());
+window.addEventListener("offline", () => zeigeStatus());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { zeigeStatus(); zeigeUhr(); } });
+
+$("b-persist").onclick = async () => {
+  if (!(navigator.storage && navigator.storage.persist)) { melde("Wird von diesem Browser nicht unterstützt."); return; }
+  const ok = await navigator.storage.persist(); melde(ok ? "Speicher ist dauerhaft." : "Abgelehnt."); zeigeStatus();
+};
+
+$("b-kopieren").onclick = async () => {
+  const zeilen = [...document.querySelectorAll("dl dt")].map((dt) => dt.textContent + ": " + dt.nextElementSibling.textContent);
+  zeilen.push($("s-schutz").textContent, "Gerät: " + navigator.userAgent, "Stand: " + fmt(jetzt()));
+  try { await navigator.clipboard.writeText(zeilen.join("\n")); melde("Status kopiert."); }
+  catch (_) { melde("Kopieren ging nicht."); }
+};
+
+// ---------- Zugriffsschutz ----------
+$("b-schutz").onclick = async () => {
+  const el = $("s-schutz");
+  if (!navigator.onLine) { el.textContent = "Zugriffsschutz: nur mit Internet prüfbar."; return; }
+  el.textContent = "Prüfe …";
+  try {
+    const snap = await getDocsFromServer(collectionGroup(db, "eintraege"));
+    el.textContent = "Zugriffsschutz: OFFEN! " + snap.size + " Einträge aller Konten lesbar. Regeln prüfen.";
+    el.className = "hinweis nein";
+  } catch (e) {
+    if ((e.code || "").includes("permission-denied")) {
+      el.textContent = "Zugriffsschutz: gesperrt (richtig). Fremde Daten sind nicht lesbar. Geprüft " + fmt(jetzt()) + ".";
+      el.className = "hinweis ja";
+    } else { el.textContent = "Zugriffsschutz: Prüfung fehlgeschlagen (" + fehlerText(e) + ")."; el.className = "hinweis"; }
+  }
+};
+
+// ---------- Export ----------
+$("b-export").onclick = async () => {
+  let docs;
+  try { docs = (await getDocsFromCache(sammlung())).docs; } catch (_) { docs = []; }
+  const liste = docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.erstellt_am.localeCompare(b.erstellt_am));
+  const t = new Date(), p = (n) => String(n).padStart(2, "0");
+  const name = `ft-test2-${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}.json`;
+  const daten = { schema_version: 1, exportiert_am: t.toISOString(), konto: nutzer.email, eintraege: liste };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(daten, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  melde(liste.length + " Einträge exportiert.");
+};
+
+// ---------- Stoppuhr (nur Startzeitpunkt wird gespeichert) ----------
+let uhrTimer;
+function zeigeUhr() {
+  const start = ls.get("stoppuhr");
+  clearInterval(uhrTimer);
+  const male = () => {
+    if (!start) { $("uhr").textContent = "0:00"; return; }
+    const s = Math.floor((Date.now() - new Date(start).getTime()) / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sek = String(s % 60).padStart(2, "0");
+    $("uhr").textContent = h ? `${h}:${String(m).padStart(2, "0")}:${sek}` : `${m}:${sek}`;
+  };
+  male(); if (start) uhrTimer = setInterval(male, 1000);
+}
+$("b-start").onclick = () => { if (!ls.get("stoppuhr")) ls.set("stoppuhr", jetzt()); zeigeUhr(); };
+$("b-fertig").onclick = () => {
+  const start = ls.get("stoppuhr"); if (!start) { melde("Stoppuhr läuft nicht."); return; }
+  const s = Math.round((Date.now() - new Date(start).getTime()) / 1000);
+  speichereNeu(`Stoppuhr: ${Math.floor(s / 60)} min ${s % 60} s (Start ${fmt(start)})`);
+  ls.set("stoppuhr", null); zeigeUhr(); melde("Dauer gespeichert.");
+};
+
+// ---------- Start ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).then(() => zeigeStatus());
+zeigeUhr(); zeigeStatus();
+</script>
+</body>
+</html>
