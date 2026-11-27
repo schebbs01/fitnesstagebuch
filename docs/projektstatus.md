@@ -9,8 +9,9 @@ Stand: 27.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Bau im Code-Bereich der Claude-App** (26.11.2026 entschieden). Repository außerhalb von OneDrive, gesichert auf GitHub, und gültige Quelle für Datenmodell, Projektstatus und Protokoll.
 - **Einrichtung erledigt (27.11.2026):** Git und Node.js installiert, Repository `schebbs01/fitnesstagebuch` angelegt (öffentlich, wegen GitHub Pages) und erster Stand hochgeladen. Commits mit der GitHub-Ersatzadresse, damit die private E-Mail nicht öffentlich wird. GitHub Pages wird eingeschaltet, sobald die erste App-Seite existiert.
 - **Etappe A läuft (seit 27.11.2026)** in vier Teilschritten: 1 Anmeldung, Spiegelung, Sicherung; 2 Trainingsarten und Übungen; 3 Schnelleintrag und Grease the Groove; 4 Startseite und Verlauf. **Teilschritt 1 gebaut und lokal mit dem Testkonto geprüft** (Anmeldung, Schemaversion, Sicherungszeile offline/online, Export, Wiederherstellen aus Datei und Kopie, drei Kopien bleiben).
-- **Veröffentlicht (27.11.2026):** GitHub Pages ist eingeschaltet, Adresse `https://schebbs01.github.io/fitnesstagebuch/`, Fassung 0.1.0.
-- **Nächster Schritt:** Teilschritt 1 am iPhone ansehen (Micha), danach Teilschritt 2.
+- **Veröffentlicht (27.11.2026):** GitHub Pages ist eingeschaltet, Adresse `https://schebbs01.github.io/fitnesstagebuch/`, Fassung 0.1.1.
+- **Teilschritt 1 am iPhone angesehen (27.11.2026, Micha):** Anmeldung, Speicher dauerhaft „ja“, Offline-Anzeige (Flugmodus mit WLAN aus), Wiederherstellen aus Kopie, Hinweis „Falsches Konto“. Export: Die Datei wird heruntergeladen, das iPhone zeigt danach seine Vorschau, gespeichert wird über „Mehr …“ in OneDrive, wie in Technik-Test 1. Die App kann das nicht steuern. In der App vom Home-Bildschirm kamen die Kopien einmal direkt nach dem Öffnen nicht, seit 0.1.1 zwei Versuche und Fehlertext.
+- **Nächster Schritt:** Teilschritt 2 (Trainingsarten und Übungen anlegen und ändern).
 
 ## Einstieg
 
