@@ -404,6 +404,13 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Schalter „Distanz auf der Startseite“** wird schon in A gespeichert, die Kachel erscheint erst mit dem Wochenüberblick (D). Die App sagt das im Formular.
 - **Technik:** Zusammengehörige Dokumente (Trainingsart und versteckte Übung, Wechsel zur zweiten Übung, Startseiten-Schalter) werden in einem Paket geschrieben, damit in der Cloud nie ein halber Stand steht. Kein Wechsel der Schemaversion: Alle Felder des Datenmodells (`archiviert`, `je_seite`, `auf_startseite`) werden von Anfang an geschrieben.
 
+### 28.11.2026, Etappe A, Teilschritt 2: nach dem ersten Blick am iPhone
+
+- **Löschen ohne Verweise vorgezogen** (Micha). Übungen ohne Einträge und Vorlagen und Trainingsarten ohne Übungen lassen sich schon in A löschen, mit Rückfrage. Eine eigenständige Trainingsart wird samt versteckter Übung gelöscht, wenn diese unbenutzt ist. Mit Verweisen erklärt die App, warum es nicht geht; Archivieren bleibt in D. Grund: Ohne Löschen bliebe eine versehentlich angelegte Übung bis D in allen Listen, ab Etappe B auch im echten Konto.
+- **Trainingsart als Auswahlliste statt Knöpfen** (Micha). Mit vielen Trainingsarten werden die Knöpfe unübersichtlich. Die Auswahlliste enthält auch „Eigenständig: Name“ und „Neue Trainingsart anlegen …“. Weicht von Skizze v5 ab.
+- **Keine voreingestellte Messgröße** beim Anlegen einer Übung (Micha). Vorher war „Wiederholungen“ gewählt.
+- **Ergänzung zur voreingestellten Trainingsart** (versteckte Übungen zählen nicht) von Micha bestätigt.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

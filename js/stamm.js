@@ -217,3 +217,58 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   }
   return { schreiben, uebung: u };
 }
+
+// ---------- Löschen (vorgezogen in Etappe A, nur ohne Verweise) ----------
+// Mit Verweisen wird laut Datenmodell archiviert. Das kommt mit Etappe D; bis dahin bleibt die Übung stehen.
+
+/** Wie viele Vorlagen verwenden diese Übung? */
+export function anzahlVorlagenMit(uebungId, vorlagen) {
+  return (vorlagen || []).filter((v) => (v.bloecke || []).some((b) => (b.uebungen || []).some((x) => x.uebung_id === uebungId))).length;
+}
+
+/** Warum eine Übung nicht gelöscht werden kann, oder null. */
+export function loeschHindernisUebung(uebungId, bestand) {
+  const e = anzahlEintraegeMit(uebungId, bestand.eintraege);
+  const v = anzahlVorlagenMit(uebungId, bestand.vorlagen);
+  if (!e && !v) return null;
+  const teile = [];
+  if (e) teile.push(`${e} ${e === 1 ? "Eintrag" : "Einträgen"}`);
+  if (v) teile.push(`${v} ${v === 1 ? "Vorlage" : "Vorlagen"}`);
+  return `Sie steckt in ${teile.join(" und ")}. Statt Löschen wird sie dann archiviert, das kommt mit Etappe D.`;
+}
+
+/** Warum eine Trainingsart nicht gelöscht werden kann, oder null. */
+export function loeschHindernisTrainingsart(trainingsartId, bestand) {
+  const ta = bestand.trainingsarten.find((t) => t.id === trainingsartId);
+  const versteckt = versteckteUebung(ta, bestand.uebungen);
+  if (versteckt) return loeschHindernisUebung(versteckt.id, bestand);
+  const n = bestand.uebungen.filter((u) => u.trainingsart_id === trainingsartId).length;
+  return n ? `Sie hat ${n} ${n === 1 ? "Übung" : "Übungen"}. Erst Übungen verschieben oder löschen.` : null;
+}
+
+/** Übung löschen. Verliert ihre Trainingsart dadurch die Distanz, verliert sie den Startseiten-Schalter. */
+export function planeUebungLoeschen(id, bestand, { zeit }) {
+  const u = bestand.uebungen.find((x) => x.id === id);
+  if (!u) throw new Error("Übung nicht gefunden.");
+  if (istVersteckt(u, bestand)) throw new Error("Diese Übung gehört zu einer eigenständigen Trainingsart und wird mit ihr gelöscht.");
+  const hindernis = loeschHindernisUebung(id, bestand);
+  if (hindernis) throw new Error(hindernis);
+  const schreiben = [{ sammlung: "uebungen", id, loeschen: true }];
+  const ta = bestand.trainingsarten.find((t) => t.id === u.trainingsart_id);
+  if (ta?.auf_startseite && !hatDistanz(ta.id, bestand.uebungen.filter((x) => x.id !== id))) {
+    schreiben.push({ sammlung: "trainingsarten", daten: { ...ta, auf_startseite: false, geaendert_am: zeit } });
+  }
+  return { schreiben, uebung: u };
+}
+
+/** Trainingsart löschen: nur ohne Übungen; eine eigenständige samt ihrer versteckten Übung, wenn diese unbenutzt ist. */
+export function planeTrainingsartLoeschen(id, bestand) {
+  const ta = bestand.trainingsarten.find((t) => t.id === id);
+  if (!ta) throw new Error("Trainingsart nicht gefunden.");
+  const hindernis = loeschHindernisTrainingsart(id, bestand);
+  if (hindernis) throw new Error(hindernis);
+  const schreiben = [{ sammlung: "trainingsarten", id, loeschen: true }];
+  const versteckt = versteckteUebung(ta, bestand.uebungen);
+  if (versteckt) schreiben.push({ sammlung: "uebungen", id: versteckt.id, loeschen: true });
+  return { schreiben, trainingsart: ta };
+}

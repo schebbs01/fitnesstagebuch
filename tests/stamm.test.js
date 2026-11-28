@@ -4,6 +4,7 @@ import {
   ordneMessgroessen, messgroessenText, vergleichsName, versteckteUebung, sichtbareUebungen, aehnlicheNamen,
   voreingestellteTrainingsart, anzahlEintraegeMit, hatDistanz, zweiteUebungFuer,
   planeNeueTrainingsart, planeTrainingsartAendern, planeNeueUebung, planeUebungAendern,
+  planeUebungLoeschen, planeTrainingsartLoeschen, loeschHindernisUebung,
 } from "../js/stamm.js";
 
 const zeit = "2026-11-28T10:00:00.000Z";
@@ -210,4 +211,39 @@ test("Verliert eine Trainingsart durch Ändern einer Übung ihre Distanz, verlie
   assert.equal(geschrieben(weg, "trainingsarten").find((t) => t.id === "lauf").auf_startseite, false);
   const bleibt = planeUebungAendern("laufen", { name: "Dauerlauf", messgroessen: ["distanz_m", "dauer_s"] }, b, { zeit });
   assert.equal(geschrieben(bleibt, "trainingsarten").length, 0);
+});
+
+test("Übung ohne Einträge und Vorlagen lässt sich löschen", () => {
+  const b = bestand();
+  b.uebungen.push({ id: "row", name: "Row", trainingsart_id: "kraft", messgroessen: ["wiederholungen"] });
+  const p = planeUebungLoeschen("row", b, { zeit });
+  assert.deepEqual(p.schreiben, [{ sammlung: "uebungen", id: "row", loeschen: true }]);
+});
+
+test("Übung mit Einträgen oder in einer Vorlage wird nicht gelöscht", () => {
+  const b = bestand();
+  assert.throws(() => planeUebungLoeschen("push", b, { zeit }), /2 Einträge.*Etappe D/);
+  b.uebungen.push({ id: "row", name: "Row", trainingsart_id: "kraft", messgroessen: ["wiederholungen"] });
+  b.vorlagen = [{ id: "v1", bloecke: [{ uebungen: [{ uebung_id: "row" }] }] }];
+  assert.match(loeschHindernisUebung("row", b), /1 Vorlage/);
+  assert.throws(() => planeUebungLoeschen("laufen", b, { zeit }), /eigenständigen/);
+});
+
+test("Löschen der letzten Distanz-Übung nimmt den Startseiten-Schalter", () => {
+  const b = bestand();
+  b.trainingsarten[1].eigenstaendig = false;
+  b.uebungen.push({ id: "intervall", name: "Intervalllauf", trainingsart_id: "lauf", messgroessen: ["dauer_s"] });
+  const p = planeUebungLoeschen("laufen", b, { zeit });
+  assert.equal(p.schreiben.find((s) => s.sammlung === "trainingsarten").daten.auf_startseite, false);
+});
+
+test("Trainingsart: nur ohne Übungen löschbar, eigenständige samt versteckter Übung", () => {
+  const b = bestand();
+  assert.throws(() => planeTrainingsartLoeschen("kraft", b), /2 Übungen.*verschieben/);
+  const lauf = planeTrainingsartLoeschen("lauf", b);
+  assert.deepEqual(lauf.schreiben.map((s) => s.id), ["lauf", "laufen"]);
+  b.eintraege.push({ id: "e3", bloecke: [{ uebungen: [{ uebung_id: "laufen" }] }] });
+  assert.throws(() => planeTrainingsartLoeschen("lauf", b), /1 Eintrag/);
+  b.trainingsarten.push({ id: "leer", name: "Mobility", eigenstaendig: false });
+  assert.deepEqual(planeTrainingsartLoeschen("leer", b).schreiben, [{ sammlung: "trainingsarten", id: "leer", loeschen: true }]);
 });

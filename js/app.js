@@ -263,16 +263,21 @@ function aehnlichHinweis(f) {
 function uebungFormRest(f) {
   const vor = stamm.voreingestellteTrainingsart(st.bestand);
   const tas = [...st.bestand.trainingsarten].sort(stamm.nachName);
-  const taChips = tas.map((t) => chip("fTa", t.id, f.trainingsart_id === t.id,
-    `${esc(t.name)}${t.eigenstaendig ? " <small>eigenständig</small>" : ""}${f.neu && t.id === vor ? " <small>zuletzt</small>" : ""}`)).join("")
-    + (eigenAngebot(f) ? chip("fTa", "eigen", f.trainingsart_id === "eigen", `Eigenständig: „${esc(f.name.trim())}“`, 'style="border-style:dashed"') : "")
-    + `<button class="chip neu" data-a="taAusUebung">+ Neue Trainingsart</button>`;
+  // Auswahlliste statt Knöpfen: bleibt auch mit vielen Trainingsarten übersichtlich (am iPhone als Auswahlrad).
+  const option = (wert, text) => `<option value="${esc(wert)}" ${f.trainingsart_id === wert ? "selected" : ""}>${esc(text)}</option>`;
+  const taAuswahl = `<select class="textin auswahl" id="f-ta" data-b="trainingsart">
+      ${f.trainingsart_id ? "" : `<option value="" selected disabled>Bitte wählen</option>`}
+      ${tas.map((t) => option(t.id, t.name + (t.eigenstaendig ? " (eigenständig)" : "") + (f.neu && t.id === vor ? " · zuletzt" : ""))).join("")}
+      ${eigenAngebot(f) ? option("eigen", `Eigenständig: „${f.name.trim()}“ als eigene Trainingsart`) : ""}
+      <option value="__neu">Neue Trainingsart anlegen …</option>
+    </select>`;
+  const hindernis = f.neu ? null : stamm.loeschHindernisUebung(f.id, st.bestand);
   const anzahl = f.neu ? 0 : stamm.anzahlEintraegeMit(f.id, st.bestand.eintraege);
   const jeSeiteGesperrt = anzahl > 0;
   const fertig = f.name.trim() && f.messgroessen.length && f.trainingsart_id;
   return `
     ${aehnlichHinweis(f)}
-    <div class="feld"><span class="lbl">Gehört zu Trainingsart</span><div class="chips">${taChips}</div>
+    <label class="feld" for="f-ta"><span class="lbl">Gehört zu Trainingsart</span>${taAuswahl}</label><div>
       ${f.trainingsart_id === "eigen" ? `<p class="small">Es entsteht die Trainingsart „${esc(f.name.trim())}“, die für sich steht, wie Laufen. Sie erscheint dann unter „Trainingsarten“.</p>` : ""}</div>
     <div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("fMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>
@@ -280,7 +285,16 @@ function uebungFormRest(f) {
     ${jeSeiteGesperrt ? `<p class="small">Die Übung hat schon ${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"}. „Je Seite“ ändern kommt mit Etappe D.</p>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.</p>`}
     <div class="spacer"></div>
+    ${f.neu ? "" : loeschBereich(f, "Übung", hindernis, "fLoeschen")}
     <div class="actions"><button class="btn big primary" data-a="fSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${f.neu ? "Anlegen" : "Speichern"}</button></div>`;
+}
+
+/** Löschen mit Rückfrage. Geht es nicht (Verweise), steht dort warum. */
+function loeschBereich(f, was, hindernis, aktion) {
+  if (hindernis) return `<p class="small">Löschen geht nicht: ${esc(hindernis)}</p>`;
+  if (!f.loeschFrage) return `<button class="link warn" style="align-self:center" data-a="loeschFrage" ${darfSchreiben() ? "" : "disabled"}>${was} löschen</button>`;
+  return `<div class="hinweis"><span>„${esc(f.name.trim() || f.altName)}“ wirklich löschen? Sie wird nicht verwendet und verschwindet ganz.</span>
+    <div class="zeilen"><button class="btn danger" data-a="${aktion}">Löschen</button><button class="btn secondary" data-a="loeschNein">Behalten</button></div></div>`;
 }
 
 function taFormRest(f) {
@@ -300,6 +314,7 @@ function taFormRest(f) {
       `<p class="small">Die Kachel erscheint mit dem Wochenüberblick (Etappe D).</p>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen wirkt überall, auch in alten Einträgen.</p>`}
     <div class="spacer"></div>
+    ${f.neu ? "" : loeschBereich(f, "Trainingsart", stamm.loeschHindernisTrainingsart(f.id, st.bestand), "taLoeschen")}
     <div class="actions"><button class="btn big primary" data-a="taSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${f.neu ? "Anlegen" : "Speichern"}</button></div>`;
 }
 
@@ -341,7 +356,7 @@ function oeffneUebung(id) {
   const neu = !id;
   const u = neu ? null : st.bestand.uebungen.find((x) => x.id === id);
   st.form = neu
-    ? { art: "uebung", neu: true, id: null, name: "", trainingsart_id: stamm.voreingestellteTrainingsart(st.bestand), messgroessen: ["wiederholungen"], je_seite: false, rueckfrage: null }
+    ? { art: "uebung", neu: true, id: null, name: "", trainingsart_id: stamm.voreingestellteTrainingsart(st.bestand), messgroessen: [], je_seite: false, rueckfrage: null }
     : { art: "uebung", neu: false, id, name: u.name, trainingsart_id: u.trainingsart_id, messgroessen: [...u.messgroessen], je_seite: !!u.je_seite, rueckfrage: null };
   st.ansicht = "formular";
 }
@@ -395,6 +410,16 @@ function speichereUebung() {
     schliesseFormular("uebungen");
     melde(f.rueckfrage ? `„${name}“ ist die zweite Übung von ${taName(f.trainingsart_id)}.` : `„${name}“ ${f.neu ? "angelegt" : "gespeichert"}.`);
   }
+}
+
+function loescheMit(plane, reiter) {
+  const f = st.form;
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  let plan;
+  try { plan = plane(f.id, st.bestand, zeitUndId()); } catch (e) { f.loeschFrage = false; return melde(e.message, { dauer: 6000 }); }
+  schreibe(plan.schreiben);
+  schliesseFormular(reiter);
+  melde(`„${(plan.uebung || plan.trainingsart).name}“ gelöscht.`);
 }
 
 function speichereTrainingsart() {
@@ -639,12 +664,14 @@ const aktionen = {
   uebungBearbeiten: (el) => oeffneUebung(el.dataset.id),
   taNeu: () => oeffneTrainingsart(null),
   taBearbeiten: (el) => oeffneTrainingsart(el.dataset.id),
-  taAusUebung: () => oeffneTrainingsart(null, st.form),
   fAbbrechen: () => {
     if (st.form.zurueck) { st.form = st.form.zurueck; return; }
     schliesseFormular();
   },
-  fTa: (el) => { st.form.trainingsart_id = el.dataset.v; },
+  loeschFrage: () => { st.form.loeschFrage = true; },
+  loeschNein: () => { st.form.loeschFrage = false; },
+  fLoeschen: () => loescheMit(stamm.planeUebungLoeschen, "uebungen"),
+  taLoeschen: () => loescheMit(stamm.planeTrainingsartLoeschen, "trainingsarten"),
   fMg: (el) => { umschalten(st.form.messgroessen, el.dataset.v); },
   fJeSeite: () => { st.form.je_seite = !st.form.je_seite; },
   fSpeichern: speichereUebung,
@@ -686,6 +713,15 @@ document.addEventListener("input", (ev) => {
     zeichneFormRest();
   }
   if (el.dataset.b === "nameBisherige") st.form.rueckfrage.nameBisherige = el.value;
+});
+
+// Auswahlliste Trainingsart im Übungsformular.
+document.addEventListener("change", (ev) => {
+  const el = ev.target;
+  if (!st.form || el.dataset?.b !== "trainingsart") return;
+  if (el.value === "__neu") { oeffneTrainingsart(null, st.form); zeichne(); window.scrollTo(0, 0); return; }
+  st.form.trainingsart_id = el.value;
+  zeichneFormRest();
 });
 
 // Vorbefüllte Felder beim Antippen ganz markieren, damit die erste Eingabe den alten Wert ersetzt (Datenmodell, Abschnitt 5).

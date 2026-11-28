@@ -87,7 +87,10 @@ export function speichere(uid, name, daten) {
  */
 export function schreibeZusammen(uid, schreiben) {
   const b = writeBatch(db);
-  for (const s of schreiben) b.set(doc(sammlung(uid, s.sammlung), s.daten.id), s.daten);
+  for (const s of schreiben) {
+    if (s.loeschen) b.delete(doc(sammlung(uid, s.sammlung), s.id)); // { sammlung, id, loeschen: true }
+    else b.set(doc(sammlung(uid, s.sammlung), s.daten.id), s.daten);
+  }
   return b.commit();
 }
 export function loesche(uid, name, id) {
