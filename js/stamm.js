@@ -227,23 +227,23 @@ export function anzahlVorlagenMit(uebungId, vorlagen) {
 }
 
 /** Warum eine Übung nicht gelöscht werden kann, oder null. */
-export function loeschHindernisUebung(uebungId, bestand) {
+export function loeschHindernisUebung(uebungId, bestand, wer = "die Übung") {
   const e = anzahlEintraegeMit(uebungId, bestand.eintraege);
   const v = anzahlVorlagenMit(uebungId, bestand.vorlagen);
   if (!e && !v) return null;
   const teile = [];
   if (e) teile.push(`${e} ${e === 1 ? "Eintrag" : "Einträgen"}`);
   if (v) teile.push(`${v} ${v === 1 ? "Vorlage" : "Vorlagen"}`);
-  return `Sie steckt in ${teile.join(" und ")}. Statt Löschen wird sie dann archiviert, das kommt mit Etappe D.`;
+  return `Löschen geht nicht, weil ${wer} schon in ${teile.join(" und ")} steckt. Ab Etappe D lässt sie sich archivieren: Sie verschwindet aus den Listen, die Einträge bleiben.`;
 }
 
 /** Warum eine Trainingsart nicht gelöscht werden kann, oder null. */
 export function loeschHindernisTrainingsart(trainingsartId, bestand) {
   const ta = bestand.trainingsarten.find((t) => t.id === trainingsartId);
   const versteckt = versteckteUebung(ta, bestand.uebungen);
-  if (versteckt) return loeschHindernisUebung(versteckt.id, bestand);
+  if (versteckt) return loeschHindernisUebung(versteckt.id, bestand, "die Trainingsart");
   const n = bestand.uebungen.filter((u) => u.trainingsart_id === trainingsartId).length;
-  return n ? `Sie hat ${n} ${n === 1 ? "Übung" : "Übungen"}. Erst Übungen verschieben oder löschen.` : null;
+  return n ? `Löschen geht erst, wenn die Trainingsart keine Übungen mehr hat. Verschiebe oder lösche vorher ${n === 1 ? "ihre Übung" : `ihre ${n} Übungen`}.` : null;
 }
 
 /** Übung löschen. Verliert ihre Trainingsart dadurch die Distanz, verliert sie den Startseiten-Schalter. */

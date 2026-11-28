@@ -282,7 +282,7 @@ function uebungFormRest(f) {
     <div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("fMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>
     ${f.trainingsart_id === "eigen" ? "" : schalter("fJeSeite", f.je_seite, "Je Seite", "Einseitige Übung, gezählt wird für beide Seiten.", jeSeiteGesperrt)}
-    ${jeSeiteGesperrt ? `<p class="small">Die Übung hat schon ${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"}. „Je Seite“ ändern kommt mit Etappe D.</p>` : ""}
+    ${jeSeiteGesperrt ? `<p class="small">„Je Seite“ lässt sich nicht mehr ändern, weil die Übung schon in ${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträgen"} steckt. Das geht ab Etappe D, dann mit der Frage, ob die bisherigen Einträge mitgeändert werden.</p>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.</p>`}
     <div class="spacer"></div>
     ${f.neu ? "" : loeschBereich(f, "Übung", hindernis, "fLoeschen")}
@@ -291,7 +291,7 @@ function uebungFormRest(f) {
 
 /** Löschen mit Rückfrage. Geht es nicht (Verweise), steht dort warum. */
 function loeschBereich(f, was, hindernis, aktion) {
-  if (hindernis) return `<p class="small">Löschen geht nicht: ${esc(hindernis)}</p>`;
+  if (hindernis) return `<p class="small">${esc(hindernis)}</p>`;
   if (!f.loeschFrage) return `<button class="link warn" style="align-self:center" data-a="loeschFrage" ${darfSchreiben() ? "" : "disabled"}>${was} löschen</button>`;
   return `<div class="hinweis"><span>„${esc(f.name.trim() || f.altName)}“ wirklich löschen? Sie wird nicht verwendet und verschwindet ganz.</span>
     <div class="zeilen"><button class="btn danger" data-a="${aktion}">Löschen</button><button class="btn secondary" data-a="loeschNein">Behalten</button></div></div>`;
@@ -311,7 +311,7 @@ function taFormRest(f) {
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>` : ""}
     ${distanz ? schalter("taStart", f.auf_startseite, "Distanz auf der Startseite zeigen",
       andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") +
-      `<p class="small">Die Kachel erscheint mit dem Wochenüberblick (Etappe D).</p>` : ""}
+      `<p class="small">Die Kachel erscheint, sobald die Startseite den Wochenüberblick bekommt (Etappe D).</p>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen wirkt überall, auch in alten Einträgen.</p>`}
     <div class="spacer"></div>
     ${f.neu ? "" : loeschBereich(f, "Trainingsart", stamm.loeschHindernisTrainingsart(f.id, st.bestand), "taLoeschen")}

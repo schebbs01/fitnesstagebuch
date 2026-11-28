@@ -410,6 +410,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Trainingsart als Auswahlliste statt Knöpfen** (Micha). Mit vielen Trainingsarten werden die Knöpfe unübersichtlich. Die Auswahlliste enthält auch „Eigenständig: Name“ und „Neue Trainingsart anlegen …“. Weicht von Skizze v5 ab.
 - **Keine voreingestellte Messgröße** beim Anlegen einer Übung (Micha). Vorher war „Wiederholungen“ gewählt.
 - **Ergänzung zur voreingestellten Trainingsart** (versteckte Übungen zählen nicht) von Micha bestätigt.
+- **Hinweistexte als ganze Sätze** (Micha, 0.2.2): Sie sagen, warum etwas nicht geht und was stattdessen hilft. Texte, die auf Etappe D verweisen (je Seite, Archivieren, Kachel), werden in D durch die echte Funktion ersetzt.
 
 ## Parkplatz
 
