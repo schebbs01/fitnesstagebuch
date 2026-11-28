@@ -46,7 +46,7 @@ Die Bedienung zeigt die Bildschirmskizze Version 5 (OneDrive `01_Projekte\App Fi
 
 - Repository `schebbs01/fitnesstagebuch` auf GitHub.
 - **Commit** nach jedem abgeschlossenen Schritt mit verständlicher Nachricht auf Deutsch.
-- **Push nur nach Michas Freigabe.** Ein Push veröffentlicht die App über GitHub Pages auf seinem iPhone.
+- **Push nach eigenem Ermessen** (Micha, 28.11.2026), ohne einzelne Freigabe. Ein Push veröffentlicht die App über GitHub Pages auf seinem iPhone. Deshalb nur mit grünen Tests, im Browser geprüft und mit erhöhter Fassung (`APP_VERSION` und `VERSION`), und danach sagen, welche Fassung online ist.
 - Nichts mit Passwörtern oder Zugangsdaten ins Repository. Die Firebase-Konfiguration ist öffentlich und darf rein.
 
 ## Dokumente pflegen
