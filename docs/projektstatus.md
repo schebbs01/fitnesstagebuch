@@ -14,7 +14,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Teilschritt 2 gebaut und lokal mit dem Testkonto geprüft (28.11.2026):** Verwalten mit den Reitern Übungen, Trainingsarten, Sicherung. Anlegen und Ändern von Übungen und Trainingsarten, Namensvorschläge, eigenständige Trainingsart (auch aus dem Übungsformular), zweite Übung mit Rückfrage und Umbenennen, Verschieben, Messgrößen ergänzen und abwählen, „je Seite“ ohne Einträge änderbar, Schalter „Distanz auf der Startseite“ (Kachel erst in D), Markieren vorbefüllter Felder. Anlegen offline lokal nicht geprüft (am iPhone im Flugmodus prüfen). Fassung 0.2.0, veröffentlicht am 28.11.2026. Am iPhone angesehen (Micha): Offline angelegt kommt an (Sicherung nach etwa 1 Minute), zweite Übung funktioniert, Tastatur bleibt beim Tippen offen und schließt erst beim Antippen eines Knopfs (gewollt), vorbefüllter Name wird beim Antippen ganz markiert. Danach in 0.2.1: Trainingsart als Auswahlliste, keine voreingestellte Messgröße, Löschen ohne Verweise.
 - **Teilschritt 2 am iPhone abgenommen (28.11.2026, Micha).** Danach Hinweistexte als ganze Sätze, Fassung 0.2.2 veröffentlicht.
 - **Teilschritt 3 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.3.0, veröffentlicht am 28.11.2026:** Schnelleintrag mit Knopf auf der Startseite, vorbefüllt mit der zuletzt benutzten Übung und ihren Werten (2 Tipps), Übung wählen, suchen und neu anlegen, Heute/Gestern/Anderer Tag, Notiz, Tempo bei Distanz und Dauer, Dauer nur mit Ziffern, „Rückgängig“. Grease the Groove: Start über „Über den Tag sammeln“, Karte auf der Startseite mit „+Zahl“, „Andere Zahl“, „Rückgängig“ und „Sätze bearbeiten“. Kern der Bearbeiten-Ansicht (Satzzeilen, Haken, Satzmenü mit Aufwärmsatz und Löschen, „+ Satz“, Tag löschen). Entscheidungen von Micha: Werte vom letzten Schnelleintrag, Bearbeiten-Ansicht schon jetzt, Zahlenfelder oben und Speichern-Knopf über der Tastatur (Protokoll, Bau, 28.11.2026). Am iPhone zu prüfen: Knopf über der Tastatur, Markieren der Zahlenfelder, offline.
-- **Nächster Schritt:** Micha prüft Teilschritt 3 am iPhone (nach Freigabe zum Veröffentlichen). Danach Teilschritt 4 (Startseite mit „Zuletzt“, Verlaufsliste, Schnelleintrag aus dem Verlauf öffnen und löschen, Bearbeiten-Ansicht für Workouts).
+- **Teilschritt 3 am iPhone getestet (28.11.2026, Micha):** Prüfliste bis auf den Speichern-Knopf in Ordnung, Zahlenfelder werden markiert. Knopf in 0.3.1 direkt unter die Zahlenfelder gesetzt (Protokoll, Bau).
+- **Nächster Schritt:** Micha prüft in 0.3.1 den Speichern-Knopf im Schnelleintrag bei offener Tastatur, dann Abnahme von Teilschritt 3. Danach Teilschritt 4 (Startseite mit „Zuletzt“, Verlaufsliste, Schnelleintrag aus dem Verlauf öffnen und löschen, Bearbeiten-Ansicht für Workouts).
 
 ## Einstieg
 
@@ -141,8 +142,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 
 - Zahl der automatischen Kopien vor Schemaänderungen: Vorschlag drei, in Etappe A festlegen.
 - Stört es, dass die App für eine Schemaumstellung auf Netz wartet? Etappe A.
-- Greift das Markieren vorbefüllter Felder am iPhone zuverlässig? Etappe A. Namensfelder: ja (28.11.2026); Zahlenfelder in Teilschritt 3 prüfen.
-- Rückt der Speichern-Knopf im Schnelleintrag am iPhone sauber über die Tastatur? Teilschritt 3.
+- Greift das Markieren vorbefüllter Felder am iPhone zuverlässig? Ja, Namensfelder und Zahlenfelder (28.11.2026).
 - Schalter für Grease the Groove im Schnelleintrag oder eigener Knopf auf der Startseite? Etappe A.
 - Schwelle für gesammeltes Abhaken (Vorschlag 10 Sekunden)? Etappe B.
 - Reicht „Alle abhaken“, damit das Nachtragen nicht nervt? Stand 07.11.: bisher nicht gebraucht.

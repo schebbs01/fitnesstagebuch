@@ -324,6 +324,8 @@ function vSchnell() {
     : gtgStart ? `Ersetzt den heutigen Start mit ${anzeigeName(uebungMit(gtgStart.uebung_id))}, dort ist noch kein Satz gespeichert.`
     : "Grease the Groove, nur für heute. Danach speichert ein Tipp auf der Startseite einen Satz.";
   const p = pruefeSchnell();
+  // Speichern steht direkt unter den Zahlenfeldern und bleibt so auch bei offener Zifferntastatur sichtbar
+  // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
   return `
   <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>Schnelleintrag</h2><span></span></header>
   <div class="feld"><span class="lbl">Was?</span>
@@ -331,17 +333,17 @@ function vSchnell() {
     <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
     <div class="zeilen" id="q-treffer">${schnellTreffer()}</div></div>
   ${u ? `<div class="grossfelder">${mg.map(feld).join("")}</div>
-    ${letzte ? `<p class="small">Werte vom letzten Mal: ${esc(ein.werteText(letzte, u.je_seite))}</p>` : ""}
-    ${mg.includes("dauer_s") ? `<p class="small">Bei der Dauer nur Ziffern tippen: 3610 wird 36:10.</p>` : ""}
     ${mg.includes("distanz_m") && mg.includes("dauer_s") ? `<p class="tempo" id="q-tempo">${tempoHtml()}</p>` : ""}
     <p class="fehler" id="q-fehler">${esc(p.fehler || "")}</p>
+    <button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.gtg ? "Grease the Groove starten" : "Speichern"}</button>
+    ${letzte ? `<p class="small">Werte vom letzten Mal: ${esc(ein.werteText(letzte, u.je_seite))}</p>` : ""}
+    ${mg.includes("dauer_s") ? `<p class="small">Bei der Dauer nur Ziffern tippen: 3610 wird 36:10.</p>` : ""}
     ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, gtgGesperrt) : ""}
     ${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
       ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
       ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
         : `<button class="link" style="align-self:flex-start" data-a="qNotiz">+ Notiz</button>`}`}` : ""}
-  <div class="spacer"></div>
-  <div class="actions ueber-tastatur"><button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.gtg ? "Grease the Groove starten" : "Speichern"}</button></div>`;
+  <div class="spacer"></div>`;
 }
 
 function tempoHtml() {
@@ -479,7 +481,7 @@ function vBearbeiten() {
   <p class="fehler" id="b-fehler">${esc(p.fehler)}</p>
   ${loeschen}
   <div class="spacer"></div>
-  <div class="actions ueber-tastatur"><button class="btn big primary" id="b-speichern" data-a="bSpeichern" ${!p.fehler && darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
+  <div class="actions"><button class="btn big primary" id="b-speichern" data-a="bSpeichern" ${!p.fehler && darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
 }
 
 function aktualisiereBearbeiten() {
@@ -1199,20 +1201,6 @@ document.addEventListener("change", (ev) => {
   st.form.trainingsart_id = el.value;
   zeichneFormRest();
 });
-
-// Bei offener Tastatur rückt der Speichern-Knopf über die Tastatur (Schnelleintrag, Bearbeiten).
-// Das iPhone verkleinert dann nur den sichtbaren Ausschnitt; die Differenz ist die Höhe der Tastatur.
-if (window.visualViewport) {
-  const vv = window.visualViewport;
-  const anpassen = () => {
-    const tippt = document.activeElement?.matches?.("input, textarea");
-    const h = tippt ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
-    document.documentElement.style.setProperty("--tastatur", h + "px");
-  };
-  vv.addEventListener("resize", anpassen);
-  vv.addEventListener("scroll", anpassen);
-  document.addEventListener("focusout", () => setTimeout(anpassen, 50));
-}
 
 // Vorbefüllte Felder beim Antippen ganz markieren, damit die erste Eingabe den alten Wert ersetzt (Datenmodell, Abschnitt 5).
 document.addEventListener("focusin", (ev) => {

@@ -151,7 +151,6 @@ select.auswahl {
 textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .zeile.neu { border-style: dashed; }
 .zeile.neu b { color: var(--accent); }
-.actions.ueber-tastatur { bottom: var(--tastatur, 0px); }
 
 /* Grease the Groove: Karte auf der Startseite */
 .gtg { gap: 10px; }

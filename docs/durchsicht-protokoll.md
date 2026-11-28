@@ -420,6 +420,12 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Festgelegt ohne Rückfrage:** Notiz des Schnelleintrags im Feld `notiz` des Eintrags (Datenmodell, Abschnitt 8). Kein Tag in der Zukunft. Ein Satz, der beim Bearbeiten eines älteren Tages abgehakt wird, bekommt die jetzige Uhrzeit an jenem Tag, damit er nicht auf heute fällt. „Tag löschen“ entfernt auch den Start auf dem Gerät, die Karte verschwindet. „Rückgängig“ beim ersten Satz löscht den Eintrag, der Start bleibt, die Karte zeigt wieder die Satzgröße.
 - **Technik:** Was die App schreibt, steht sofort im Bestand der App, nicht erst nach der Rückmeldung der Spiegelung. Sonst gingen beim schnellen Tippen auf „+“ Sätze verloren oder es entstünden zwei Einträge für einen Tag. Kein Wechsel der Schemaversion, alle Felder stehen im Datenmodell.
 
+### 28.11.2026, Etappe A, Teilschritt 3: nach dem Test am iPhone (Fassung 0.3.1)
+
+- **Speichern-Knopf direkt unter den Zahlenfeldern** (Micha). Das Mitrücken über der Tastatur klappte am iPhone nicht verlässlich: Im Schnelleintrag lag der Knopf knapp hinter der Leiste, die das iPhone über der Zifferntastatur einblendet, beim Bearbeiten schwebte er mitten im Bild. Jetzt steht Speichern im Schnelleintrag unter den Feldern (und dem Tempo) und ist auch bei offener Tastatur sichtbar. „Werte vom letzten Mal“, „Wann?“, der Schalter für Grease the Groove und die Notiz folgen darunter. In der Bearbeiten-Ansicht bleibt Speichern fest unten, ohne Mitrücken.
+- **Grease the Groove bleibt bei einer Übung pro Tag** (Micha, nach dem Test: Squat ließ sich neben Push-up nicht starten, so gewollt). Mehrere Übungen gleichzeitig bleiben im Parkplatz.
+- **Am iPhone bestätigt:** vorbefüllte Zahlenfelder werden beim Antippen ganz markiert; Schnelleintrag in 2 Tipps; schnelle Tipps auf „+“; offline erfasst kommt an; Karte verschwindet nach „Tag löschen“.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
