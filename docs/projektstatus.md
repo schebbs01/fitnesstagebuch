@@ -171,7 +171,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | Puls und andere Uhrwerte aus Garmin | geparkt; erst wenn der Puls in der App konkret fehlt. Später über die Uhrzeiten der Einträge auch rückwirkend zuordenbar |
 | CSV/Markdown-Export zum Lesen | Version 1 |
 | Intervall-Timer mit Ton und Ansage der nächsten Übung | später |
-| Optik des Hakens (wirkt ausgegraut), Zeichen für „letztes Mal nicht gemacht“ | wenn die Gestaltung an der Reihe ist |
+| Runde zu Optik und Layout, darin Optik des Hakens (wirkt ausgegraut) und Zeichen für „letztes Mal nicht gemacht“ | nach Etappe B, wenn ein paar Wochen echte Trainings erfasst sind |
 | Diagramme, Volumen (Wdh × Gewicht), HealthKit | nicht geplant |
 
 ## Nachweise

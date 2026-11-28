@@ -419,7 +419,8 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
 - **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
 - **Schlagworte** (aus Bereich 1): erster Anwendungsfall „Kettlebell“ für Kettlebell-Übungen innerhalb von Krafttraining. Später einbauen, wirkt rückwirkend.
-- **Optik** (aus Bereich 2, wenn die Gestaltung an der Reihe ist): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
+- **Runde zu Optik und Layout nach Etappe B** (28.11.2026, Micha): eigener Durchgang, wenn ein paar Wochen echte Trainings erfasst sind. Bis dahin gilt das Aussehen der Skizze v5. Beobachtungen hier sammeln. Ausnahme: Was die Eingabe schneller oder langsamer macht, wird beim Bau des jeweiligen Bildschirms besprochen. Dazu gehören die beiden folgenden Punkte.
+- **Optik** (aus Bereich 2, in der Runde zu Optik und Layout): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
 - **Optik** (aus Bereich 4): Zeichen für „beim letzten Mal nicht gemacht“ an einer Satzzeile festlegen. Kurz, kein Text. Darf nicht mit dem Haken oder einer gesperrten Zeile verwechselbar sein.
 - **Grease the Groove mit mehreren Übungen gleichzeitig** (aus Bereich 3): erst, wenn es vorkommt.
 - **Aktivität samt Übungen ausblenden** (aus Bereich 5): erst, wenn das Einzeln-Archivieren der Übungen nervt.
