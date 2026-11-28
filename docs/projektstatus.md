@@ -13,7 +13,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Teilschritt 1 am iPhone angesehen (27.11.2026, Micha):** Anmeldung, Speicher dauerhaft „ja“, Offline-Anzeige (Flugmodus mit WLAN aus), Wiederherstellen aus Kopie, Hinweis „Falsches Konto“. Export: Die Datei wird heruntergeladen, das iPhone zeigt danach seine Vorschau, gespeichert wird über „Mehr …“ in OneDrive, wie in Technik-Test 1. Die App kann das nicht steuern. In der App vom Home-Bildschirm kamen die Kopien einmal direkt nach dem Öffnen nicht, seit 0.1.1 zwei Versuche und Fehlertext. Update von 0.1.0 auf 0.1.1 kam am iPhone an.
 - **Teilschritt 2 gebaut und lokal mit dem Testkonto geprüft (28.11.2026):** Verwalten mit den Reitern Übungen, Trainingsarten, Sicherung. Anlegen und Ändern von Übungen und Trainingsarten, Namensvorschläge, eigenständige Trainingsart (auch aus dem Übungsformular), zweite Übung mit Rückfrage und Umbenennen, Verschieben, Messgrößen ergänzen und abwählen, „je Seite“ ohne Einträge änderbar, Schalter „Distanz auf der Startseite“ (Kachel erst in D), Markieren vorbefüllter Felder. Anlegen offline lokal nicht geprüft (am iPhone im Flugmodus prüfen). Fassung 0.2.0, veröffentlicht am 28.11.2026. Am iPhone angesehen (Micha): Offline angelegt kommt an (Sicherung nach etwa 1 Minute), zweite Übung funktioniert, Tastatur bleibt beim Tippen offen und schließt erst beim Antippen eines Knopfs (gewollt), vorbefüllter Name wird beim Antippen ganz markiert. Danach in 0.2.1: Trainingsart als Auswahlliste, keine voreingestellte Messgröße, Löschen ohne Verweise.
 - **Teilschritt 2 am iPhone abgenommen (28.11.2026, Micha).** Danach Hinweistexte als ganze Sätze, Fassung 0.2.2 veröffentlicht.
-- **Nächster Schritt:** Teilschritt 3 (Schnelleintrag und Grease the Groove).
+- **Teilschritt 3 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.3.0, noch nicht veröffentlicht:** Schnelleintrag mit Knopf auf der Startseite, vorbefüllt mit der zuletzt benutzten Übung und ihren Werten (2 Tipps), Übung wählen, suchen und neu anlegen, Heute/Gestern/Anderer Tag, Notiz, Tempo bei Distanz und Dauer, Dauer nur mit Ziffern, „Rückgängig“. Grease the Groove: Start über „Über den Tag sammeln“, Karte auf der Startseite mit „+Zahl“, „Andere Zahl“, „Rückgängig“ und „Sätze bearbeiten“. Kern der Bearbeiten-Ansicht (Satzzeilen, Haken, Satzmenü mit Aufwärmsatz und Löschen, „+ Satz“, Tag löschen). Entscheidungen von Micha: Werte vom letzten Schnelleintrag, Bearbeiten-Ansicht schon jetzt, Zahlenfelder oben und Speichern-Knopf über der Tastatur (Protokoll, Bau, 28.11.2026). Am iPhone zu prüfen: Knopf über der Tastatur, Markieren der Zahlenfelder, offline.
+- **Nächster Schritt:** Micha prüft Teilschritt 3 am iPhone (nach Freigabe zum Veröffentlichen). Danach Teilschritt 4 (Startseite mit „Zuletzt“, Verlaufsliste, Schnelleintrag aus dem Verlauf öffnen und löschen, Bearbeiten-Ansicht für Workouts).
 
 ## Einstieg
 
@@ -46,7 +47,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 und 2 am iPhone abgenommen) |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 und 2 am iPhone abgenommen, 3 gebaut) |
 | **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
@@ -141,6 +142,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 - Zahl der automatischen Kopien vor Schemaänderungen: Vorschlag drei, in Etappe A festlegen.
 - Stört es, dass die App für eine Schemaumstellung auf Netz wartet? Etappe A.
 - Greift das Markieren vorbefüllter Felder am iPhone zuverlässig? Etappe A. Namensfelder: ja (28.11.2026); Zahlenfelder in Teilschritt 3 prüfen.
+- Rückt der Speichern-Knopf im Schnelleintrag am iPhone sauber über die Tastatur? Teilschritt 3.
 - Schalter für Grease the Groove im Schnelleintrag oder eigener Knopf auf der Startseite? Etappe A.
 - Schwelle für gesammeltes Abhaken (Vorschlag 10 Sekunden)? Etappe B.
 - Reicht „Alle abhaken“, damit das Nachtragen nicht nervt? Stand 07.11.: bisher nicht gebraucht.

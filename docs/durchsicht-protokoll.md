@@ -412,6 +412,14 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Ergänzung zur voreingestellten Trainingsart** (versteckte Übungen zählen nicht) von Micha bestätigt.
 - **Hinweistexte als ganze Sätze** (Micha, 0.2.2): Sie sagen, warum etwas nicht geht und was stattdessen hilft. Texte, die auf Etappe D verweisen (je Seite, Archivieren, Kachel), werden in D durch die echte Funktion ersetzt.
 
+### 28.11.2026, Etappe A, Teilschritt 3: Schnelleintrag und Grease the Groove
+
+- **Werte vom letzten Mal im Schnelleintrag** (Micha): vom letzten Schnelleintrag dieser Übung, sonst vom letzten Satz überhaupt. Die Satzgröße für Grease the Groove entsprechend vom letzten Grease-the-Groove-Tag. Grund: Wer tagsüber Push-ups in 10er-Sätzen sammelt und abends 50 per Schnelleintrag einträgt, soll abends nicht die 10 überschreiben müssen. Im Datenmodell, Abschnitt 8, ergänzt.
+- **Kern der Bearbeiten-Ansicht schon in Teilschritt 3** (Micha): Satzzeilen mit Haken, Satzmenü „…“ (Aufwärmsatz, Löschen), „+ Satz“, Tag löschen. Erst für den Grease-the-Groove-Tag („Sätze bearbeiten“), Teilschritt 4 nutzt sie für den Verlauf. Grund: Ohne sie ließe sich ein Fehltipp nur sofort über „Rückgängig“ korrigieren, und ein toter Link widerspräche der Regel „Wege sind beschriftet“.
+- **Zahlenfelder direkt unter „Was?“, Speichern-Knopf rückt über die Tastatur** (Micha). Weicht von Skizze v5 ab (dort erst „Wann?“, dann die Felder). Grund: Am iPhone deckt die Zifferntastatur die untere Hälfte ab. Ein Knopf ganz unten läge darunter, jede geänderte Zahl kostete einen Tipp mehr. Ob der Knopf am iPhone sauber mitrückt, wird bei der Abnahme geprüft.
+- **Festgelegt ohne Rückfrage:** Notiz des Schnelleintrags im Feld `notiz` des Eintrags (Datenmodell, Abschnitt 8). Kein Tag in der Zukunft. Ein Satz, der beim Bearbeiten eines älteren Tages abgehakt wird, bekommt die jetzige Uhrzeit an jenem Tag, damit er nicht auf heute fällt. „Tag löschen“ entfernt auch den Start auf dem Gerät, die Karte verschwindet. „Rückgängig“ beim ersten Satz löscht den Eintrag, der Start bleibt, die Karte zeigt wieder die Satzgröße.
+- **Technik:** Was die App schreibt, steht sofort im Bestand der App, nicht erst nach der Rückmeldung der Spiegelung. Sonst gingen beim schnellen Tippen auf „+“ Sätze verloren oder es entstünden zwei Einträge für einen Tag. Kein Wechsel der Schemaversion, alle Felder stehen im Datenmodell.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

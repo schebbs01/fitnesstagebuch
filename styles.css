@@ -136,3 +136,47 @@ select.auswahl {
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat;
 }
+
+/* Schnelleintrag: große Zahlenfelder (wie Skizze v5), Tempo, Fehlertext */
+.grossfelder { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.grossfeld { display: flex; flex-direction: column; gap: 6px; }
+.grossfeld .in, .satzfeld .in { display: flex; align-items: baseline; gap: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.grossfeld .in:focus-within, .satzfeld .in:focus-within { border-color: var(--accent); }
+.grossfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 40px; min-height: 64px; padding: 0; }
+.grossfeld em, .satzfeld em { font-style: normal; color: var(--muted); font-weight: 700; }
+.tempo { margin: 0; font-size: 15px; }
+.tempo b { font-family: var(--display); font-size: 24px; }
+.fehler { margin: 0; font-size: 14px; color: var(--warn); font-weight: 700; }
+.fehler:empty, .small:empty { display: none; }
+textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
+.zeile.neu { border-style: dashed; }
+.zeile.neu b { color: var(--accent); }
+.actions.ueber-tastatur { bottom: var(--tastatur, 0px); }
+
+/* Grease the Groove: Karte auf der Startseite */
+.gtg { gap: 10px; }
+.gtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+.gsum { display: flex; flex-direction: column; }
+.gsum b { font-size: 18px; }
+.gsum span { color: var(--muted); font-size: 15px; }
+.gbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn.gplus { font-family: var(--display); font-size: 34px; }
+.gplus small { font-family: var(--body); font-size: 14px; font-weight: 400; opacity: .85; }
+.gandere { display: flex; flex-direction: column; gap: 10px; }
+.textin.zahl { font-family: var(--display); font-size: 28px; font-weight: 700; }
+
+/* Bearbeiten-Ansicht: Satzzeilen mit Haken und Satzmenü */
+.block { gap: 8px; }
+.bkopf { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.satz { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 8px; align-items: end; padding: 6px 0; border-top: 1px solid var(--line); }
+.satz .nr { font-weight: 700; color: var(--muted); font-size: 14px; padding-bottom: 14px; }
+.satzfelder { display: flex; gap: 8px; min-width: 0; }
+.satzfeld { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.satzfeld .lbl { font-size: 10px; }
+.satzfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 24px; min-height: 44px; padding: 0; }
+.satz.offen input { color: var(--muted); }
+.haken { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--done); color: var(--done); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.haken[aria-pressed="true"] { background: var(--done); color: var(--done-ink); }
+.mehr { min-height: 44px; min-width: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 18px; }
+.satzmenue { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px 42px; }

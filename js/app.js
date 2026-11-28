@@ -1,11 +1,12 @@
 // Oberfläche des Fitness-Tagebuchs. Etappe A: Anmeldung, Spiegelung, Sicherung (Teilschritt 1),
-// Trainingsarten und Übungen (Teilschritt 2).
+// Trainingsarten und Übungen (Teilschritt 2), Schnelleintrag und Grease the Groove (Teilschritt 3).
 import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
 import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen, neuesterTag } from "./sicherung.js";
-import { sicherungsStand, datumLang, zeitpunktKurz } from "./anzeige.js";
+import { sicherungsStand, datumLang, zeitpunktKurz, kalendertag } from "./anzeige.js";
 import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
 import * as stamm from "./stamm.js";
+import * as ein from "./eintrag.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -21,12 +22,16 @@ const st = {
   spiegel: {},                // je Sammlung: { offeneIds, offen }
   geladen: new Set(),         // Sammlungen, deren erster Stand da ist
   schema: { status: "pruefe", text: "" }, // pruefe | ok | wartet_netz | umstellung | zu_neu | fehler
-  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular
+  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten
   reiter: "uebungen",         // Verwalten: uebungen | trainingsarten | sicherung
   form: null,                 // offenes Formular für Übung oder Trainingsart (siehe „Formulare“)
   dauerhaft: true,
   abmeldenFragen: false,
   wh: null,                   // Wiederherstellen: { phase, kopien, quelle, fehler, kopieAngelegt }
+  schnell: null,              // offener Schnelleintrag (siehe „Schnelleintrag“)
+  bearb: null,                // Bearbeiten-Ansicht: { entwurf, felder, menue, loeschFrage }
+  gtgAndere: null,            // Feld „Andere Zahl“ auf der Karte: { wert }
+  fokus: null,                // Feld, das nach dem nächsten Zeichnen den Fokus bekommt
 };
 let beendeSpiegelung = null;
 
@@ -148,11 +153,361 @@ function vHeute() {
   <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : ""}</div><h1>Heute</h1></div>
     <button class="ghost" data-a="verwalten">Verwalten</button></header>
   ${schemaHinweis()}
+  ${gtgKarte()}
   <section class="sec"><div class="eyebrow">Zuletzt</div>
     <p class="small">${st.geladen.has("eintraege") ? (n ? `${n} ${n === 1 ? "Eintrag" : "Einträge"} gespeichert.` : "Noch keine Einträge.") : "Lädt …"}</p>
     ${sicherungsZeile()}</section>
   <div class="spacer"></div>
-  <p class="fuss">Fassung ${esc(APP_VERSION)} · Schemaversion ${SCHEMA_VERSION}</p>`;
+  <p class="fuss">Fassung ${esc(APP_VERSION)} · Schemaversion ${SCHEMA_VERSION}</p>
+  <div class="actions"><button class="btn big primary" data-a="schnellOeffnen" ${darfSchreiben() && st.geladen.has("uebungen") && st.geladen.has("eintraege") ? "" : "disabled"}>Schnelleintrag</button></div>`;
+}
+
+// ---------- Gemeinsames für Einträge ----------
+const heute = () => kalendertag(new Date());
+const gestern = () => { const d = new Date(); d.setDate(d.getDate() - 1); return kalendertag(d); };
+const uebungMit = (id) => st.bestand.uebungen.find((u) => u.id === id) || null;
+/** Übungen, die man auswählen kann: nicht archiviert, mit vorhandener Trainingsart. Versteckte Übungen (Laufen) gehören dazu. */
+const waehlbareUebungen = () => st.bestand.uebungen.filter((u) => !u.archiviert && st.bestand.trainingsarten.some((t) => t.id === u.trainingsart_id));
+/** Name einer Übung; die versteckte Übung einer eigenständigen Trainingsart heißt wie diese. */
+function anzeigeName(u) {
+  if (!u) return "unbekannte Übung";
+  return stamm.istVersteckt(u, st.bestand) ? taName(u.trainingsart_id) : u.name;
+}
+const EINGABE = {
+  gewicht_kg: { feld: "gewicht_kg", modus: "decimal", einheit: "kg", platzhalter: "0" },
+  wiederholungen: { feld: "wiederholungen", modus: "numeric", einheit: "", platzhalter: "0" },
+  distanz_m: { feld: "distanz_km", modus: "decimal", einheit: "km", platzhalter: "0" },
+  dauer_s: { feld: "dauer_ziffern", modus: "numeric", einheit: "", platzhalter: "m:ss" },
+};
+/** Wert eines Eingabefelds, wie er angezeigt wird (Dauer als Uhr). */
+const feldWert = (k, felder) => (k === "dauer_s" ? ein.ziffernAnzeige(felder.dauer_ziffern) : felder[EINGABE[k].feld] || "");
+
+// ---------- Grease the Groove: Karte auf der Startseite ----------
+// Der Start wird nur auf dem Gerät gemerkt (Datenmodell, Abschnitt 8), je Konto getrennt.
+const gtgSchluessel = () => "gtg-start-" + st.nutzer.uid;
+function gtgStartHeute() {
+  let s = null;
+  try { s = JSON.parse(ls.get(gtgSchluessel()) || "null"); } catch (_) { s = null; }
+  return ein.gtgStartGueltig(s, heute(), st.bestand.uebungen) ? s : null;
+}
+/** Der laufende Grease-the-Groove-Tag: Eintrag von heute und/oder Start auf dem Gerät. */
+function gtgLage() {
+  const e = ein.gtgEintragAm(st.bestand.eintraege, heute());
+  const start = gtgStartHeute();
+  const uebungId = ein.gtgUebung(e)?.uebung_id || start?.uebung_id;
+  if (!uebungId) return null;
+  return { e, start: start && start.uebung_id === uebungId ? start : null, uebung: uebungMit(uebungId) };
+}
+
+function gtgKarte() {
+  if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return "";
+  const g = gtgLage();
+  if (!g) return "";
+  const k = ein.gtgKnopf(g.e, g.start);
+  const kg = k?.gewicht_kg != null ? ` <small>${esc(ein.zahlText(k.gewicht_kg))} kg</small>` : "";
+  const unten = st.gtgAndere
+    ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${g.uebung?.je_seite ? " je Seite" : ""}</span>
+        <input class="textin zahl" id="gtg-zahl" data-b="gtgZahl" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(st.gtgAndere.wert)}"></label>
+        <div class="gbtns"><button class="btn big primary" data-a="gtgZahlSpeichern">Satz speichern</button><button class="btn big secondary" data-a="gtgZahlAbbrechen">Abbrechen</button></div></div>`
+    : `<div class="gbtns">${k ? `<button class="btn big primary gplus" data-a="gtgPlus" aria-label="Satz mit ${k.wiederholungen} Wiederholungen speichern" ${darfSchreiben() ? "" : "disabled"}>+${k.wiederholungen}${kg}</button>` : ""}
+        <button class="btn big secondary" data-a="gtgAndere" ${darfSchreiben() ? "" : "disabled"}>Andere Zahl</button></div>`;
+  return `<section class="karte gtg" aria-label="Grease the Groove">
+    <div class="gtop"><span class="eyebrow">Grease the Groove</span>${g.e ? `<button class="link" data-a="gtgBearbeiten">Sätze bearbeiten</button>` : ""}</div>
+    <div class="gsum"><b>${esc(anzeigeName(g.uebung))} heute</b><span>${esc(ein.gtgZusammenfassung(g.e))}</span></div>
+    ${unten}
+  </section>`;
+}
+
+function gtgSatz(wiederholungen, gewicht_kg) {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  // „Heute“ erst beim Tippen bestimmen: Eine Karte von gestern darf nach Mitternacht nichts mehr anhängen.
+  const tag = heute();
+  const g = gtgLage();
+  if (!g) { st.gtgAndere = null; zeichne(); return melde("Grease the Groove ist um Mitternacht zu Ende."); }
+  let plan;
+  try {
+    plan = ein.planeGtgSatz({ uebung: g.uebung, tag, wiederholungen, gewicht_kg }, st.bestand.eintraege, zeitUndId());
+  } catch (e) { return melde(e.message, { dauer: 6000 }); }
+  schreibe(plan.schreiben);
+  st.gtgAndere = null;
+  zeichne();
+  melde(`Satz ${plan.nummer} gespeichert · ${wiederholungen} Wdh`, { dauer: 6000, knopf: "Rückgängig", aktion: () => {
+    if (!darfSchreiben()) return;
+    schreibe(ein.planeGtgSatzRueckgaengig(plan.eintrag.id, plan.durchgang.id, st.bestand.eintraege, { zeit: sp.jetzt() }).schreiben);
+    zeichne();
+    melde(`Satz ${plan.nummer} entfernt.`);
+  } });
+}
+
+// ---------- Schnelleintrag (Datenmodell, Abschnitt 8) ----------
+// Felder: Übung, Werte (als Text, wie getippt), Tag, Notiz, Schalter „Über den Tag sammeln“.
+// Eingabefelder werden beim Tippen nicht neu gezeichnet; abhängige Teile (Tempo, Speichern) einzeln erneuert.
+
+function felderFuer(uebungId, art) {
+  return ein.felderAusWerten(uebungId ? ein.letzteWerte(uebungId, st.bestand.eintraege, art) || {} : {});
+}
+
+function oeffneSchnelleintrag() {
+  const gueltig = new Set(waehlbareUebungen().map((u) => u.id));
+  const id = ein.zuletztImSchnelleintrag(st.bestand.eintraege, gueltig);
+  st.schnell = { uebung_id: id, zuletzt: id, felder: felderFuer(id, "schnelleintrag"), getippt: false,
+    tag: "heute", datum: "", notiz: "", notizOffen: false, gtg: false, suche: "" };
+  st.ansicht = "schnell";
+}
+
+function waehleSchnellUebung(id) {
+  const s = st.schnell;
+  s.uebung_id = id;
+  s.suche = "";
+  if (!(uebungMit(id)?.messgroessen || []).includes("wiederholungen")) s.gtg = false;
+  s.felder = felderFuer(id, s.gtg ? "gtg" : "schnelleintrag");
+  s.getippt = false;
+}
+
+/** Messgrößen, die im Schnelleintrag als Feld erscheinen. Grease the Groove: nur Satzgröße und Gewicht. */
+function schnellMessgroessen(s, u) {
+  const m = stamm.ordneMessgroessen(u?.messgroessen);
+  return s.gtg ? m.filter((k) => k === "wiederholungen" || k === "gewicht_kg") : m;
+}
+
+/** Prüft den Schnelleintrag. @returns {{ ok, werte, fehler, datum }} */
+function pruefeSchnell() {
+  const s = st.schnell, u = uebungMit(s.uebung_id);
+  if (!u) return { ok: false, fehler: "" };
+  const { werte, fehler } = ein.werteAusFeldern(schnellMessgroessen(s, u), s.felder);
+  if (fehler) return { ok: false, fehler };
+  if (s.gtg) return werte.wiederholungen > 0 ? { ok: true, werte } : { ok: false, fehler: "" };
+  const datum = s.tag === "heute" ? heute() : s.tag === "gestern" ? gestern() : s.datum;
+  if (!datum) return { ok: false, fehler: "" };
+  if (datum > heute()) return { ok: false, fehler: "Der Tag liegt in der Zukunft." };
+  return { ok: ein.hatWert(werte), werte, datum, fehler: "" };
+}
+
+function schnellTreffer() {
+  const s = st.schnell;
+  const q = s.suche.trim();
+  if (!q) return "";
+  const n = stamm.vergleichsName(q);
+  const alle = waehlbareUebungen();
+  const enthalten = alle.filter((u) => stamm.vergleichsName(anzeigeName(u)).includes(n));
+  const aehnlich = stamm.aehnlicheNamen(q, alle.map((u) => ({ id: u.id, name: anzeigeName(u) })));
+  const ids = [...new Set([...enthalten.map((u) => u.id), ...aehnlich.map((x) => x.id)])].slice(0, 6);
+  const gleich = alle.some((u) => stamm.vergleichsName(anzeigeName(u)) === n);
+  return ids.map((id) => {
+    const u = uebungMit(id);
+    const sub = stamm.istVersteckt(u, st.bestand) ? "eigenständige Trainingsart" : taName(u.trainingsart_id);
+    return `<button class="zeile" data-a="qWahl" data-id="${esc(id)}"><span class="stack"><b>${esc(anzeigeName(u))}</b><span class="sub">${esc(sub)}</span></span><span class="go">Wählen</span></button>`;
+  }).join("") + (gleich ? "" : `<button class="zeile neu" data-a="qNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b><span class="sub">als neue Übung</span></span><span class="go">Anlegen</span></button>`);
+}
+
+function vSchnell() {
+  const s = st.schnell, u = uebungMit(s.uebung_id);
+  const alle = waehlbareUebungen();
+  // Feste Reihenfolge, damit kein Knopf unter dem Finger wegrutscht: zuletzt benutzt, dann nach letzter Verwendung,
+  // dann nach Name. Eine über die Suche gewählte Übung kommt als letzter Knopf dazu.
+  const reihe = [s.zuletzt, ...ein.zuletztBenutzt(st.bestand.eintraege), ...[...alle].sort((a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de-DE")).map((x) => x.id)];
+  const knoepfe = [...new Set(reihe)].filter((id) => id && alle.some((x) => x.id === id)).slice(0, 5);
+  if (s.uebung_id && !knoepfe.includes(s.uebung_id)) knoepfe.splice(4, 1, s.uebung_id);
+  const chips = knoepfe.map((id) => chip("qWahl", id, id === s.uebung_id, esc(anzeigeName(uebungMit(id))) + (id === s.zuletzt ? " <small>zuletzt</small>" : ""), `data-id="${esc(id)}"`)).join("");
+  const tagChip = (v, l) => chip("qTag", v, s.tag === v, l);
+  const mg = schnellMessgroessen(s, u);
+  const name = (k) => k === "wiederholungen" ? (s.gtg ? "Satzgröße" : "Wiederholungen") + (u?.je_seite ? " je Seite" : "")
+    : k === "dauer_s" ? "Dauer" + (u?.je_seite ? " je Seite" : "") : stamm.MESSGROESSE_NAME[k];
+  const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
+      <input id="q-${k}" data-b="qWert" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
+  const letzte = u ? ein.letzteWerte(u.id, st.bestand.eintraege, s.gtg ? "gtg" : "schnelleintrag") : null;
+  const gtgMoeglich = u && u.messgroessen.includes("wiederholungen");
+  const gtgHeute = ein.gtgEintragAm(st.bestand.eintraege, heute());
+  const gtgStart = gtgStartHeute();
+  const gtgGesperrt = !!gtgHeute;
+  const gtgText = gtgHeute ? `Heute läuft schon Grease the Groove mit ${anzeigeName(uebungMit(ein.gtgUebung(gtgHeute).uebung_id))}. Es geht eine Übung gleichzeitig.`
+    : gtgStart ? `Ersetzt den heutigen Start mit ${anzeigeName(uebungMit(gtgStart.uebung_id))}, dort ist noch kein Satz gespeichert.`
+    : "Grease the Groove, nur für heute. Danach speichert ein Tipp auf der Startseite einen Satz.";
+  const p = pruefeSchnell();
+  return `
+  <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>Schnelleintrag</h2><span></span></header>
+  <div class="feld"><span class="lbl">Was?</span>
+    ${chips ? `<div class="chips">${chips}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
+    <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
+    <div class="zeilen" id="q-treffer">${schnellTreffer()}</div></div>
+  ${u ? `<div class="grossfelder">${mg.map(feld).join("")}</div>
+    ${letzte ? `<p class="small">Werte vom letzten Mal: ${esc(ein.werteText(letzte, u.je_seite))}</p>` : ""}
+    ${mg.includes("dauer_s") ? `<p class="small">Bei der Dauer nur Ziffern tippen: 3610 wird 36:10.</p>` : ""}
+    ${mg.includes("distanz_m") && mg.includes("dauer_s") ? `<p class="tempo" id="q-tempo">${tempoHtml()}</p>` : ""}
+    <p class="fehler" id="q-fehler">${esc(p.fehler || "")}</p>
+    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, gtgGesperrt) : ""}
+    ${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+      ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
+      ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
+        : `<button class="link" style="align-self:flex-start" data-a="qNotiz">+ Notiz</button>`}`}` : ""}
+  <div class="spacer"></div>
+  <div class="actions ueber-tastatur"><button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.gtg ? "Grease the Groove starten" : "Speichern"}</button></div>`;
+}
+
+function tempoHtml() {
+  const { werte } = ein.werteAusFeldern(["distanz_m", "dauer_s"], st.schnell.felder);
+  const t = ein.tempoText(werte.dauer_s, werte.distanz_m);
+  return `<span class="lbl">Tempo</span> <b>${t ? `${esc(t)}</b> min/km` : "–</b>"}`;
+}
+
+/** Erneuert beim Tippen nur Tempo, Fehlertext und den Speichern-Knopf. */
+function aktualisiereSchnell() {
+  const p = pruefeSchnell();
+  const t = $("q-tempo"); if (t) t.innerHTML = tempoHtml();
+  const f = $("q-fehler"); if (f) f.textContent = p.fehler || "";
+  const k = $("q-speichern"); if (k) k.disabled = !(p.ok && darfSchreiben());
+}
+
+function speichereSchnell() {
+  const s = st.schnell, u = uebungMit(s.uebung_id);
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const p = pruefeSchnell();
+  if (!p.ok) return melde(p.fehler || "Bitte mindestens einen Wert eingeben.");
+  if (s.gtg) {
+    if (ein.gtgEintragAm(st.bestand.eintraege, heute())) return melde("Heute läuft schon Grease the Groove.");
+    const start = { uebung_id: u.id, datum: heute(), satzgroesse: p.werte.wiederholungen, gewicht_kg: p.werte.gewicht_kg ?? null };
+    ls.set(gtgSchluessel(), JSON.stringify(start));
+    st.schnell = null;
+    st.ansicht = "heute";
+    return melde(`Grease the Groove mit ${anzeigeName(u)}. Ein Tipp auf „+${start.satzgroesse}“ speichert einen Satz.`, { dauer: 6000 });
+  }
+  let plan;
+  try {
+    plan = ein.planeSchnelleintrag({ uebung: u, werte: p.werte, datum: p.datum, notiz: s.notiz }, zeitUndId());
+  } catch (e) { return melde(e.message, { dauer: 6000 }); }
+  schreibe(plan.schreiben);
+  st.schnell = null;
+  st.ansicht = "heute";
+  const id = plan.eintrag.id;
+  melde(`${anzeigeName(u)} gespeichert: ${ein.werteText(p.werte, u.je_seite)}`, { dauer: 8000, knopf: "Rückgängig", aktion: () => {
+    if (!darfSchreiben()) return;
+    schreibe([{ sammlung: "eintraege", id, loeschen: true }]);
+    zeichne();
+    melde("Schnelleintrag entfernt.");
+  } });
+}
+
+// ---------- Bearbeiten-Ansicht (Datenmodell, Abschnitt 8; Kern für Teilschritt 4 und Etappe B) ----------
+// Arbeitet auf einer Kopie des Eintrags. Werte stehen als Text je Durchgang in `felder`, bis gespeichert wird.
+
+function oeffneBearbeiten(eintrag) {
+  const entwurf = structuredClone(eintrag);
+  const felder = {};
+  for (const b of entwurf.bloecke) for (const x of b.uebungen) for (const d of x.durchgaenge) felder[d.id] = ein.felderAusWerten(d.werte);
+  st.bearb = { entwurf, felder, menue: null, loeschFrage: false };
+  st.ansicht = "bearbeiten";
+}
+
+/** Messgrößen einer Zeile. Grease the Groove: nur Wiederholungen und Gewicht. */
+function bearbMessgroessen(x) {
+  const m = stamm.ordneMessgroessen(uebungMit(x.uebung_id)?.messgroessen || Object.keys(x.durchgaenge[0]?.werte || {}));
+  return st.bearb.entwurf.art === "gtg" ? m.filter((k) => k === "wiederholungen" || k === "gewicht_kg") : m;
+}
+
+function findeZeile(id) {
+  for (const b of st.bearb.entwurf.bloecke) for (const x of b.uebungen) {
+    const i = x.durchgaenge.findIndex((d) => d.id === id);
+    if (i >= 0) return { x, d: x.durchgaenge[i], i };
+  }
+  return null;
+}
+
+/** Prüft die Zeilen und baut den Eintrag zum Speichern. @returns {{ entwurf, fehler }} */
+function pruefeBearbeiten() {
+  const b = st.bearb;
+  const entwurf = structuredClone(b.entwurf);
+  for (const bl of entwurf.bloecke) for (const x of bl.uebungen) {
+    const mg = bearbMessgroessen(x);
+    let nr = 0;
+    for (const d of x.durchgaenge) {
+      if (!d.aufwaermsatz) nr++;
+      const { werte, fehler } = ein.werteAusFeldern(mg, b.felder[d.id] || {});
+      const behalten = Object.fromEntries(Object.entries(d.werte || {}).filter(([k]) => !mg.includes(k)));
+      d.werte = { ...behalten, ...werte };
+      if (!d.abgehakt_am) continue;
+      const wer = `${anzeigeName(uebungMit(x.uebung_id))}, ${d.aufwaermsatz ? "Aufwärmsatz" : "Satz " + nr}`;
+      if (fehler) return { entwurf, fehler: `${wer}: ${fehler}` };
+      if (!ein.hatWert(d.werte)) return { entwurf, fehler: `${wer}: Bitte einen Wert eingeben oder den Satz löschen.` };
+    }
+  }
+  const uebrig = entwurf.bloecke.some((bl) => bl.uebungen.some((x) => x.durchgaenge.some((d) => d.abgehakt_am)));
+  if (!uebrig) return { entwurf, fehler: "Kein abgehakter Satz übrig. Zum Entfernen unten „Löschen“ nehmen." };
+  return { entwurf, fehler: "" };
+}
+
+const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+
+function vSatzZeile(x, d, nr, mg) {
+  const b = st.bearb;
+  const felder = b.felder[d.id] || {};
+  const offen = !d.abgehakt_am;
+  const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld"><span class="lbl">${esc(stamm.MESSGROESSE_NAME[k])}</span><span class="in">
+      <input data-b="bWert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
+  const menue = b.menue === d.id
+    ? `<div class="satzmenue"><button class="btn secondary" data-a="bAufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>
+        <button class="btn danger" data-a="bSatzLoeschen" data-id="${esc(d.id)}">Satz löschen</button></div>` : "";
+  return `<div class="satz${offen ? " offen" : ""}">
+    <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}</span>
+    <div class="satzfelder">${mg.map(eingabe).join("")}</div>
+    <button class="haken" data-a="bHaken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>
+    <button class="mehr" data-a="bMenue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${b.menue === d.id}">…</button>
+  </div>${menue}`;
+}
+
+function vBearbeiten() {
+  const b = st.bearb, e = b.entwurf;
+  const gtg = e.art === "gtg";
+  const tagText = datumLang(new Date(e.datum + "T12:00"));
+  const bloecke = e.bloecke.map((bl) => `<article class="karte block">${bl.uebungen.map((x) => {
+    const u = uebungMit(x.uebung_id);
+    const mg = bearbMessgroessen(x);
+    let nr = 0;
+    return `<div class="bkopf"><b>${esc(anzeigeName(u))}</b>${x.je_seite ? `<span class="pill">je Seite</span>` : ""}</div>
+      ${x.durchgaenge.map((d) => vSatzZeile(x, d, d.aufwaermsatz ? 0 : ++nr, mg)).join("")}
+      <button class="link" style="align-self:flex-start" data-a="bPlusSatz" data-id="${esc(x.id)}">+ Satz</button>`;
+  }).join("")}</article>`).join("");
+  const p = pruefeBearbeiten();
+  const loeschen = b.loeschFrage
+    ? `<div class="hinweis"><span>${gtg ? "Diesen Grease-the-Groove-Tag" : "Diesen Eintrag"} wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="bLoeschen">Löschen</button><button class="btn secondary" data-a="bLoeschNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:flex-start" data-a="bLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>${gtg ? "Tag löschen" : "Eintrag löschen"}</button>`;
+  return `
+  <header class="bar"><button class="link" data-a="bAbbrechen">Abbrechen</button><h2>${gtg ? "Grease the Groove" : "Eintrag bearbeiten"}</h2><span></span></header>
+  <p class="small">${esc(tagText)}. Sätze ändern, löschen oder nachtragen.${gtg && e.datum === heute() ? " Der Tag endet automatisch um Mitternacht." : ""}</p>
+  ${bloecke}
+  <p class="small" id="b-offen">${esc(ein.offeneZeilenText(e))}</p>
+  <p class="fehler" id="b-fehler">${esc(p.fehler)}</p>
+  ${loeschen}
+  <div class="spacer"></div>
+  <div class="actions ueber-tastatur"><button class="btn big primary" id="b-speichern" data-a="bSpeichern" ${!p.fehler && darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
+}
+
+function aktualisiereBearbeiten() {
+  const p = pruefeBearbeiten();
+  const f = $("b-fehler"); if (f) f.textContent = p.fehler;
+  const k = $("b-speichern"); if (k) k.disabled = !!p.fehler || !darfSchreiben();
+}
+
+function speichereBearbeiten() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const p = pruefeBearbeiten();
+  if (p.fehler) return melde(p.fehler, { dauer: 6000 });
+  let plan;
+  try { plan = ein.planeEintragSpeichern(p.entwurf, { zeit: sp.jetzt() }); } catch (e) { return melde(e.message, { dauer: 6000 }); }
+  schreibe(plan.schreiben);
+  st.bearb = null;
+  st.ansicht = "heute";
+  melde("Gespeichert.");
+}
+
+function loescheBearbeitet() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const e = st.bearb.entwurf;
+  schreibe([{ sammlung: "eintraege", id: e.id, loeschen: true }]);
+  if (e.art === "gtg" && e.datum === heute()) ls.set(gtgSchluessel(), null); // Tag gelöscht: Karte verschwindet
+  st.bearb = null;
+  st.ansicht = "heute";
+  melde(e.art === "gtg" ? "Grease-the-Groove-Tag gelöscht." : "Eintrag gelöscht.");
 }
 
 function vVerwalten() {
@@ -377,8 +732,17 @@ function schliesseFormular(reiter) {
   if (reiter) st.reiter = reiter;
 }
 
-/** Schreibt die Liste in einem Paket. Wartet nicht auf den Server, damit offline nichts hängt. */
+/**
+ * Schreibt die Liste in einem Paket. Wartet nicht auf den Server, damit offline nichts hängt.
+ * Der Bestand in der App wird sofort mitgeändert: Schnelle Tipps hintereinander (Grease the Groove)
+ * bauen so immer auf dem letzten Stand auf, auch bevor die Spiegelung ihn zurückmeldet.
+ */
 function schreibe(liste) {
+  for (const s of liste) {
+    const alt = st.bestand[s.sammlung];
+    const id = s.loeschen ? s.id : s.daten.id;
+    st.bestand[s.sammlung] = s.loeschen ? alt.filter((d) => d.id !== id) : [...alt.filter((d) => d.id !== id), s.daten];
+  }
   sp.schreibeZusammen(st.nutzer.uid, liste).catch((e) => melde("Nicht gespeichert: " + sp.fehlerText(e), { dauer: 8000 }));
 }
 const zeitUndId = () => ({ zeit: sp.jetzt(), neueId: sp.neueId });
@@ -403,6 +767,12 @@ function speichereUebung() {
   }
   schreibe(plan.schreiben);
   const name = plan.uebung.name;
+  if (f.zumSchnelleintrag) { // aus dem Schnelleintrag gekommen: dorthin zurück, neue Übung gewählt
+    st.form = null;
+    st.ansicht = "schnell";
+    waehleSchnellUebung(plan.uebung.id);
+    return melde(`„${name}“ angelegt.`);
+  }
   if (plan.trainingsart) {
     schliesseFormular("trainingsarten");
     melde(`„${name}“ als eigenständige Trainingsart angelegt.`);
@@ -525,10 +895,13 @@ function zeichne() {
     }
     return;
   }
-  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular };
+  if (st.ansicht === "schnell" && !st.schnell) st.ansicht = "heute";
+  if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
+  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
+  if (st.fokus) { const el = $(st.fokus); st.fokus = null; if (el) el.focus(); }
 }
 
 /** Erneuert im offenen Formular nur den Teil unter dem Namensfeld. Gibt false zurück, wenn das nicht geht. */
@@ -545,6 +918,10 @@ function zeichneFormRest() {
  */
 function zeichneHintergrund() {
   if (st.ansicht === "formular") { zeichneFormRest(); return; }
+  // Wird gerade in ein Feld getippt (Schnelleintrag, Bearbeiten, „Andere Zahl“), bleibt alles stehen.
+  // Die Werte liegen ohnehin im Zustand; beim nächsten Antippen eines Knopfs wird neu gezeichnet.
+  const fokus = document.activeElement;
+  if (fokus && fokus !== document.body && $("app").contains(fokus) && fokus.matches("input, textarea, select")) return;
   zeichne();
 }
 
@@ -666,8 +1043,82 @@ const aktionen = {
   taBearbeiten: (el) => oeffneTrainingsart(el.dataset.id),
   fAbbrechen: () => {
     if (st.form.zurueck) { st.form = st.form.zurueck; return; }
+    if (st.form.zumSchnelleintrag) { st.form = null; st.ansicht = "schnell"; return; }
     schliesseFormular();
   },
+  // Schnelleintrag
+  schnellOeffnen: oeffneSchnelleintrag,
+  schnellAbbrechen: () => { st.schnell = null; st.ansicht = "heute"; },
+  qWahl: (el) => waehleSchnellUebung(el.dataset.v || el.dataset.id),
+  qNeu: () => {
+    const name = st.schnell.suche.trim();
+    oeffneUebung(null);
+    st.form.name = name;
+    st.form.zumSchnelleintrag = true;
+  },
+  qTag: (el) => { st.schnell.tag = el.dataset.v; if (el.dataset.v === "anders" && !st.schnell.datum) st.schnell.datum = gestern(); },
+  qGtg: () => {
+    const s = st.schnell;
+    s.gtg = !s.gtg;
+    if (!s.getippt) s.felder = felderFuer(s.uebung_id, s.gtg ? "gtg" : "schnelleintrag");
+  },
+  qNotiz: () => { st.schnell.notizOffen = true; st.fokus = "q-notiz"; },
+  schnellSpeichern: speichereSchnell,
+  // Grease the Groove
+  gtgPlus: () => {
+    const g = gtgLage();
+    const k = g && ein.gtgKnopf(g.e, g.start);
+    if (!k) return melde("Grease the Groove ist um Mitternacht zu Ende.");
+    gtgSatz(k.wiederholungen, k.gewicht_kg);
+    return true; // gtgSatz hat schon gezeichnet
+  },
+  gtgAndere: () => {
+    const g = gtgLage();
+    const k = g && ein.gtgKnopf(g.e, g.start);
+    st.gtgAndere = { wert: k ? String(k.wiederholungen) : "" };
+    st.fokus = "gtg-zahl";
+  },
+  gtgZahlAbbrechen: () => { st.gtgAndere = null; },
+  gtgZahlSpeichern: () => {
+    const n = ein.liesZahl(st.gtgAndere.wert);
+    if (!(Number.isInteger(n) && n > 0)) { melde("Bitte eine ganze Zahl über 0 eingeben."); return true; }
+    const g = gtgLage();
+    gtgSatz(n, g ? ein.gtgKnopf(g.e, g.start)?.gewicht_kg ?? null : null);
+    return true;
+  },
+  gtgBearbeiten: () => {
+    const e = ein.gtgEintragAm(st.bestand.eintraege, heute());
+    if (!e) return melde("Heute ist noch kein Satz gespeichert.");
+    st.gtgAndere = null;
+    oeffneBearbeiten(e);
+  },
+  // Bearbeiten
+  bAbbrechen: () => { st.bearb = null; st.ansicht = "heute"; },
+  bHaken: (el) => {
+    const z = findeZeile(el.dataset.id);
+    if (z) z.d.abgehakt_am = z.d.abgehakt_am ? null : ein.hakenZeit(st.bearb.entwurf.datum);
+  },
+  bMenue: (el) => { st.bearb.menue = st.bearb.menue === el.dataset.id ? null : el.dataset.id; },
+  bAufw: (el) => { const z = findeZeile(el.dataset.id); if (z) z.d.aufwaermsatz = !z.d.aufwaermsatz; st.bearb.menue = null; },
+  bSatzLoeschen: (el) => {
+    const z = findeZeile(el.dataset.id);
+    if (z) { z.x.durchgaenge.splice(z.i, 1); delete st.bearb.felder[el.dataset.id]; }
+    st.bearb.menue = null;
+  },
+  bPlusSatz: (el) => {
+    // Neue Zeile, offen, vorbefüllt mit den Werten der letzten Zeile dieser Übung (Datenmodell, Abschnitt 9).
+    for (const bl of st.bearb.entwurf.bloecke) for (const x of bl.uebungen) {
+      if (x.id !== el.dataset.id) continue;
+      const vorher = x.durchgaenge[x.durchgaenge.length - 1];
+      const d = { id: sp.neueId(), werte: {}, aufwaermsatz: false, abgehakt_am: null };
+      x.durchgaenge.push(d);
+      st.bearb.felder[d.id] = vorher ? { ...st.bearb.felder[vorher.id] } : ein.felderAusWerten({});
+    }
+  },
+  bLoeschFrage: () => { st.bearb.loeschFrage = true; },
+  bLoeschNein: () => { st.bearb.loeschFrage = false; },
+  bLoeschen: loescheBearbeitet,
+  bSpeichern: speichereBearbeiten,
   loeschFrage: () => { st.form.loeschFrage = true; },
   loeschNein: () => { st.form.loeschFrage = false; },
   fLoeschen: () => loescheMit(stamm.planeUebungLoeschen, "uebungen"),
@@ -693,19 +1144,44 @@ document.addEventListener("click", (ev) => {
   if (!el || el.disabled) return;
   const f = aktionen[el.dataset.a];
   if (!f) return;
-  const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage;
+  const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage, ansichtVorher = st.ansicht;
   const r = f(el);
-  if (r instanceof Promise) return;
+  if (r instanceof Promise || r === true) return;
   // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
   if (st.form && st.form === formVorher && st.form.rueckfrage === rueckfrageVorher && zeichneFormRest()) return;
   zeichne();
-  if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher) window.scrollTo(0, 0);
+  if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher) window.scrollTo(0, 0);
 });
 
 // Eingaben in Formularfeldern: Wert merken, abhängige Teile erneuern, das Feld selbst nicht neu zeichnen.
 document.addEventListener("input", (ev) => {
   const el = ev.target.closest("[data-b]");
-  if (!el || !st.form) return;
+  if (!el) return;
+  const b = el.dataset.b;
+  if (st.schnell && st.ansicht === "schnell" && b.startsWith("q")) {
+    const s = st.schnell;
+    if (b === "qWert") {
+      const k = el.dataset.k;
+      if (k === "dauer_s") { s.felder.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(s.felder.dauer_ziffern); }
+      else s.felder[EINGABE[k].feld] = el.value;
+      s.getippt = true;
+    }
+    if (b === "qSuche") { s.suche = el.value; $("q-treffer").innerHTML = schnellTreffer(); }
+    if (b === "qDatum") s.datum = el.value;
+    if (b === "qNotiz") s.notiz = el.value;
+    aktualisiereSchnell();
+    return;
+  }
+  if (st.bearb && b === "bWert") {
+    const f = st.bearb.felder[el.dataset.id] ||= ein.felderAusWerten({});
+    const k = el.dataset.k;
+    if (k === "dauer_s") { f.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(f.dauer_ziffern); }
+    else f[EINGABE[k].feld] = el.value;
+    aktualisiereBearbeiten();
+    return;
+  }
+  if (st.gtgAndere && b === "gtgZahl") { st.gtgAndere.wert = el.value; return; }
+  if (!st.form) return;
   if (el.dataset.b === "name") {
     st.form.name = el.value;
     // „Eigenständig: Name“ verschwindet, wenn es den Namen als Trainingsart schon gibt.
@@ -723,6 +1199,20 @@ document.addEventListener("change", (ev) => {
   st.form.trainingsart_id = el.value;
   zeichneFormRest();
 });
+
+// Bei offener Tastatur rückt der Speichern-Knopf über die Tastatur (Schnelleintrag, Bearbeiten).
+// Das iPhone verkleinert dann nur den sichtbaren Ausschnitt; die Differenz ist die Höhe der Tastatur.
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const anpassen = () => {
+    const tippt = document.activeElement?.matches?.("input, textarea");
+    const h = tippt ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.documentElement.style.setProperty("--tastatur", h + "px");
+  };
+  vv.addEventListener("resize", anpassen);
+  vv.addEventListener("scroll", anpassen);
+  document.addEventListener("focusout", () => setTimeout(anpassen, 50));
+}
 
 // Vorbefüllte Felder beim Antippen ganz markieren, damit die erste Eingabe den alten Wert ersetzt (Datenmodell, Abschnitt 5).
 document.addEventListener("focusin", (ev) => {
@@ -742,6 +1232,9 @@ sp.beobachteKonto((u) => {
   st.reiter = "uebungen";
   st.form = null;
   st.wh = null;
+  st.schnell = null;
+  st.bearb = null;
+  st.gtgAndere = null;
   st.abmeldenFragen = false;
   if (u) {
     starteSpiegelung();
