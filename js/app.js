@@ -111,7 +111,7 @@ function schemaHinweis() {
   const s = st.schema;
   const box = (titel, text, knopf) => `<div class="hinweis" role="alert"><b>${esc(titel)}</b><span>${esc(text)}</span>${knopf || ""}</div>`;
   switch (s.status) {
-    case "falsches_konto": return box("Falsches Konto", `Angemeldet ist ${st.nutzer.email}. Diese Fassung der App ist nur zum Ausprobieren im Testkonto ${NUR_KONTO} da und speichert in keinem anderen Konto etwas. Bitte unter „Verwalten“ abmelden und mit dem Testkonto anmelden.`);
+    case "falsches_konto": return box("Falsches Konto", `Angemeldet ist ${st.nutzer.email}. Diese Fassung der App ist nur zum Ausprobieren im Testkonto ${NUR_KONTO} da und speichert in keinem anderen Konto etwas. Bitte unter „Verwalten“ im Reiter „Sicherung“ abmelden und mit dem Testkonto anmelden.`);
     case "pruefe": return `<p class="small">Datenstand wird geprüft …</p>`;
     case "wartet_netz": return box("Wartet auf Internet", "Die App muss den Datenstand einmal mit der Cloud abgleichen. Bis dahin wird nichts gespeichert.");
     case "umstellung": return box("Daten werden umgestellt", "Vorher entsteht eine Kopie. Bitte die App offen lassen.");
@@ -276,7 +276,7 @@ function uebungFormRest(f) {
       ${f.trainingsart_id === "eigen" ? `<p class="small">Es entsteht die Trainingsart „${esc(f.name.trim())}“, die für sich steht, wie Laufen. Sie erscheint dann unter „Trainingsarten“.</p>` : ""}</div>
     <div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("fMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>
-    ${schalter("fJeSeite", f.je_seite, "Je Seite", "Einseitige Übung, gezählt wird für beide Seiten.", jeSeiteGesperrt)}
+    ${f.trainingsart_id === "eigen" ? "" : schalter("fJeSeite", f.je_seite, "Je Seite", "Einseitige Übung, gezählt wird für beide Seiten.", jeSeiteGesperrt)}
     ${jeSeiteGesperrt ? `<p class="small">Die Übung hat schon ${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"}. „Je Seite“ ändern kommt mit Etappe D.</p>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.</p>`}
     <div class="spacer"></div>
@@ -378,7 +378,7 @@ function speichereUebung() {
     f.rueckfrage = { bisherige, nameBisherige: bisherige.name };
     return;
   }
-  const eingabe = { name: f.name, trainingsart_id: f.trainingsart_id, messgroessen: f.messgroessen, je_seite: f.je_seite,
+  const eingabe = { name: f.name, trainingsart_id: f.trainingsart_id, messgroessen: f.messgroessen, je_seite: f.trainingsart_id === "eigen" ? false : f.je_seite,
     zweiteUebung: f.rueckfrage ? { nameBisherige: f.rueckfrage.nameBisherige } : null };
   let plan;
   try {

@@ -187,3 +187,27 @@ test("„Je Seite“ nur ohne Einträge änderbar", () => {
   assert.throws(() => planeUebungAendern("push", { name: "Push-up", messgroessen: ["wiederholungen"], je_seite: true }, b, { zeit }), /Etappe D/);
   assert.equal(planeUebungAendern("push", { name: "Push-ups", messgroessen: ["wiederholungen"], je_seite: false }, b, { zeit }).uebung.name, "Push-ups");
 });
+
+test("Startseiten-Schalter nur bei Trainingsarten mit Distanz, Laufen behält ihn sonst", () => {
+  const ohne = planeNeueTrainingsart({ name: "Rad", eigenstaendig: true, messgroessen: ["dauer_s"], auf_startseite: true }, bestand(), opt());
+  assert.equal(ohne.trainingsart.auf_startseite, false);
+  assert.equal(ohne.schreiben.length, 2); // Laufen bleibt unberührt
+  const normal = planeNeueTrainingsart({ name: "Mobility", auf_startseite: true }, bestand(), opt());
+  assert.equal(normal.trainingsart.auf_startseite, false);
+  const kraft = planeTrainingsartAendern("kraft", { name: "Krafttraining", auf_startseite: true }, bestand(), { zeit });
+  assert.equal(kraft.trainingsart.auf_startseite, false);
+  assert.equal(kraft.schreiben.length, 1);
+  const lauf = planeTrainingsartAendern("lauf", { name: "Laufen", messgroessen: ["dauer_s"], auf_startseite: true }, bestand(), { zeit });
+  assert.equal(lauf.trainingsart.auf_startseite, false); // Distanz abgewählt
+});
+
+test("Verliert eine Trainingsart durch Ändern einer Übung ihre Distanz, verliert sie den Startseiten-Schalter", () => {
+  const b = bestand();
+  b.trainingsarten[1].eigenstaendig = false; // Laufen nach dem Wechsel zur zweiten Übung, nur Dauerlauf übrig
+  const p = planeUebungAendern("laufen", { name: "Laufen", messgroessen: ["dauer_s"] }, b, { zeit });
+  assert.equal(geschrieben(p, "trainingsarten").find((t) => t.id === "lauf").auf_startseite, false);
+  const weg = planeUebungAendern("laufen", { name: "Laufen", trainingsart_id: "kraft", messgroessen: ["distanz_m"] }, b, { zeit });
+  assert.equal(geschrieben(weg, "trainingsarten").find((t) => t.id === "lauf").auf_startseite, false);
+  const bleibt = planeUebungAendern("laufen", { name: "Dauerlauf", messgroessen: ["distanz_m", "dauer_s"] }, b, { zeit });
+  assert.equal(geschrieben(bleibt, "trainingsarten").length, 0);
+});

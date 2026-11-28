@@ -105,7 +105,9 @@ const neueUebungDaten = ({ id, name, trainingsart_id, messgroessen, je_seite, ze
  */
 export function planeNeueTrainingsart({ name, eigenstaendig = false, messgroessen = [], auf_startseite = false }, bestand, { zeit, neueId }) {
   const n = pruefeName(name);
-  const ta = { id: neueId(), name: n, eigenstaendig: !!eigenstaendig, auf_startseite: !!auf_startseite, erstellt_am: zeit, geaendert_am: zeit };
+  // Startseite nur mit Distanz. Eine neue, nicht eigenständige Trainingsart hat noch keine Übung, also keine Distanz.
+  const distanz = !!eigenstaendig && ordneMessgroessen(messgroessen).includes("distanz_m");
+  const ta = { id: neueId(), name: n, eigenstaendig: !!eigenstaendig, auf_startseite: !!auf_startseite && distanz, erstellt_am: zeit, geaendert_am: zeit };
   const schreiben = [{ sammlung: "trainingsarten", daten: ta }];
   if (ta.eigenstaendig) {
     schreiben.push({ sammlung: "uebungen", daten: neueUebungDaten({ id: neueId(), name: n, trainingsart_id: ta.id, messgroessen: pruefeMessgroessen(messgroessen), je_seite: false, zeit }) });
@@ -122,13 +124,12 @@ export function planeTrainingsartAendern(id, { name, messgroessen, auf_startseit
   const alt = bestand.trainingsarten.find((t) => t.id === id);
   if (!alt) throw new Error("Trainingsart nicht gefunden.");
   const n = pruefeName(name);
-  const ta = { ...alt, name: n, auf_startseite: !!auf_startseite, geaendert_am: zeit };
-  const schreiben = [{ sammlung: "trainingsarten", daten: ta }];
   const versteckt = versteckteUebung(alt, bestand.uebungen);
-  if (versteckt) {
-    const m = messgroessen === undefined ? versteckt.messgroessen : pruefeMessgroessen(messgroessen);
-    schreiben.push({ sammlung: "uebungen", daten: { ...versteckt, name: n, messgroessen: m, geaendert_am: zeit } });
-  }
+  const m = versteckt ? (messgroessen === undefined ? versteckt.messgroessen : pruefeMessgroessen(messgroessen)) : null;
+  const distanz = versteckt ? m.includes("distanz_m") : hatDistanz(id, bestand.uebungen);
+  const ta = { ...alt, name: n, auf_startseite: !!auf_startseite && distanz, geaendert_am: zeit };
+  const schreiben = [{ sammlung: "trainingsarten", daten: ta }];
+  if (versteckt) schreiben.push({ sammlung: "uebungen", daten: { ...versteckt, name: n, messgroessen: m, geaendert_am: zeit } });
   if (ta.auf_startseite) schreiben.push(...startseiteBeiAnderenAus(bestand, id, zeit));
   return { schreiben, trainingsart: ta };
 }
@@ -206,5 +207,13 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   }
   const u = { ...alt, name: n, trainingsart_id: ziel, messgroessen: m, je_seite: neuJeSeite, geaendert_am: zeit };
   schreiben.push({ sammlung: "uebungen", daten: u });
+  // Hat die bisherige Trainingsart danach keine Distanz mehr, verliert sie den Startseiten-Schalter.
+  const altTa = bestand.trainingsarten.find((t) => t.id === alt.trainingsart_id);
+  const danach = bestand.uebungen.map((x) => (x.id === id ? u : x));
+  if (altTa?.auf_startseite && !hatDistanz(altTa.id, danach)) {
+    const schonDa = schreiben.find((s) => s.sammlung === "trainingsarten" && s.daten.id === altTa.id);
+    if (schonDa) schonDa.daten.auf_startseite = false;
+    else schreiben.unshift({ sammlung: "trainingsarten", daten: { ...altTa, auf_startseite: false, geaendert_am: zeit } });
+  }
   return { schreiben, uebung: u };
 }
