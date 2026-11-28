@@ -181,7 +181,7 @@ Regeln:
 - `dauer_s` = Dauer im Durchgang, falls die Übung Dauer erfasst, `dauer_quelle` = `bloecke`. Sonst leer.
 - Die Meldung nach dem Speichern nennt die Übung und bietet „Rückgängig“.
 - **Normale Schnelleinträge werden nie zusammengeführt,** auch nicht bei derselben Übung am selben Tag.
-- **Öffnen aus dem Verlauf:** Das Schnelleintrag-Formular, vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“ (mit Rückfrage). Übung, Werte, Tag und Notiz sind änderbar; es bleibt dasselbe Dokument, `erstellt_am` und `abgehakt_am` bleiben (ergänzt 28.11.2026). Ohne Schalter „Über den Tag sammeln“ und ohne „Rückgängig“.
+- **Öffnen aus dem Verlauf:** Das Schnelleintrag-Formular, vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“ (mit Rückfrage). Übung, Werte, Tag und Notiz sind änderbar; es bleibt dasselbe Dokument, `erstellt_am` und `abgehakt_am` bleiben (ergänzt 28.11.2026). Eine gespeicherte, aber abgewählte Dauer bleibt `dauer_s` des Eintrags. Ohne Schalter „Über den Tag sammeln“ und ohne „Rückgängig“.
 
 ### Grease the Groove
 

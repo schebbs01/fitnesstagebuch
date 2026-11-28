@@ -371,6 +371,12 @@ test("Schnelleintrag ändern: gleiche Übung behält gespeichertes je Seite und 
   const x = e.bloecke[0].uebungen[0];
   assert.equal(x.je_seite, true);
   assert.deepEqual(x.durchgaenge[0].werte, { dauer_s: 60, gewicht_kg: 20, wiederholungen: 5 });
+  assert.equal(e.dauer_s, 60); // ausgeblendete Dauer bleibt Trainingsdauer
+});
+
+test("Schnelleintrag ändern: unvollständiger Eintrag ergibt eine verständliche Meldung", () => {
+  const leer = { id: "leer", art: "schnelleintrag", status: "fertig", datum: "2026-11-27", bloecke: [] };
+  assert.throws(() => ein.planeSchnelleintragAendern(leer, { uebung: pushup, werte: { wiederholungen: 5 }, datum: "2026-11-27" }, { zeit: "z" }), /unvollständig/);
 });
 
 test("Schnelleintrag ändern: ohne Wert oder ohne Tag nicht möglich", () => {

@@ -235,19 +235,21 @@ export function planeSchnelleintragAendern(alt, { uebung, werte, datum, notiz },
   if (!datum) throw new Error("Bitte einen Tag wählen.");
   const nur = Object.fromEntries(Object.entries(werte || {}).filter(([k, v]) => uebung.messgroessen.includes(k) && v != null));
   if (!hatWert(nur)) throw new Error("Bitte mindestens einen Wert eingeben.");
-  const b0 = alt.bloecke[0], x0 = b0.uebungen[0], d0 = x0.durchgaenge[0];
+  const b0 = alt.bloecke?.[0], x0 = b0?.uebungen?.[0], d0 = x0?.durchgaenge?.[0];
+  if (!d0) throw new Error("Dieser Eintrag ist unvollständig und lässt sich nicht ändern. Bitte löschen und neu erfassen.");
   const gleich = x0.uebung_id === uebung.id;
   const behalten = gleich ? Object.fromEntries(Object.entries(d0.werte || {}).filter(([k]) => !uebung.messgroessen.includes(k))) : {};
   const neueWerte = { ...behalten, ...nur };
   const durchgang = { ...d0, werte: neueWerte };
   const x = { ...x0, uebung_id: uebung.id, je_seite: gleich ? !!x0.je_seite : !!uebung.je_seite, durchgaenge: [durchgang] };
-  const mitDauer = uebung.messgroessen.includes("dauer_s") && nur.dauer_s > 0;
+  // Auch eine ausgeblendete, aber gespeicherte Dauer bleibt Trainingsdauer (Abwählen blendet nur aus).
+  const mitDauer = neueWerte.dauer_s > 0;
   const { dauer_s: _bd, dauer_quelle: _bq, ...blockRest } = b0;
   const block = { ...blockRest, uebungen: [x] };
-  if (mitDauer) { block.dauer_s = nur.dauer_s; block.dauer_quelle = "berechnet"; }
+  if (mitDauer) { block.dauer_s = neueWerte.dauer_s; block.dauer_quelle = "berechnet"; }
   const { dauer_s: _ed, dauer_quelle: _eq, notiz: _n, ...eintragRest } = alt;
   const e = { ...eintragRest, datum, bloecke: [block], geaendert_am: zeit };
-  if (mitDauer) { e.dauer_s = nur.dauer_s; e.dauer_quelle = "bloecke"; }
+  if (mitDauer) { e.dauer_s = neueWerte.dauer_s; e.dauer_quelle = "bloecke"; }
   const n = String(notiz || "").trim();
   if (n) e.notiz = n;
   return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
