@@ -145,9 +145,9 @@ Begründungen im Durchsicht-Protokoll, Regeln im Datenmodell.
 Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 
 - Zahl der automatischen Kopien vor Schemaänderungen: drei (festgelegt 27.11.2026).
-- Stört es, dass die App für eine Schemaumstellung auf Netz wartet? Etappe A.
+- Stört es, dass die App für eine Schemaumstellung auf Netz wartet? Nein (28.11.2026).
 - Greift das Markieren vorbefüllter Felder am iPhone zuverlässig? Ja, Namensfelder und Zahlenfelder (28.11.2026).
-- Schalter für Grease the Groove im Schnelleintrag oder eigener Knopf auf der Startseite? Etappe A.
+- Schalter für Grease the Groove im Schnelleintrag oder eigener Knopf auf der Startseite? Bleibt im Schnelleintrag (28.11.2026).
 - Schwelle für gesammeltes Abhaken (Vorschlag 10 Sekunden)? Etappe B.
 - Reicht „Alle abhaken“, damit das Nachtragen nicht nervt? Stand 07.11.: bisher nicht gebraucht.
 - Passt die Regel, wann nach dem Abschluss nach einer Vorlage gefragt wird? Etappe C.

@@ -502,12 +502,12 @@ Jede Etappe ist am iPhone ausprobierbar und wird dort abgenommen, bevor die näc
 ## 16. Offene Punkte für den Bau
 
 1. **Zahl der automatischen Kopien:** drei (festgelegt 27.11.2026).
-2. **Umstellung ohne Netz:** Die App wartet auf Netz. Prüfen in Etappe A, ob das im Alltag stört.
+2. **Umstellung ohne Netz:** Die App wartet auf Netz. Stört nicht (Micha, 28.11.2026, Abnahme Etappe A).
 3. **Schwelle für gesammeltes Abhaken:** Vorschlag 10 Sekunden, in Etappe B prüfen.
 4. **Bezeichnung „Dauer im Satz“** in der Auswertung: Vorschlag „Übungszeit“, in Etappe D festlegen.
 5. **Frage nach dem Abschluss:** Passt die Regel, oder fehlt die Frage in Fällen, in denen sie gebraucht wird? Beim Benutzen von Etappe C prüfen.
 6. **„Alle abhaken“:** Reicht es, damit das Nachtragen nicht nervt?
-7. **Ort des Schalters für Grease the Groove:** Schnelleintrag oder eigener Knopf auf der Startseite? Das Benutzen von Etappe A zeigt es.
+7. **Ort des Schalters für Grease the Groove:** bleibt im Schnelleintrag (Micha, 28.11.2026, Abnahme Etappe A).
 8. **Grenzwerte der Stoppuhr** (3 Stunden, 1 Stunde) sind geschätzt.
 9. **Markieren vorbefüllter Felder** greift in iPhone-Web-Apps nicht immer zuverlässig. In Etappe A prüfen.
 
