@@ -18,7 +18,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Teilschritt 3 am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.3.1: Speichern-Knopf bei offener Tastatur erreichbar. Die vier von Claude festgelegten Regeln (Protokoll, Bau, Teilschritt 3) bestätigt.
 - **Teilschritt 4 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.4.0, veröffentlicht am 28.11.2026:** „Zuletzt“ auf der Startseite mit drei Einträgen und „Ganzer Verlauf“, Verlaufsliste nach Monaten (neueste zuerst), jede Zeile mit „Bearbeiten“. Schnelleintrag öffnet sein Formular vorbefüllt, mit „Schnelleintrag löschen“; Grease-the-Groove-Tage (auch ältere) öffnen die Bearbeiten-Ansicht, jetzt mit Tag und Notiz. Entscheidungen von Micha: Workout-Felder (Tag, Dauer, Name, Notiz) erst in B; Tag eines Grease-the-Groove-Tags änderbar mit Regeln (Protokoll, Bau, Teilschritt 4). Am iPhone zu prüfen.
 - **Teilschritt 4 am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.4.0: alle neun Punkte der Prüfliste in Ordnung (Zuletzt, Verlauf nach Monaten, Rücksprung an dieselbe Stelle, Datumsauswahl, Löschen mit Rückfrage, Grease-the-Groove-Tag verschieben samt Meldung bei belegtem Tag, Schnelleintrag in 2 Tipps). Die von Claude festgelegten Regeln (Protokoll, Bau, Teilschritt 4) bestätigt.
-- **Nächster Schritt:** Abschluss von Etappe A: die geplante Fassung mit Schemaversion 2 (Protokoll, Bau, 27.11.2026, „Schemaänderung am iPhone prüfen“) und die Abnahmepunkte von Etappe A (Datenmodell, Abschnitt 15).
+- **Schemaversion 2 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.5.0, veröffentlicht am 28.11.2026:** Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert und ändert nichts Vorhandenes (Entscheidung Micha, Protokoll, Bau, „Abschluss: Schemaversion 2“). Im Browser: Kopie „vor Umstellung auf Schemaversion 2“ entstanden, `schema_version` = 2, alle Dokumente unverändert, drei Kopien. Danach `schema_version` im Testkonto wieder auf 1 gesetzt, damit das iPhone die Umstellung selbst durchläuft.
+- **Nächster Schritt:** Abnahme der ganzen Etappe A am iPhone (Prüfliste mit allen Abnahmepunkten aus Datenmodell, Abschnitt 15, und den beiden offenen Fragen zu Etappe A). Danach Etappe B mit Wechsel ins echte Konto.
 
 ## Einstieg
 
@@ -51,7 +52,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 bis 4 am iPhone abgenommen) |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 bis 4 abgenommen, Schemaversion 2 in Fassung 0.5.0, Abnahme der ganzen Etappe offen) |
 | **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
@@ -143,7 +144,7 @@ Begründungen im Durchsicht-Protokoll, Regeln im Datenmodell.
 
 Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 
-- Zahl der automatischen Kopien vor Schemaänderungen: Vorschlag drei, in Etappe A festlegen.
+- Zahl der automatischen Kopien vor Schemaänderungen: drei (festgelegt 27.11.2026).
 - Stört es, dass die App für eine Schemaumstellung auf Netz wartet? Etappe A.
 - Greift das Markieren vorbefüllter Felder am iPhone zuverlässig? Ja, Namensfelder und Zahlenfelder (28.11.2026).
 - Schalter für Grease the Groove im Schnelleintrag oder eigener Knopf auf der Startseite? Etappe A.
