@@ -80,6 +80,16 @@ export function beobachteBestand(uid, meldung, fehler) {
 export function speichere(uid, name, daten) {
   return setDoc(doc(sammlung(uid, name), daten.id), daten);
 }
+/**
+ * Schreibt mehrere Dokumente in einem Paket: entweder alle oder keins (z. B. Trainingsart und versteckte Übung).
+ * `schreiben`: [{ sammlung, daten }]. Liegt sofort lokal vor; das Versprechen erfüllt sich erst, wenn der Server
+ * bestätigt hat. Deshalb nicht darauf warten, bevor die Oberfläche weitergeht.
+ */
+export function schreibeZusammen(uid, schreiben) {
+  const b = writeBatch(db);
+  for (const s of schreiben) b.set(doc(sammlung(uid, s.sammlung), s.daten.id), s.daten);
+  return b.commit();
+}
 export function loesche(uid, name, id) {
   return deleteDoc(doc(sammlung(uid, name), id));
 }

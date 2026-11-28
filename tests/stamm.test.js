@@ -1,0 +1,189 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  ordneMessgroessen, messgroessenText, vergleichsName, versteckteUebung, sichtbareUebungen, aehnlicheNamen,
+  voreingestellteTrainingsart, anzahlEintraegeMit, hatDistanz, zweiteUebungFuer,
+  planeNeueTrainingsart, planeTrainingsartAendern, planeNeueUebung, planeUebungAendern,
+} from "../js/stamm.js";
+
+const zeit = "2026-11-28T10:00:00.000Z";
+const ids = () => { let n = 0; return () => "neu" + ++n; };
+const opt = () => ({ zeit, neueId: ids() });
+
+const bestand = () => ({
+  trainingsarten: [
+    { id: "kraft", name: "Krafttraining", eigenstaendig: false, auf_startseite: false },
+    { id: "lauf", name: "Laufen", eigenstaendig: true, auf_startseite: true },
+  ],
+  uebungen: [
+    { id: "push", name: "Push-up", trainingsart_id: "kraft", messgroessen: ["wiederholungen"], je_seite: false, erstellt_am: "2026-11-01T10:00:00Z" },
+    { id: "laufen", name: "Laufen", trainingsart_id: "lauf", messgroessen: ["distanz_m", "dauer_s"], je_seite: false, erstellt_am: "2026-11-05T10:00:00Z" },
+    { id: "swing", name: "Kettlebell Swing", trainingsart_id: "kraft", messgroessen: ["gewicht_kg", "wiederholungen"], je_seite: false, erstellt_am: "2026-11-03T10:00:00Z" },
+  ],
+  vorlagen: [],
+  eintraege: [
+    { id: "e1", bloecke: [{ uebungen: [{ uebung_id: "push" }] }] },
+    { id: "e2", bloecke: [{ uebungen: [{ uebung_id: "swing" }] }, { uebungen: [{ uebung_id: "push" }] }] },
+  ],
+});
+const geschrieben = (plan, sammlung) => plan.schreiben.filter((s) => s.sammlung === sammlung).map((s) => s.daten);
+
+test("Messgrößen stehen immer in der festen Reihenfolge, ohne Doppelte", () => {
+  assert.deepEqual(ordneMessgroessen(["dauer_s", "gewicht_kg", "dauer_s", "quatsch", "wiederholungen"]), ["gewicht_kg", "wiederholungen", "dauer_s"]);
+  assert.equal(messgroessenText(["distanz_m", "gewicht_kg"]), "Gewicht, Distanz");
+});
+
+test("Vergleichsform ignoriert Groß-/Kleinschreibung, Bindestriche und Leerzeichen", () => {
+  assert.equal(vergleichsName("Push-up"), vergleichsName("push up"));
+  assert.equal(vergleichsName("Pushup"), "pushup");
+  assert.equal(vergleichsName("Fußgelenk"), "fussgelenk");
+});
+
+test("Ähnliche Namen: gleich oder enthalten, die eigene Übung zählt nicht", () => {
+  const u = bestand().uebungen;
+  assert.deepEqual(aehnlicheNamen("pushup", u).map((x) => x.id), ["push"]);
+  assert.deepEqual(aehnlicheNamen("Swing", u).map((x) => x.id), ["swing"]);
+  assert.deepEqual(aehnlicheNamen("Push-up", u, "push"), []);
+  assert.deepEqual(aehnlicheNamen("Ab", u), []); // zu kurz für „enthält“
+  assert.deepEqual(aehnlicheNamen("", u), []);
+});
+
+test("Versteckte Übung: nur bei eigenständiger Trainingsart mit genau einer Übung, unabhängig vom Namen", () => {
+  const b = bestand();
+  assert.equal(versteckteUebung(b.trainingsarten[1], b.uebungen).id, "laufen");
+  assert.equal(versteckteUebung(b.trainingsarten[0], b.uebungen), null);
+  b.uebungen[1].name = "Dauerlauf"; // anderer Name, trotzdem versteckt
+  assert.equal(versteckteUebung(b.trainingsarten[1], b.uebungen).id, "laufen");
+  assert.deepEqual(sichtbareUebungen(b).map((u) => u.id), ["push", "swing"]);
+});
+
+test("Voreingestellte Trainingsart: die der zuletzt angelegten sichtbaren Übung", () => {
+  const b = bestand();
+  assert.equal(voreingestellteTrainingsart(b), "kraft"); // Laufen ist neuer, aber versteckt
+  assert.equal(voreingestellteTrainingsart({ trainingsarten: [], uebungen: [], eintraege: [] }), null);
+});
+
+test("Einträge je Übung zählen jeden Eintrag einmal", () => {
+  const e = bestand().eintraege;
+  assert.equal(anzahlEintraegeMit("push", e), 2);
+  assert.equal(anzahlEintraegeMit("swing", e), 1);
+  assert.equal(anzahlEintraegeMit("laufen", e), 0);
+});
+
+test("Distanz der Trainingsart für den Startseiten-Schalter", () => {
+  const u = bestand().uebungen;
+  assert.equal(hatDistanz("lauf", u), true);
+  assert.equal(hatDistanz("kraft", u), false);
+});
+
+test("Neue normale Trainingsart: ein Dokument mit allen Feldern", () => {
+  const p = planeNeueTrainingsart({ name: "  Mobility " }, bestand(), opt());
+  assert.equal(p.schreiben.length, 1);
+  assert.deepEqual(p.trainingsart, { id: "neu1", name: "Mobility", eigenstaendig: false, auf_startseite: false, erstellt_am: zeit, geaendert_am: zeit });
+});
+
+test("Neue eigenständige Trainingsart legt die versteckte Übung mit an", () => {
+  const p = planeNeueTrainingsart({ name: "Schwimmen", eigenstaendig: true, messgroessen: ["dauer_s", "distanz_m"] }, bestand(), opt());
+  const [u] = geschrieben(p, "uebungen");
+  assert.equal(u.name, "Schwimmen");
+  assert.equal(u.trainingsart_id, p.trainingsart.id);
+  assert.deepEqual(u.messgroessen, ["distanz_m", "dauer_s"]);
+  assert.equal(u.archiviert, false);
+  assert.equal(u.je_seite, false);
+});
+
+test("Ohne Name oder ohne Messgröße wird nichts angelegt", () => {
+  assert.throws(() => planeNeueTrainingsart({ name: " " }, bestand(), opt()), /Namen/);
+  assert.throws(() => planeNeueTrainingsart({ name: "Rad", eigenstaendig: true, messgroessen: [] }, bestand(), opt()), /Messgröße/);
+});
+
+test("Höchstens eine Trainingsart auf der Startseite", () => {
+  const p = planeNeueTrainingsart({ name: "Rad", eigenstaendig: true, messgroessen: ["distanz_m"], auf_startseite: true }, bestand(), opt());
+  const ta = geschrieben(p, "trainingsarten");
+  assert.equal(ta.find((t) => t.id === "lauf").auf_startseite, false);
+  assert.equal(ta.find((t) => t.name === "Rad").auf_startseite, true);
+  const ohne = planeTrainingsartAendern("kraft", { name: "Krafttraining" }, bestand(), { zeit });
+  assert.equal(ohne.schreiben.length, 1); // Schalter aus: andere bleiben unberührt
+});
+
+test("Umbenennen einer eigenständigen Trainingsart benennt die versteckte Übung mit um", () => {
+  const p = planeTrainingsartAendern("lauf", { name: "Joggen", messgroessen: ["distanz_m", "dauer_s", "gewicht_kg"], auf_startseite: true }, bestand(), { zeit });
+  const [u] = geschrieben(p, "uebungen");
+  assert.equal(u.id, "laufen");
+  assert.equal(u.name, "Joggen");
+  assert.deepEqual(u.messgroessen, ["gewicht_kg", "distanz_m", "dauer_s"]);
+  assert.equal(geschrieben(p, "trainingsarten")[0].name, "Joggen");
+});
+
+test("Neue Übung in normaler Trainingsart", () => {
+  const p = planeNeueUebung({ name: "Row", trainingsart_id: "kraft", messgroessen: ["wiederholungen", "gewicht_kg"], je_seite: true }, bestand(), opt());
+  assert.equal(p.schreiben.length, 1);
+  assert.deepEqual(p.uebung, { id: "neu1", name: "Row", trainingsart_id: "kraft", messgroessen: ["gewicht_kg", "wiederholungen"], je_seite: true, archiviert: false, erstellt_am: zeit, geaendert_am: zeit });
+});
+
+test("Neue Übung „eigenständig“: neue Trainingsart mit dem Namen der Übung, Übung wird versteckt", () => {
+  const p = planeNeueUebung({ name: "Seilspringen", trainingsart_id: "eigen", messgroessen: ["dauer_s"] }, bestand(), opt());
+  assert.equal(p.trainingsart.name, "Seilspringen");
+  assert.equal(p.trainingsart.eigenstaendig, true);
+  assert.equal(p.uebung.trainingsart_id, p.trainingsart.id);
+  const danach = { ...bestand(), trainingsarten: [...bestand().trainingsarten, p.trainingsart], uebungen: [...bestand().uebungen, p.uebung] };
+  assert.ok(!sichtbareUebungen(danach).some((u) => u.id === p.uebung.id));
+});
+
+test("Zweite Übung für eine eigenständige Trainingsart braucht die Rückfrage", () => {
+  assert.equal(zweiteUebungFuer("lauf", bestand()).id, "laufen");
+  assert.equal(zweiteUebungFuer("kraft", bestand()), null);
+  assert.equal(zweiteUebungFuer("lauf", bestand(), "laufen"), null); // die versteckte Übung selbst
+  assert.throws(() => planeNeueUebung({ name: "Intervalllauf", trainingsart_id: "lauf", messgroessen: ["distanz_m"] }, bestand(), opt()), /Rückfrage/);
+});
+
+test("Zweite Übung: Trainingsart nicht mehr eigenständig, bisherige Übung umbenannt und sichtbar", () => {
+  const b = bestand();
+  const p = planeNeueUebung({ name: "Intervalllauf", trainingsart_id: "lauf", messgroessen: ["distanz_m", "dauer_s"], zweiteUebung: { nameBisherige: " Dauerlauf " } }, b, opt());
+  const ta = geschrieben(p, "trainingsarten")[0];
+  assert.equal(ta.eigenstaendig, false);
+  assert.equal(ta.name, "Laufen");
+  assert.equal(ta.auf_startseite, true); // km-Kachel bleibt
+  const uebungen = geschrieben(p, "uebungen");
+  assert.equal(uebungen.find((u) => u.id === "laufen").name, "Dauerlauf");
+  assert.equal(uebungen.find((u) => u.name === "Intervalllauf").trainingsart_id, "lauf");
+  const danach = { ...b, trainingsarten: b.trainingsarten.map((t) => (t.id === "lauf" ? ta : t)), uebungen: [...b.uebungen.filter((u) => u.id !== "laufen"), ...uebungen] };
+  assert.deepEqual(sichtbareUebungen(danach).map((u) => u.name).sort(), ["Dauerlauf", "Intervalllauf", "Kettlebell Swing", "Push-up"]);
+});
+
+test("Zweite Übung ohne neuen Namen: bisherige Übung bleibt, wie sie ist", () => {
+  const p = planeNeueUebung({ name: "Intervalllauf", trainingsart_id: "lauf", messgroessen: ["distanz_m"], zweiteUebung: { nameBisherige: "" } }, bestand(), opt());
+  assert.ok(!geschrieben(p, "uebungen").some((u) => u.id === "laufen"));
+});
+
+test("Kein Weg zurück: nach der zweiten Übung bleibt eine Trainingsart mit einer Übung sichtbar", () => {
+  const b = bestand();
+  b.trainingsarten[1].eigenstaendig = false; // nach dem Wechsel, zweite Übung wieder weg
+  assert.equal(versteckteUebung(b.trainingsarten[1], b.uebungen), null);
+  assert.ok(sichtbareUebungen(b).some((u) => u.id === "laufen"));
+});
+
+test("Übung ändern: umbenennen, verschieben, Messgröße abwählen", () => {
+  const b = { ...bestand(), trainingsarten: [...bestand().trainingsarten, { id: "mob", name: "Mobility", eigenstaendig: false }] };
+  const p = planeUebungAendern("swing", { name: "KB Swing", trainingsart_id: "mob", messgroessen: ["wiederholungen"] }, b, { zeit });
+  assert.equal(p.schreiben.length, 1);
+  assert.equal(p.uebung.name, "KB Swing");
+  assert.equal(p.uebung.trainingsart_id, "mob");
+  assert.deepEqual(p.uebung.messgroessen, ["wiederholungen"]);
+  assert.equal(p.uebung.erstellt_am, "2026-11-03T10:00:00Z");
+  assert.equal(p.uebung.geaendert_am, zeit);
+});
+
+test("Übung in eine eigenständige Trainingsart verschieben braucht die Rückfrage", () => {
+  assert.throws(() => planeUebungAendern("swing", { name: "Swing", trainingsart_id: "lauf", messgroessen: ["wiederholungen"] }, bestand(), { zeit }), /Rückfrage/);
+  const p = planeUebungAendern("swing", { name: "Swing", trainingsart_id: "lauf", messgroessen: ["wiederholungen"], zweiteUebung: { nameBisherige: "Dauerlauf" } }, bestand(), { zeit });
+  assert.equal(geschrieben(p, "trainingsarten")[0].eigenstaendig, false);
+});
+
+test("„Je Seite“ nur ohne Einträge änderbar", () => {
+  const b = bestand();
+  b.uebungen.push({ id: "getup", name: "Get-up", trainingsart_id: "kraft", messgroessen: ["wiederholungen"], je_seite: false });
+  assert.equal(planeUebungAendern("getup", { name: "Get-up", messgroessen: ["wiederholungen"], je_seite: true }, b, { zeit }).uebung.je_seite, true);
+  assert.throws(() => planeUebungAendern("push", { name: "Push-up", messgroessen: ["wiederholungen"], je_seite: true }, b, { zeit }), /Etappe D/);
+  assert.equal(planeUebungAendern("push", { name: "Push-ups", messgroessen: ["wiederholungen"], je_seite: false }, b, { zeit }).uebung.name, "Push-ups");
+});

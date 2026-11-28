@@ -1,9 +1,11 @@
-// Oberfläche des Fitness-Tagebuchs. Etappe A, Teilschritt 1: Anmeldung, Spiegelung, Sicherung.
+// Oberfläche des Fitness-Tagebuchs. Etappe A: Anmeldung, Spiegelung, Sicherung (Teilschritt 1),
+// Trainingsarten und Übungen (Teilschritt 2).
 import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
 import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen, neuesterTag } from "./sicherung.js";
 import { sicherungsStand, datumLang, zeitpunktKurz } from "./anzeige.js";
 import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
+import * as stamm from "./stamm.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -19,7 +21,9 @@ const st = {
   spiegel: {},                // je Sammlung: { offeneIds, offen }
   geladen: new Set(),         // Sammlungen, deren erster Stand da ist
   schema: { status: "pruefe", text: "" }, // pruefe | ok | wartet_netz | umstellung | zu_neu | fehler
-  ansicht: "heute",           // heute | verwalten | wiederherstellen
+  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular
+  reiter: "uebungen",         // Verwalten: uebungen | trainingsarten | sicherung
+  form: null,                 // offenes Formular für Übung oder Trainingsart (siehe „Formulare“)
   dauerhaft: true,
   abmeldenFragen: false,
   wh: null,                   // Wiederherstellen: { phase, kopien, quelle, fehler, kopieAngelegt }
@@ -64,12 +68,12 @@ function starteSpiegelung() {
     st.geladen.add(m.sammlung);
     merkeOffenSeit();
     if (m.vomServer && !offenInsgesamt()) ls.set("abgleich", new Date().toISOString());
-    zeichne();
+    zeichneHintergrund();
   }, (e) => melde("Spiegelung: " + sp.fehlerText(e)));
 }
 
 // ---------- Schemaversion prüfen und umstellen (Datenmodell, Abschnitt 13) ----------
-function setzeSchemaStatus(status, text = "") { st.schema = { status, text }; zeichne(); }
+function setzeSchemaStatus(status, text = "") { st.schema = { status, text }; zeichneHintergrund(); }
 
 async function pruefeSchema() {
   const uid = st.nutzer.uid;
@@ -152,6 +156,51 @@ function vHeute() {
 }
 
 function vVerwalten() {
+  const reiter = (k, l) => `<button data-a="reiter" data-v="${k}" aria-pressed="${st.reiter === k}">${l}</button>`;
+  const inhalt = { uebungen: vReiterUebungen, trainingsarten: vReiterTrainingsarten, sicherung: vReiterSicherung }[st.reiter]();
+  return `
+  <header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Verwalten</h2><span></span></header>
+  <div class="tabs">${reiter("uebungen", "Übungen")}${reiter("trainingsarten", "Trainingsarten")}${reiter("sicherung", "Sicherung")}</div>
+  ${schemaHinweis()}
+  ${inhalt}`;
+}
+
+const taName = (id) => st.bestand.trainingsarten.find((t) => t.id === id)?.name || "ohne Trainingsart";
+
+function vReiterUebungen() {
+  const sichtbar = stamm.sichtbareUebungen(st.bestand);
+  const gruppen = [...st.bestand.trainingsarten].sort(stamm.nachName).map((ta) => {
+    const xs = sichtbar.filter((u) => u.trainingsart_id === ta.id).sort(stamm.nachName);
+    if (!xs.length) return "";
+    return `<div class="ghead">${esc(ta.name)}</div>` + xs.map((u) => `<button class="zeile" data-a="uebungBearbeiten" data-id="${esc(u.id)}">
+      <span class="stack"><b>${esc(u.name)}</b><span class="sub">${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " · je Seite" : ""}</span></span>
+      <span class="go">Bearbeiten</span></button>`).join("");
+  }).join("");
+  const geladen = st.geladen.has("uebungen") && st.geladen.has("trainingsarten");
+  return `
+  <div class="zeilen">${!geladen ? `<p class="small">Lädt …</p>` : gruppen || `<p class="small">Noch keine Übungen.</p>`}</div>
+  <p class="small">Eigenständige Trainingsarten wie Laufen stehen unter „Trainingsarten“.</p>
+  <div class="spacer"></div>
+  <div class="actions"><button class="btn big primary" data-a="uebungNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Übung</button></div>`;
+}
+
+function vReiterTrainingsarten() {
+  const zeilen = [...st.bestand.trainingsarten].sort(stamm.nachName).map((ta) => {
+    const versteckt = stamm.versteckteUebung(ta, st.bestand.uebungen);
+    const n = st.bestand.uebungen.filter((u) => u.trainingsart_id === ta.id).length;
+    const sub = versteckt ? "eigenständig · " + stamm.messgroessenText(versteckt.messgroessen) : `${n} ${n === 1 ? "Übung" : "Übungen"}`;
+    return `<button class="zeile" data-a="taBearbeiten" data-id="${esc(ta.id)}">
+      <span class="stack"><b>${esc(ta.name)}</b><span class="sub">${esc(sub)}${ta.auf_startseite ? " · auf der Startseite" : ""}</span></span>
+      <span class="go">Bearbeiten</span></button>`;
+  }).join("");
+  return `
+  <p class="small">Eine Trainingsart ist die Sportart. Krafttraining besteht aus Übungen, Laufen steht für sich (eigenständig).</p>
+  <div class="zeilen">${!st.geladen.has("trainingsarten") ? `<p class="small">Lädt …</p>` : zeilen || `<p class="small">Noch keine Trainingsarten.</p>`}</div>
+  <div class="spacer"></div>
+  <div class="actions"><button class="btn big primary" data-a="taNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Trainingsart</button></div>`;
+}
+
+function vReiterSicherung() {
   const s = aktuellerStand();
   const offen = offenInsgesamt();
   const alleGeladen = SAMMLUNGEN.every((x) => st.geladen.has(x));
@@ -162,9 +211,7 @@ function vVerwalten() {
           <div class="zeilen"><button class="btn danger" data-a="abmeldenJa">Abmelden</button><button class="btn secondary" data-a="abmeldenNein">Angemeldet bleiben</button></div></div>`
       : `<button class="link warn" style="align-self:flex-start" data-a="abmeldenFrage">Abmelden</button>`;
   return `
-  <header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Verwalten</h2><span></span></header>
-  ${kontoErlaubt(st.nutzer.email) ? "" : schemaHinweis()}
-  <section class="sec"><div class="eyebrow">Sicherung</div>
+  <section class="sec">
     <div class="karte">
       <dl class="angaben">
         <dt>Angemeldet als</dt><dd>${esc(st.nutzer.email)}</dd>
@@ -181,6 +228,192 @@ function vVerwalten() {
     ${abmelden}
   </section>
   <div class="spacer"></div>`;
+}
+
+// ---------- Formulare: Übung und Trainingsart ----------
+// Das Namensfeld wird nie neu gezeichnet, solange das Formular offen ist (sonst schließt sich am iPhone
+// die Tastatur mitten im Tippen). Alles Übrige steht in #form-rest und wird bei Bedarf allein erneuert.
+
+const chip = (aktion, wert, gedrueckt, text, extra = "") =>
+  `<button class="chip" data-a="${aktion}" data-v="${esc(wert)}" aria-pressed="${!!gedrueckt}" ${extra}>${text}</button>`;
+const schalter = (aktion, an, titel, erklaerung, gesperrt = false) =>
+  `<button class="toggle" data-a="${aktion}" aria-pressed="${!!an}" ${gesperrt ? "disabled" : ""}><span>${esc(titel)}<small>${esc(erklaerung)}</small></span><span class="sw"></span></button>`;
+const messgroessenChips = (aktion, liste) =>
+  `<div class="chips">${stamm.MESSGROESSEN.map((k) => chip(aktion, k, liste.includes(k), stamm.MESSGROESSE_NAME[k])).join("")}</div>`;
+
+/** Darf „Eigenständig: Name“ angeboten werden? Nur beim Anlegen und wenn es noch keine Trainingsart mit dem Namen gibt. */
+function eigenAngebot(f) {
+  const n = f.name.trim();
+  return f.neu && !!n && !st.bestand.trainingsarten.some((t) => stamm.vergleichsName(t.name) === stamm.vergleichsName(n));
+}
+
+function aehnlichHinweis(f) {
+  if (!f.name.trim()) return "";
+  if (f.art === "trainingsart") {
+    const gleich = stamm.aehnlicheNamen(f.name, st.bestand.trainingsarten, f.id);
+    return gleich.length ? `<p class="aehnlich">Ähnlich: ${gleich.map((t) => `„${esc(t.name)}“`).join(", ")} gibt es schon.</p>` : "";
+  }
+  const gleich = stamm.aehnlicheNamen(f.name, st.bestand.uebungen, f.id);
+  if (!gleich.length) return "";
+  return `<p class="aehnlich">Ähnlich: ${gleich.map((u) => stamm.istVersteckt(u, st.bestand)
+    ? `„${esc(u.name)}“ gibt es schon als eigenständige Trainingsart`
+    : `„${esc(u.name)}“ gibt es schon (${esc(taName(u.trainingsart_id))})`).join(", ")}.</p>`;
+}
+
+function uebungFormRest(f) {
+  const vor = stamm.voreingestellteTrainingsart(st.bestand);
+  const tas = [...st.bestand.trainingsarten].sort(stamm.nachName);
+  const taChips = tas.map((t) => chip("fTa", t.id, f.trainingsart_id === t.id,
+    `${esc(t.name)}${t.eigenstaendig ? " <small>eigenständig</small>" : ""}${f.neu && t.id === vor ? " <small>zuletzt</small>" : ""}`)).join("")
+    + (eigenAngebot(f) ? chip("fTa", "eigen", f.trainingsart_id === "eigen", `Eigenständig: „${esc(f.name.trim())}“`, 'style="border-style:dashed"') : "")
+    + `<button class="chip neu" data-a="taAusUebung">+ Neue Trainingsart</button>`;
+  const anzahl = f.neu ? 0 : stamm.anzahlEintraegeMit(f.id, st.bestand.eintraege);
+  const jeSeiteGesperrt = anzahl > 0;
+  const fertig = f.name.trim() && f.messgroessen.length && f.trainingsart_id;
+  return `
+    ${aehnlichHinweis(f)}
+    <div class="feld"><span class="lbl">Gehört zu Trainingsart</span><div class="chips">${taChips}</div>
+      ${f.trainingsart_id === "eigen" ? `<p class="small">Es entsteht die Trainingsart „${esc(f.name.trim())}“, die für sich steht, wie Laufen. Sie erscheint dann unter „Trainingsarten“.</p>` : ""}</div>
+    <div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("fMg", f.messgroessen)}
+      ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>
+    ${schalter("fJeSeite", f.je_seite, "Je Seite", "Einseitige Übung, gezählt wird für beide Seiten.", jeSeiteGesperrt)}
+    ${jeSeiteGesperrt ? `<p class="small">Die Übung hat schon ${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"}. „Je Seite“ ändern kommt mit Etappe D.</p>` : ""}
+    ${f.neu ? "" : `<p class="small">Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.</p>`}
+    <div class="spacer"></div>
+    <div class="actions"><button class="btn big primary" data-a="fSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${f.neu ? "Anlegen" : "Speichern"}</button></div>`;
+}
+
+function taFormRest(f) {
+  const versteckt = f.neu ? null : stamm.versteckteUebung(st.bestand.trainingsarten.find((t) => t.id === f.id), st.bestand.uebungen);
+  const eigen = f.neu ? f.eigenstaendig : !!versteckt;
+  const distanz = eigen ? f.messgroessen.includes("distanz_m") : stamm.hatDistanz(f.id, st.bestand.uebungen);
+  const andere = st.bestand.trainingsarten.find((t) => t.auf_startseite && t.id !== f.id);
+  const fertig = f.name.trim() && (!eigen || f.messgroessen.length);
+  return `
+    ${aehnlichHinweis(f)}
+    ${f.neu && !f.zurueck ? schalter("taEigen", f.eigenstaendig, "Eigenständig, ohne einzelne Übungen", "wie Laufen oder Schwimmen") : ""}
+    ${!f.neu && eigen ? `<p class="small">Eigenständig, ohne einzelne Übungen.</p>` : ""}
+    ${eigen ? `<div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("taMg", f.messgroessen)}
+      ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>` : ""}
+    ${distanz ? schalter("taStart", f.auf_startseite, "Distanz auf der Startseite zeigen",
+      andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") +
+      `<p class="small">Die Kachel erscheint mit dem Wochenüberblick (Etappe D).</p>` : ""}
+    ${f.neu ? "" : `<p class="small">Umbenennen wirkt überall, auch in alten Einträgen.</p>`}
+    <div class="spacer"></div>
+    <div class="actions"><button class="btn big primary" data-a="taSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${f.neu ? "Anlegen" : "Speichern"}</button></div>`;
+}
+
+function vRueckfrage(f) {
+  const r = f.rueckfrage;
+  const ta = st.bestand.trainingsarten.find((t) => t.id === f.trainingsart_id);
+  return `
+  <header class="bar"><button class="link" data-a="rueckfrageZurueck">Zurück</button><h2>Zweite Übung</h2><span></span></header>
+  <p>${esc(ta?.name)} bekommt eine zweite Übung. Deine bisherigen Einträge stehen dann unter der Übung „${esc(r.bisherige.name)}“.</p>
+  <label class="feld"><span class="lbl">Bisherige Übung heißt künftig</span>
+    <input class="textin" id="f-bisherige" data-b="nameBisherige" data-markieren value="${esc(r.nameBisherige)}" autocomplete="off"></label>
+  <p class="small">Zum Beispiel „Dauerlauf“. Danach stehen beide Übungen einzeln in der Liste und zählen zusammen in ${esc(ta?.name)}. Das lässt sich nicht rückgängig machen.</p>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="btn big primary" data-a="fSpeichern">„${esc(f.name.trim())}“ als zweite Übung ${f.neu ? "anlegen" : "zuordnen"}</button>
+    <button class="btn big secondary" data-a="rueckfrageZurueck">Zurück</button>
+  </div>`;
+}
+
+function formRest() {
+  const f = st.form;
+  return f.art === "uebung" ? uebungFormRest(f) : taFormRest(f);
+}
+
+function vFormular() {
+  const f = st.form;
+  if (f.rueckfrage) return vRueckfrage(f);
+  const titel = f.art === "uebung" ? (f.neu ? "Neue Übung" : "Übung bearbeiten") : (f.neu ? "Neue Trainingsart" : "Trainingsart bearbeiten");
+  const platzhalter = f.art === "uebung" ? "z. B. Kreuzheben" : "z. B. Schwimmen";
+  return `
+  <header class="bar"><button class="link" data-a="fAbbrechen">Abbrechen</button><h2>${titel}</h2><span></span></header>
+  <label class="feld"><span class="lbl">Name</span>
+    <input class="textin" id="f-name" data-b="name" ${f.neu ? "" : "data-markieren"} value="${esc(f.name)}" placeholder="${platzhalter}" autocomplete="off" autocapitalize="words"></label>
+  <div id="form-rest" class="form-rest">${formRest()}</div>`;
+}
+
+// Öffnen und Speichern der Formulare
+function oeffneUebung(id) {
+  const neu = !id;
+  const u = neu ? null : st.bestand.uebungen.find((x) => x.id === id);
+  st.form = neu
+    ? { art: "uebung", neu: true, id: null, name: "", trainingsart_id: stamm.voreingestellteTrainingsart(st.bestand), messgroessen: ["wiederholungen"], je_seite: false, rueckfrage: null }
+    : { art: "uebung", neu: false, id, name: u.name, trainingsart_id: u.trainingsart_id, messgroessen: [...u.messgroessen], je_seite: !!u.je_seite, rueckfrage: null };
+  st.ansicht = "formular";
+}
+
+function oeffneTrainingsart(id, zurueck = null) {
+  const neu = !id;
+  const ta = neu ? null : st.bestand.trainingsarten.find((t) => t.id === id);
+  const versteckt = neu ? null : stamm.versteckteUebung(ta, st.bestand.uebungen);
+  st.form = neu
+    ? { art: "trainingsart", neu: true, id: null, name: "", eigenstaendig: false, messgroessen: ["distanz_m", "dauer_s"], auf_startseite: false, zurueck }
+    : { art: "trainingsart", neu: false, id, name: ta.name, eigenstaendig: !!versteckt, messgroessen: versteckt ? [...versteckt.messgroessen] : [], auf_startseite: !!ta.auf_startseite, zurueck: null };
+  st.ansicht = "formular";
+}
+
+function schliesseFormular(reiter) {
+  st.form = null;
+  st.ansicht = "verwalten";
+  if (reiter) st.reiter = reiter;
+}
+
+/** Schreibt die Liste in einem Paket. Wartet nicht auf den Server, damit offline nichts hängt. */
+function schreibe(liste) {
+  sp.schreibeZusammen(st.nutzer.uid, liste).catch((e) => melde("Nicht gespeichert: " + sp.fehlerText(e), { dauer: 8000 }));
+}
+const zeitUndId = () => ({ zeit: sp.jetzt(), neueId: sp.neueId });
+
+function speichereUebung() {
+  const f = st.form;
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const alt = f.neu ? null : st.bestand.uebungen.find((u) => u.id === f.id);
+  const zielWechsel = f.neu || alt.trainingsart_id !== f.trainingsart_id;
+  const bisherige = f.trainingsart_id !== "eigen" && zielWechsel ? stamm.zweiteUebungFuer(f.trainingsart_id, st.bestand, f.id) : null;
+  if (bisherige && !f.rueckfrage) {
+    f.rueckfrage = { bisherige, nameBisherige: bisherige.name };
+    return;
+  }
+  const eingabe = { name: f.name, trainingsart_id: f.trainingsart_id, messgroessen: f.messgroessen, je_seite: f.je_seite,
+    zweiteUebung: f.rueckfrage ? { nameBisherige: f.rueckfrage.nameBisherige } : null };
+  let plan;
+  try {
+    plan = f.neu ? stamm.planeNeueUebung(eingabe, st.bestand, zeitUndId()) : stamm.planeUebungAendern(f.id, eingabe, st.bestand, zeitUndId());
+  } catch (e) {
+    return melde(e.message, { dauer: 6000 });
+  }
+  schreibe(plan.schreiben);
+  const name = plan.uebung.name;
+  if (plan.trainingsart) {
+    schliesseFormular("trainingsarten");
+    melde(`„${name}“ als eigenständige Trainingsart angelegt.`);
+  } else {
+    schliesseFormular("uebungen");
+    melde(f.rueckfrage ? `„${name}“ ist die zweite Übung von ${taName(f.trainingsart_id)}.` : `„${name}“ ${f.neu ? "angelegt" : "gespeichert"}.`);
+  }
+}
+
+function speichereTrainingsart() {
+  const f = st.form;
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const eingabe = { name: f.name, eigenstaendig: f.eigenstaendig, messgroessen: f.eigenstaendig ? f.messgroessen : undefined, auf_startseite: f.auf_startseite };
+  let plan;
+  try {
+    plan = f.neu ? stamm.planeNeueTrainingsart(eingabe, st.bestand, zeitUndId()) : stamm.planeTrainingsartAendern(f.id, eingabe, st.bestand, zeitUndId());
+  } catch (e) {
+    return melde(e.message, { dauer: 6000 });
+  }
+  schreibe(plan.schreiben);
+  melde(`„${plan.trainingsart.name}“ ${f.neu ? "angelegt" : "gespeichert"}.`);
+  if (f.zurueck) { // aus dem Übungsformular gekommen: dorthin zurück, neue Trainingsart gewählt
+    st.form = { ...f.zurueck, trainingsart_id: plan.trainingsart.id };
+    return;
+  }
+  schliesseFormular("trainingsarten");
 }
 
 const tagKurz = (t) => (t ? t.split("-").reverse().join(".") : "–");
@@ -267,10 +500,27 @@ function zeichne() {
     }
     return;
   }
-  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen };
+  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
+}
+
+/** Erneuert im offenen Formular nur den Teil unter dem Namensfeld. Gibt false zurück, wenn das nicht geht. */
+function zeichneFormRest() {
+  const rest = $("form-rest");
+  if (st.ansicht !== "formular" || !st.form || st.form.rueckfrage || !rest) return false;
+  rest.innerHTML = formRest();
+  return true;
+}
+
+/**
+ * Neu zeichnen aus Anlässen, die nicht vom Antippen kommen (Spiegelung, Netz, Rückkehr in die App).
+ * In einem offenen Formular bleiben die Eingabefelder stehen, damit die Tastatur nicht zugeht.
+ */
+function zeichneHintergrund() {
+  if (st.ansicht === "formular") { zeichneFormRest(); return; }
+  zeichne();
 }
 
 // ---------- Aktionen ----------
@@ -384,15 +634,65 @@ const aktionen = {
   whKopie: (el) => { waehleKopie(el.dataset.id); },
   whKopienLaden: () => { ladeKopien(); },
   whLos: () => { stelleWiederHer(); },
+  reiter: (el) => { st.reiter = el.dataset.v; st.abmeldenFragen = false; },
+  uebungNeu: () => oeffneUebung(null),
+  uebungBearbeiten: (el) => oeffneUebung(el.dataset.id),
+  taNeu: () => oeffneTrainingsart(null),
+  taBearbeiten: (el) => oeffneTrainingsart(el.dataset.id),
+  taAusUebung: () => oeffneTrainingsart(null, st.form),
+  fAbbrechen: () => {
+    if (st.form.zurueck) { st.form = st.form.zurueck; return; }
+    schliesseFormular();
+  },
+  fTa: (el) => { st.form.trainingsart_id = el.dataset.v; },
+  fMg: (el) => { umschalten(st.form.messgroessen, el.dataset.v); },
+  fJeSeite: () => { st.form.je_seite = !st.form.je_seite; },
+  fSpeichern: speichereUebung,
+  rueckfrageZurueck: () => { st.form.rueckfrage = null; },
+  taEigen: () => { st.form.eigenstaendig = !st.form.eigenstaendig; },
+  taMg: (el) => { umschalten(st.form.messgroessen, el.dataset.v); },
+  taStart: () => { st.form.auf_startseite = !st.form.auf_startseite; },
+  taSpeichern: speichereTrainingsart,
 };
+
+/** Nimmt einen Wert in die Liste auf oder heraus (Messgrößen-Knöpfe). */
+function umschalten(liste, wert) {
+  const i = liste.indexOf(wert);
+  if (i >= 0) liste.splice(i, 1); else liste.push(wert);
+}
 
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-a]");
   if (!el || el.disabled) return;
   const f = aktionen[el.dataset.a];
   if (!f) return;
+  const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage;
   const r = f(el);
-  if (!(r instanceof Promise)) zeichne();
+  if (r instanceof Promise) return;
+  // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
+  if (st.form && st.form === formVorher && st.form.rueckfrage === rueckfrageVorher && zeichneFormRest()) return;
+  zeichne();
+  if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher) window.scrollTo(0, 0);
+});
+
+// Eingaben in Formularfeldern: Wert merken, abhängige Teile erneuern, das Feld selbst nicht neu zeichnen.
+document.addEventListener("input", (ev) => {
+  const el = ev.target.closest("[data-b]");
+  if (!el || !st.form) return;
+  if (el.dataset.b === "name") {
+    st.form.name = el.value;
+    // „Eigenständig: Name“ verschwindet, wenn es den Namen als Trainingsart schon gibt.
+    if (st.form.trainingsart_id === "eigen" && !eigenAngebot(st.form)) st.form.trainingsart_id = stamm.voreingestellteTrainingsart(st.bestand);
+    zeichneFormRest();
+  }
+  if (el.dataset.b === "nameBisherige") st.form.rueckfrage.nameBisherige = el.value;
+});
+
+// Vorbefüllte Felder beim Antippen ganz markieren, damit die erste Eingabe den alten Wert ersetzt (Datenmodell, Abschnitt 5).
+document.addEventListener("focusin", (ev) => {
+  const el = ev.target;
+  if (!el.matches || !el.matches("input[data-markieren]")) return;
+  setTimeout(() => { try { el.setSelectionRange(0, el.value.length); } catch (_) { el.select(); } }, 0);
 });
 
 // ---------- Start ----------
@@ -403,6 +703,8 @@ sp.beobachteKonto((u) => {
   st.spiegel = {};
   st.geladen = new Set();
   st.ansicht = "heute";
+  st.reiter = "uebungen";
+  st.form = null;
   st.wh = null;
   st.abmeldenFragen = false;
   if (u) {
@@ -414,16 +716,16 @@ sp.beobachteKonto((u) => {
 
 window.addEventListener("online", () => {
   if (st.nutzer && ["wartet_netz", "fehler"].includes(st.schema.status)) pruefeSchema();
-  zeichne();
+  zeichneHintergrund();
 });
-window.addEventListener("offline", () => zeichne());
-document.addEventListener("visibilitychange", () => { if (!document.hidden && st.nutzer) zeichne(); });
+window.addEventListener("offline", () => zeichneHintergrund());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st.nutzer) zeichneHintergrund(); });
 
 // Dauerhaften Speicher anfordern (Datenmodell, Abschnitt 13).
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persisted()
     .then((p) => p || navigator.storage.persist())
-    .then((p) => { st.dauerhaft = p && sp.zwischenspeicherDauerhaft; zeichne(); })
+    .then((p) => { st.dauerhaft = p && sp.zwischenspeicherDauerhaft; zeichneHintergrund(); })
     .catch(() => {});
 }
 

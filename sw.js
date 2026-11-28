@@ -7,7 +7,7 @@ const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DATEIEN = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
-  "./js/app.js", "./js/speicher.js", "./js/schema.js", "./js/sicherung.js", "./js/anzeige.js", "./js/version.js",
+  "./js/app.js", "./js/speicher.js", "./js/schema.js", "./js/sicherung.js", "./js/anzeige.js", "./js/version.js", "./js/stamm.js",
   FB + "firebase-app.js", FB + "firebase-auth.js", FB + "firebase-firestore.js",
 ];
 const SCHRIFTEN = "ft-schriften";

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { sicherungsStand, kalendertag } from "../js/anzeige.js";
 import { APP_VERSION, kontoErlaubt } from "../js/version.js";
 
@@ -57,7 +57,8 @@ test("Versionsnummer in App und Service Worker stimmen überein", () => {
 test("Service Worker hält alle eigenen Dateien der App vor", () => {
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  for (const datei of ["./index.html", "./styles.css", "./js/app.js", "./js/speicher.js", "./js/schema.js", "./js/sicherung.js", "./js/anzeige.js", "./js/version.js"])
+  const module = readdirSync(new URL("../js/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => "./js/" + f);
+  for (const datei of ["./index.html", "./styles.css", ...module])
     assert.ok(sw.includes(`"${datei}"`), `${datei} fehlt im Service Worker`);
   assert.ok(html.includes('src="js/app.js"'));
 });
