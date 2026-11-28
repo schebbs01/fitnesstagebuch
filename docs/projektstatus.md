@@ -15,7 +15,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Teilschritt 2 am iPhone abgenommen (28.11.2026, Micha).** Danach Hinweistexte als ganze Sätze, Fassung 0.2.2 veröffentlicht.
 - **Teilschritt 3 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.3.0, veröffentlicht am 28.11.2026:** Schnelleintrag mit Knopf auf der Startseite, vorbefüllt mit der zuletzt benutzten Übung und ihren Werten (2 Tipps), Übung wählen, suchen und neu anlegen, Heute/Gestern/Anderer Tag, Notiz, Tempo bei Distanz und Dauer, Dauer nur mit Ziffern, „Rückgängig“. Grease the Groove: Start über „Über den Tag sammeln“, Karte auf der Startseite mit „+Zahl“, „Andere Zahl“, „Rückgängig“ und „Sätze bearbeiten“. Kern der Bearbeiten-Ansicht (Satzzeilen, Haken, Satzmenü mit Aufwärmsatz und Löschen, „+ Satz“, Tag löschen). Entscheidungen von Micha: Werte vom letzten Schnelleintrag, Bearbeiten-Ansicht schon jetzt, Zahlenfelder oben und Speichern-Knopf über der Tastatur (Protokoll, Bau, 28.11.2026). Am iPhone zu prüfen: Knopf über der Tastatur, Markieren der Zahlenfelder, offline.
 - **Teilschritt 3 am iPhone getestet (28.11.2026, Micha):** Prüfliste bis auf den Speichern-Knopf in Ordnung, Zahlenfelder werden markiert. Knopf in 0.3.1 direkt unter die Zahlenfelder gesetzt (Protokoll, Bau).
-- **Nächster Schritt:** Micha prüft in 0.3.1 den Speichern-Knopf im Schnelleintrag bei offener Tastatur, dann Abnahme von Teilschritt 3. Danach Teilschritt 4 (Startseite mit „Zuletzt“, Verlaufsliste, Schnelleintrag aus dem Verlauf öffnen und löschen, Bearbeiten-Ansicht für Workouts).
+- **Teilschritt 3 am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.3.1: Speichern-Knopf bei offener Tastatur erreichbar. Die vier von Claude festgelegten Regeln (Protokoll, Bau, Teilschritt 3) bestätigt.
+- **Nächster Schritt:** Teilschritt 4 (Startseite mit „Zuletzt“, Verlaufsliste, Schnelleintrag aus dem Verlauf öffnen und löschen, Bearbeiten-Ansicht für Workouts und ältere Grease-the-Groove-Tage). Danach Teilschritt 4 (Startseite mit „Zuletzt“, Verlaufsliste, Schnelleintrag aus dem Verlauf öffnen und löschen, Bearbeiten-Ansicht für Workouts).
 
 ## Einstieg
 
@@ -48,7 +49,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 und 2 am iPhone abgenommen, 3 gebaut) |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 bis 3 am iPhone abgenommen) |
 | **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
