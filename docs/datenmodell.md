@@ -394,6 +394,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - **Ältere Version in der Cloud:** Die App legt zuerst eine Vollkopie unter `sicherungen` ab (wegen der Größengrenze je Dokument in Teilen, mit `erstellt_am`, `schema_version` und Zahl der Teile), stellt dann alle Dokumente um und setzt zuletzt `schema_version`. Die Umstellung braucht Netz. Ohne Netz meldet die App, dass sie auf Netz wartet.
 - **Neuere Version in der Cloud:** Die App schreibt nichts und bittet um ein Update.
 - Es bleiben die letzten drei Kopien (festgelegt 27.11.2026, Etappe A).
+- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder.
 
 ### Anzeige und Verwaltung
 

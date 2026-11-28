@@ -84,6 +84,9 @@ function starteSpiegelung() {
 // ---------- Schemaversion prüfen und umstellen (Datenmodell, Abschnitt 13) ----------
 function setzeSchemaStatus(status, text = "") { st.schema = { status, text }; zeichneHintergrund(); }
 
+/** Merkt sich, für welches Konto und welche Ausgangsversion die Kopie vor der Umstellung schon angelegt ist. */
+let kopieVorUmstellung = null;
+
 async function pruefeSchema() {
   const uid = st.nutzer.uid;
   if (!kontoErlaubt(st.nutzer.email)) return setzeSchemaStatus("falsches_konto");
@@ -102,10 +105,15 @@ async function pruefeSchema() {
     // Ältere Version in der Cloud: Kopie, umstellen, zuletzt die Version setzen.
     setzeSchemaStatus("umstellung");
     const bestand = await sp.leseBestandVomServer(uid);
-    await sp.legeKopieAn(uid, {
-      konto: st.nutzer.email, schemaVersion: version, bestand,
-      anlass: `vor Umstellung auf Schemaversion ${SCHEMA_VERSION}`,
-    });
+    // Bei „Erneut versuchen“ nach einem Abbruch keine zweite Kopie vom womöglich halb umgestellten Stand.
+    const kopieSchluessel = `${uid}:${version}`;
+    if (kopieVorUmstellung !== kopieSchluessel) {
+      await sp.legeKopieAn(uid, {
+        konto: st.nutzer.email, schemaVersion: version, bestand,
+        anlass: `vor Umstellung auf Schemaversion ${SCHEMA_VERSION}`,
+      });
+      kopieVorUmstellung = kopieSchluessel;
+    }
     const neu = hebeAn(bestand, version);
     await sp.fuehreAus(uid, planeErsetzen(bestand, neu));
     await sp.setzeSchema(uid, SCHEMA_VERSION);

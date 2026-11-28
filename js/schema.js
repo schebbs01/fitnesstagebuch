@@ -2,7 +2,7 @@
 // Reine Rechenlogik ohne Firebase, damit die automatischen Tests sie prüfen können.
 
 /** Schemaversion, die diese App-Fassung schreibt und versteht. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * Umstellungen von einer Version auf die nächste.
@@ -10,7 +10,53 @@ export const SCHEMA_VERSION = 1;
  * in einen Bestand der Zielversion umbaut. Sie darf den übergebenen Bestand
  * nicht verändern, sondern gibt einen neuen zurück.
  */
-export const UMSTELLUNGEN = {};
+export const UMSTELLUNGEN = {
+  2: ergaenzeFehlendeFelder,
+};
+
+// ---------- Umstellung auf Schemaversion 2: fehlende Felder ergänzen ----------
+// Ergänzt nur, was fehlt, mit dem Standardwert aus dem Datenmodell. Vorhandene Werte bleiben unangetastet,
+// auch `geaendert_am`. Mehrfaches Anwenden ergibt dasselbe (wichtig für „Erneut versuchen“).
+
+const fehlt = (wert) => wert === undefined || wert === null;
+const mitStandard = (obj, standard) => {
+  const neu = { ...obj };
+  for (const [k, v] of Object.entries(standard)) if (fehlt(neu[k])) neu[k] = v;
+  return neu;
+};
+/** `erstellt_am` und `geaendert_am`: Fehlt eins, gilt das andere. Fehlen beide, bleibt es so. */
+const mitZeitpunkten = (d) => {
+  const neu = { ...d };
+  if (fehlt(neu.erstellt_am) && !fehlt(neu.geaendert_am)) neu.erstellt_am = neu.geaendert_am;
+  if (fehlt(neu.geaendert_am) && !fehlt(neu.erstellt_am)) neu.geaendert_am = neu.erstellt_am;
+  return neu;
+};
+const liste = (x) => (Array.isArray(x) ? x : []);
+
+function ergaenzeBloecke(bloecke, jeSeiteVon) {
+  return liste(bloecke).map((b) => ({
+    ...mitStandard(b, { ablauf: "nacheinander" }),
+    uebungen: liste(b.uebungen).map((x) => ({
+      ...mitStandard(x, { je_seite: jeSeiteVon(x.uebung_id) }),
+      durchgaenge: liste(x.durchgaenge).map((d) => mitStandard(d, { werte: {}, aufwaermsatz: false })),
+    })),
+  }));
+}
+
+/** Umstellung 1 → 2. Gibt einen neuen Bestand zurück, der übergebene bleibt unverändert. */
+export function ergaenzeFehlendeFelder(bestand) {
+  const uebungen = liste(bestand.uebungen).map((u) => mitStandard(mitZeitpunkten(u), { archiviert: false, je_seite: false }));
+  const jeSeite = new Map(uebungen.map((u) => [u.id, !!u.je_seite]));
+  const jeSeiteVon = (id) => jeSeite.get(id) ?? false;
+  return {
+    ...bestand,
+    trainingsarten: liste(bestand.trainingsarten).map((t) => mitStandard(mitZeitpunkten(t), { eigenstaendig: false, auf_startseite: false })),
+    uebungen,
+    // Vorlagen gibt es erst ab Etappe C; ihre Zeilen sind anders gebaut als Einträge, daher nur die Kopfdaten.
+    vorlagen: liste(bestand.vorlagen).map((v) => mitStandard(mitZeitpunkten(v), { archiviert: false })),
+    eintraege: liste(bestand.eintraege).map((e) => ({ ...mitZeitpunkten(e), bloecke: ergaenzeBloecke(e.bloecke, jeSeiteVon) })),
+  };
+}
 
 /**
  * Vergleicht die Schemaversion in der Cloud mit der App.

@@ -435,6 +435,14 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Am iPhone abgenommen (28.11.2026, Micha):** alle neun Punkte der Prüfliste in Ordnung.
 - **Technik:** Reihenfolge, Monate und Zeilentexte in `js/verlauf.js`, Ändern des Schnelleintrags und Tageswechsel in `js/eintrag.js`, beides mit Tests. Kein Wechsel der Schemaversion.
 
+### 28.11.2026, Etappe A, Abschluss: Schemaversion 2
+
+- **Umstellung 1 → 2: fehlende Felder ergänzen** (Micha, 28.11.2026). Jedes Dokument bekommt die Felder, die das Datenmodell vorschreibt, falls sie fehlen, mit dem Standardwert: Trainingsart `eigenstaendig` und `auf_startseite` = nein; Übung `archiviert` und `je_seite` = nein; Vorlage `archiviert` = nein; Block `ablauf` = `nacheinander`; Übung im Block `je_seite` aus der Übung; Durchgang `werte` leer und `aufwaermsatz` = nein; fehlt `erstellt_am` oder `geaendert_am`, gilt das andere. Vorhandene Werte bleiben unangetastet, auch `geaendert_am`. Grund: Eine echte Lücke gab es nicht (alle Dokumente im Testkonto vollständig geprüft), aber eine leere Umstellung hätte keinen Nutzen. So läuft der echte Weg über Firebase (Kopie, Umstellen, Version setzen), und ältere Dateien beim Wiederherstellen werden gleich mit vervollständigt. Kein Eingriff ins Datenmodell, keine neuen Felder.
+- **Abgewogen:** „Nur Version anheben“ (gleich gut prüfbar, ohne Nutzen) und „neues Feld“ (Eingriff ins Datenmodell, kein Feld nötig).
+- **Erst am PC, dann am iPhone** (Micha). Claude hat die Umstellung im Browser mit dem Testkonto geprüft (Kopie „vor Umstellung auf Schemaversion 2“ mit 10 Einträgen, `schema_version` = 2, alle Dokumente gleich wie vorher, drei Kopien) und danach `schema_version` im Testkonto wieder auf 1 gesetzt, damit das iPhone die Umstellung selbst durchläuft. Die Daten hatten da schon die Form von Version 2; die Umstellung ändert sie nicht noch einmal.
+- **Regeln für die Umstellung, ohne Rückfrage festgelegt:** mehrfach anwendbar mit gleichem Ergebnis (wichtig bei „Erneut versuchen“); verträgt einen leeren Bestand (das echte Konto steht auf Version 1 ohne Daten und stellt zu Beginn von Etappe B um); Vorlagen nur im Kopf, ihre Zeilen sind anders gebaut als Einträge. Bei „Erneut versuchen“ nach einem Abbruch legt die App in derselben Sitzung keine zweite Kopie an (wie beim Wiederherstellen).
+- **Technik:** `ergaenzeFehlendeFelder` in `js/schema.js`, `SCHEMA_VERSION` = 2, mit Tests (Anheben, nichts geändert bei vollständigen Daten, leerer Bestand, Wiederherstellen aus Datei oder Kopie mit Version 1 wird angehoben, Version 3 abgelehnt). Fassung 0.5.0.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
