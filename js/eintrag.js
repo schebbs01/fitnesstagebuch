@@ -223,6 +223,36 @@ export function planeSchnelleintrag({ uebung, werte, datum, notiz }, { zeit, neu
   return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
 }
 
+/**
+ * Gespeicherten Schnelleintrag ändern (Öffnen aus dem Verlauf, Abschnitt 8). Es bleibt dasselbe Dokument:
+ * IDs, `erstellt_am` und `abgehakt_am` (Zeitpunkt des ersten Speicherns) bleiben. Übung, Werte, Tag und Notiz
+ * werden ersetzt, `dauer_s` an Eintrag und Block neu bestimmt. Bei derselben Übung bleiben `je_seite` und
+ * ausgeblendete Werte (abgewählte Messgrößen) erhalten, bei einer anderen Übung gilt deren `je_seite`.
+ */
+export function planeSchnelleintragAendern(alt, { uebung, werte, datum, notiz }, { zeit }) {
+  if (!alt || alt.art !== "schnelleintrag") throw new Error("Das ist kein Schnelleintrag.");
+  if (!uebung) throw new Error("Bitte eine Übung wählen.");
+  if (!datum) throw new Error("Bitte einen Tag wählen.");
+  const nur = Object.fromEntries(Object.entries(werte || {}).filter(([k, v]) => uebung.messgroessen.includes(k) && v != null));
+  if (!hatWert(nur)) throw new Error("Bitte mindestens einen Wert eingeben.");
+  const b0 = alt.bloecke[0], x0 = b0.uebungen[0], d0 = x0.durchgaenge[0];
+  const gleich = x0.uebung_id === uebung.id;
+  const behalten = gleich ? Object.fromEntries(Object.entries(d0.werte || {}).filter(([k]) => !uebung.messgroessen.includes(k))) : {};
+  const neueWerte = { ...behalten, ...nur };
+  const durchgang = { ...d0, werte: neueWerte };
+  const x = { ...x0, uebung_id: uebung.id, je_seite: gleich ? !!x0.je_seite : !!uebung.je_seite, durchgaenge: [durchgang] };
+  const mitDauer = uebung.messgroessen.includes("dauer_s") && nur.dauer_s > 0;
+  const { dauer_s: _bd, dauer_quelle: _bq, ...blockRest } = b0;
+  const block = { ...blockRest, uebungen: [x] };
+  if (mitDauer) { block.dauer_s = nur.dauer_s; block.dauer_quelle = "berechnet"; }
+  const { dauer_s: _ed, dauer_quelle: _eq, notiz: _n, ...eintragRest } = alt;
+  const e = { ...eintragRest, datum, bloecke: [block], geaendert_am: zeit };
+  if (mitDauer) { e.dauer_s = nur.dauer_s; e.dauer_quelle = "bloecke"; }
+  const n = String(notiz || "").trim();
+  if (n) e.notiz = n;
+  return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
+}
+
 // ---------- Grease the Groove (Abschnitt 8) ----------
 
 /** Der Grease-the-Groove-Eintrag eines Tages, sonst null. Ein Tag läuft, solange `art` = gtg und `datum` = heute. */
@@ -308,6 +338,35 @@ export function hakenZeit(datum, jetzt = new Date()) {
   if (!datum || datum === heute) return jetzt.toISOString();
   const [y, m, d] = datum.split("-").map(Number);
   return new Date(y, m - 1, d, jetzt.getHours(), jetzt.getMinutes(), jetzt.getSeconds()).toISOString();
+}
+
+/**
+ * Zeitpunkt auf einen anderen Kalendertag verschieben, gleiche Uhrzeit (Ortszeit).
+ * Wie beim Abschluss (Abschnitt 8): Wechselt der Tag, wandern die Uhrzeiten der Haken mit.
+ */
+export function aufTagVerschieben(iso, datum) {
+  if (!iso) return iso;
+  const t = new Date(iso);
+  const [y, m, d] = datum.split("-").map(Number);
+  return new Date(y, m - 1, d, t.getHours(), t.getMinutes(), t.getSeconds(), t.getMilliseconds()).toISOString();
+}
+
+/** Eintrag auf einen anderen Tag legen: `datum` und alle `abgehakt_am` wandern mit. Gleicher Tag: unverändert. */
+export function tagWechseln(eintrag, datum) {
+  if (!datum || eintrag.datum === datum) return eintrag;
+  return { ...eintrag, datum, bloecke: (eintrag.bloecke || []).map((b) => ({ ...b, uebungen: (b.uebungen || []).map((x) => ({
+    ...x, durchgaenge: (x.durchgaenge || []).map((d) => ({ ...d, abgehakt_am: aufTagVerschieben(d.abgehakt_am, datum) })) })) })) };
+}
+
+/**
+ * Darf ein Grease-the-Groove-Tag auf diesen Tag? Nicht in die Zukunft, und nicht auf einen Tag, an dem schon ein
+ * anderer Grease-the-Groove-Tag steht (ein Eintrag je Tag). @returns Fehlertext oder ""
+ */
+export function gtgTagFehler(eintragId, datum, eintraege, heute) {
+  if (!datum) return "Bitte einen Tag wählen.";
+  if (datum > heute) return "Der Tag liegt in der Zukunft.";
+  if (eintraege.some((e) => e.art === "gtg" && e.datum === datum && e.id !== eintragId)) return "An diesem Tag gibt es schon Grease the Groove. Ein Tag je Datum.";
+  return "";
 }
 
 /**

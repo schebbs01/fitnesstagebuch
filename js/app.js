@@ -1,5 +1,6 @@
 // Oberfläche des Fitness-Tagebuchs. Etappe A: Anmeldung, Spiegelung, Sicherung (Teilschritt 1),
-// Trainingsarten und Übungen (Teilschritt 2), Schnelleintrag und Grease the Groove (Teilschritt 3).
+// Trainingsarten und Übungen (Teilschritt 2), Schnelleintrag und Grease the Groove (Teilschritt 3),
+// Startseite mit „Zuletzt“ und Verlaufsliste mit Bearbeiten und Löschen (Teilschritt 4).
 import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
 import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen, neuesterTag } from "./sicherung.js";
@@ -7,6 +8,7 @@ import { sicherungsStand, datumLang, zeitpunktKurz, kalendertag } from "./anzeig
 import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
 import * as stamm from "./stamm.js";
 import * as ein from "./eintrag.js";
+import * as verlauf from "./verlauf.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -22,7 +24,9 @@ const st = {
   spiegel: {},                // je Sammlung: { offeneIds, offen }
   geladen: new Set(),         // Sammlungen, deren erster Stand da ist
   schema: { status: "pruefe", text: "" }, // pruefe | ok | wartet_netz | umstellung | zu_neu | fehler
-  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten
+  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf
+  herkunft: "heute",          // wohin Schnelleintrag und Bearbeiten zurückkehren: heute | verlauf
+  verlaufY: 0,                // Scrollstand der Verlaufsliste, damit man nach dem Bearbeiten an derselben Stelle landet
   reiter: "uebungen",         // Verwalten: uebungen | trainingsarten | sicherung
   form: null,                 // offenes Formular für Übung oder Trainingsart (siehe „Formulare“)
   dauerhaft: true,
@@ -148,18 +152,68 @@ function sicherungsZeile() {
 }
 
 function vHeute() {
-  const n = st.bestand.eintraege.length;
   return `
   <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : ""}</div><h1>Heute</h1></div>
     <button class="ghost" data-a="verwalten">Verwalten</button></header>
   ${schemaHinweis()}
   ${gtgKarte()}
   <section class="sec"><div class="eyebrow">Zuletzt</div>
-    <p class="small">${st.geladen.has("eintraege") ? (n ? `${n} ${n === 1 ? "Eintrag" : "Einträge"} gespeichert.` : "Noch keine Einträge.") : "Lädt …"}</p>
+    ${vZuletzt()}
     ${sicherungsZeile()}</section>
   <div class="spacer"></div>
   <p class="fuss">Fassung ${esc(APP_VERSION)} · Schemaversion ${SCHEMA_VERSION}</p>
   <div class="actions"><button class="btn big primary" data-a="schnellOeffnen" ${darfSchreiben() && st.geladen.has("uebungen") && st.geladen.has("eintraege") ? "" : "disabled"}>Schnelleintrag</button></div>`;
+}
+
+// ---------- „Zuletzt“ und Verlaufsliste (Datenmodell, Abschnitt 12) ----------
+// Jede Zeile trägt den beschrifteten Weg „Bearbeiten“. Schnelleintrag öffnet sein Formular,
+// Grease the Groove und Workout die Bearbeiten-Ansicht.
+
+const nameVon = (id) => anzeigeName(uebungMit(id));
+
+function verlaufZeile(e) {
+  const tag = verlauf.tagText(e.datum, heute(), gestern());
+  const sub = e.notiz ? `${tag} · ${e.notiz}` : tag;
+  return `<button class="zeile" data-a="eintragOeffnen" data-id="${esc(e.id)}">
+    <span class="stack"><b>${esc(verlauf.zeilenText(e, nameVon))}</b><span class="sub">${esc(sub)}</span></span>
+    <span class="go">Bearbeiten</span></button>`;
+}
+
+function vZuletzt() {
+  if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return `<p class="small">Lädt …</p>`;
+  const liste = verlauf.zuletzt(st.bestand.eintraege);
+  if (!liste.length) return `<p class="small">Noch keine Einträge.</p>`;
+  return `<div class="zeilen">${liste.map(verlaufZeile).join("")}</div>
+    <button class="link" style="align-self:flex-start" data-a="verlauf">Ganzer Verlauf</button>`;
+}
+
+function vVerlauf() {
+  const geladen = st.geladen.has("eintraege") && st.geladen.has("uebungen");
+  const gruppen = geladen ? verlauf.nachMonaten(st.bestand.eintraege) : [];
+  const inhalt = !geladen ? `<p class="small">Lädt …</p>`
+    : !gruppen.length ? `<p class="small">Noch keine Einträge.</p>`
+    : gruppen.map((g) => `<div class="ghead">${esc(g.titel)}</div>${g.eintraege.map(verlaufZeile).join("")}`).join("");
+  return `
+  <header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Verlauf</h2><span></span></header>
+  <div class="zeilen">${inhalt}</div>
+  <div class="spacer"></div>`;
+}
+
+/** Eintrag aus „Zuletzt“ oder dem Verlauf öffnen. */
+function oeffneEintrag(id) {
+  const e = st.bestand.eintraege.find((x) => x.id === id);
+  if (!e) return melde("Den Eintrag gibt es nicht mehr.");
+  st.herkunft = st.ansicht === "verlauf" ? "verlauf" : "heute";
+  if (st.herkunft === "verlauf") st.verlaufY = window.scrollY;
+  st.gtgAndere = null;
+  if (e.art === "schnelleintrag") oeffneSchnelleintrag(e);
+  else oeffneBearbeiten(e);
+}
+
+/** Zurück dorthin, woher Schnelleintrag oder Bearbeiten geöffnet wurden. */
+function zurueck() {
+  st.ansicht = st.herkunft || "heute";
+  st.herkunft = "heute";
 }
 
 // ---------- Gemeinsames für Einträge ----------
@@ -247,11 +301,24 @@ function felderFuer(uebungId, art) {
   return ein.felderAusWerten(uebungId ? ein.letzteWerte(uebungId, st.bestand.eintraege, art) || {} : {});
 }
 
-function oeffneSchnelleintrag() {
-  const gueltig = new Set(waehlbareUebungen().map((u) => u.id));
-  const id = ein.zuletztImSchnelleintrag(st.bestand.eintraege, gueltig);
-  st.schnell = { uebung_id: id, zuletzt: id, felder: felderFuer(id, "schnelleintrag"), getippt: false,
-    tag: "heute", datum: "", notiz: "", notizOffen: false, gtg: false, suche: "" };
+/**
+ * Öffnet den Schnelleintrag. Ohne Eintrag: neu, vorbefüllt mit der zuletzt benutzten Übung.
+ * Mit Eintrag (aus dem Verlauf): dasselbe Formular, vorbefüllt mit dem gespeicherten Eintrag, dazu „Löschen“.
+ */
+function oeffneSchnelleintrag(eintrag = null) {
+  if (eintrag) {
+    const x = eintrag.bloecke?.[0]?.uebungen?.[0];
+    const tag = eintrag.datum === heute() ? "heute" : eintrag.datum === gestern() ? "gestern" : "anders";
+    st.schnell = { uebung_id: x?.uebung_id || null, zuletzt: null, felder: ein.felderAusWerten(x?.durchgaenge?.[0]?.werte || {}), getippt: true,
+      tag, datum: eintrag.datum, notiz: eintrag.notiz || "", notizOffen: !!eintrag.notiz, gtg: false, suche: "",
+      bearbeitet: eintrag.id, loeschFrage: false };
+  } else {
+    const gueltig = new Set(waehlbareUebungen().map((u) => u.id));
+    const id = ein.zuletztImSchnelleintrag(st.bestand.eintraege, gueltig);
+    st.schnell = { uebung_id: id, zuletzt: id, felder: felderFuer(id, "schnelleintrag"), getippt: false,
+      tag: "heute", datum: "", notiz: "", notizOffen: false, gtg: false, suche: "", bearbeitet: null, loeschFrage: false };
+    st.herkunft = "heute";
+  }
   st.ansicht = "schnell";
 }
 
@@ -260,8 +327,9 @@ function waehleSchnellUebung(id) {
   s.uebung_id = id;
   s.suche = "";
   if (!(uebungMit(id)?.messgroessen || []).includes("wiederholungen")) s.gtg = false;
-  s.felder = felderFuer(id, s.gtg ? "gtg" : "schnelleintrag");
-  s.getippt = false;
+  // Beim Bearbeiten bleiben die getippten Werte stehen, soweit die neue Übung die Messgröße hat.
+  if (!s.bearbeitet) s.felder = felderFuer(id, s.gtg ? "gtg" : "schnelleintrag");
+  if (!s.bearbeitet) s.getippt = false;
 }
 
 /** Messgrößen, die im Schnelleintrag als Feld erscheinen. Grease the Groove: nur Satzgröße und Gewicht. */
@@ -315,8 +383,8 @@ function vSchnell() {
     : k === "dauer_s" ? "Dauer" + (u?.je_seite ? " je Seite" : "") : stamm.MESSGROESSE_NAME[k];
   const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
       <input id="q-${k}" data-b="qWert" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
-  const letzte = u ? ein.letzteWerte(u.id, st.bestand.eintraege, s.gtg ? "gtg" : "schnelleintrag") : null;
-  const gtgMoeglich = u && u.messgroessen.includes("wiederholungen");
+  const letzte = u && !s.bearbeitet ? ein.letzteWerte(u.id, st.bestand.eintraege, s.gtg ? "gtg" : "schnelleintrag") : null;
+  const gtgMoeglich = u && u.messgroessen.includes("wiederholungen") && !s.bearbeitet;
   const gtgHeute = ein.gtgEintragAm(st.bestand.eintraege, heute());
   const gtgStart = gtgStartHeute();
   const gtgGesperrt = !!gtgHeute;
@@ -327,7 +395,7 @@ function vSchnell() {
   // Speichern steht direkt unter den Zahlenfeldern und bleibt so auch bei offener Zifferntastatur sichtbar
   // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
   return `
-  <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>Schnelleintrag</h2><span></span></header>
+  <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>${s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag"}</h2><span></span></header>
   <div class="feld"><span class="lbl">Was?</span>
     ${chips ? `<div class="chips">${chips}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
     <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
@@ -343,6 +411,10 @@ function vSchnell() {
       ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
       ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
         : `<button class="link" style="align-self:flex-start" data-a="qNotiz">+ Notiz</button>`}`}` : ""}
+  ${s.bearbeitet ? (s.loeschFrage
+    ? `<div class="hinweis"><span>Diesen Schnelleintrag wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="qLoeschen">Löschen</button><button class="btn secondary" data-a="qLoeschNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:flex-start" data-a="qLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Schnelleintrag löschen</button>`) : ""}
   <div class="spacer"></div>`;
 }
 
@@ -370,16 +442,17 @@ function speichereSchnell() {
     const start = { uebung_id: u.id, datum: heute(), satzgroesse: p.werte.wiederholungen, gewicht_kg: p.werte.gewicht_kg ?? null };
     ls.set(gtgSchluessel(), JSON.stringify(start));
     st.schnell = null;
-    st.ansicht = "heute";
+    zurueck();
     return melde(`Grease the Groove mit ${anzeigeName(u)}. Ein Tipp auf „+${start.satzgroesse}“ speichert einen Satz.`, { dauer: 6000 });
   }
+  if (s.bearbeitet) return speichereSchnellGeaendert(u, p);
   let plan;
   try {
     plan = ein.planeSchnelleintrag({ uebung: u, werte: p.werte, datum: p.datum, notiz: s.notiz }, zeitUndId());
   } catch (e) { return melde(e.message, { dauer: 6000 }); }
   schreibe(plan.schreiben);
   st.schnell = null;
-  st.ansicht = "heute";
+  zurueck();
   const id = plan.eintrag.id;
   melde(`${anzeigeName(u)} gespeichert: ${ein.werteText(p.werte, u.je_seite)}`, { dauer: 8000, knopf: "Rückgängig", aktion: () => {
     if (!darfSchreiben()) return;
@@ -389,6 +462,29 @@ function speichereSchnell() {
   } });
 }
 
+/** Gespeicherten Schnelleintrag ändern (aus dem Verlauf geöffnet). Dasselbe Dokument, kein „Rückgängig“. */
+function speichereSchnellGeaendert(u, p) {
+  const s = st.schnell;
+  const alt = st.bestand.eintraege.find((e) => e.id === s.bearbeitet);
+  if (!alt) { st.schnell = null; zurueck(); return melde("Den Eintrag gibt es nicht mehr."); }
+  let plan;
+  try {
+    plan = ein.planeSchnelleintragAendern(alt, { uebung: u, werte: p.werte, datum: p.datum, notiz: s.notiz }, { zeit: sp.jetzt() });
+  } catch (e) { return melde(e.message, { dauer: 6000 }); }
+  schreibe(plan.schreiben);
+  st.schnell = null;
+  zurueck();
+  melde(`${anzeigeName(u)} gespeichert: ${ein.werteText(p.werte, plan.eintrag.bloecke[0].uebungen[0].je_seite)}`);
+}
+
+function loescheSchnell() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  schreibe([{ sammlung: "eintraege", id: st.schnell.bearbeitet, loeschen: true }]);
+  st.schnell = null;
+  zurueck();
+  melde("Schnelleintrag gelöscht.");
+}
+
 // ---------- Bearbeiten-Ansicht (Datenmodell, Abschnitt 8; Kern für Teilschritt 4 und Etappe B) ----------
 // Arbeitet auf einer Kopie des Eintrags. Werte stehen als Text je Durchgang in `felder`, bis gespeichert wird.
 
@@ -396,7 +492,9 @@ function oeffneBearbeiten(eintrag) {
   const entwurf = structuredClone(eintrag);
   const felder = {};
   for (const b of entwurf.bloecke) for (const x of b.uebungen) for (const d of x.durchgaenge) felder[d.id] = ein.felderAusWerten(d.werte);
-  st.bearb = { entwurf, felder, menue: null, loeschFrage: false };
+  // Tag und Notiz (bei Grease the Groove; Workouts bekommen Tag, Dauer, Name und Notiz in Etappe B).
+  const tagWahl = entwurf.datum === heute() ? "heute" : entwurf.datum === gestern() ? "gestern" : "anders";
+  st.bearb = { entwurf, felder, menue: null, loeschFrage: false, tagWahl, datum: entwurf.datum, notizOffen: !!entwurf.notiz };
   st.ansicht = "bearbeiten";
 }
 
@@ -414,10 +512,21 @@ function findeZeile(id) {
   return null;
 }
 
+/** Gewählter Tag in der Bearbeiten-Ansicht. */
+const bearbDatum = (b) => (b.tagWahl === "heute" ? heute() : b.tagWahl === "gestern" ? gestern() : b.datum);
+
 /** Prüft die Zeilen und baut den Eintrag zum Speichern. @returns {{ entwurf, fehler }} */
 function pruefeBearbeiten() {
   const b = st.bearb;
-  const entwurf = structuredClone(b.entwurf);
+  let entwurf = structuredClone(b.entwurf);
+  if (entwurf.art === "gtg") {
+    const datum = bearbDatum(b);
+    const fehler = ein.gtgTagFehler(entwurf.id, datum, st.bestand.eintraege, heute());
+    if (fehler) return { entwurf, fehler };
+    entwurf = ein.tagWechseln(entwurf, datum); // Uhrzeiten der Haken wandern mit
+    const notiz = String(entwurf.notiz || "").trim();
+    if (notiz) entwurf.notiz = notiz; else delete entwurf.notiz;
+  }
   for (const bl of entwurf.bloecke) for (const x of bl.uebungen) {
     const mg = bearbMessgroessen(x);
     let nr = 0;
@@ -460,6 +569,11 @@ function vBearbeiten() {
   const b = st.bearb, e = b.entwurf;
   const gtg = e.art === "gtg";
   const tagText = datumLang(new Date(e.datum + "T12:00"));
+  const tagChip = (v, l) => chip("bTag", v, b.tagWahl === v, l);
+  const tagNotiz = gtg ? `<div class="feld"><span class="lbl">Tag</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+      ${b.tagWahl === "anders" ? `<input class="textin" type="date" id="b-datum" data-b="bDatum" max="${heute()}" value="${esc(b.datum)}">` : ""}</div>
+    ${b.notizOffen || e.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="b-notiz" data-b="bNotiz" rows="2">${esc(e.notiz || "")}</textarea></label>`
+      : `<button class="link" style="align-self:flex-start" data-a="bNotizAuf">+ Notiz</button>`}` : "";
   const bloecke = e.bloecke.map((bl) => `<article class="karte block">${bl.uebungen.map((x) => {
     const u = uebungMit(x.uebung_id);
     const mg = bearbMessgroessen(x);
@@ -478,6 +592,7 @@ function vBearbeiten() {
   <p class="small">${esc(tagText)}. Sätze ändern, löschen oder nachtragen.${gtg && e.datum === heute() ? " Der Tag endet automatisch um Mitternacht." : ""}</p>
   ${bloecke}
   <p class="small" id="b-offen">${esc(ein.offeneZeilenText(e))}</p>
+  ${tagNotiz}
   <p class="fehler" id="b-fehler">${esc(p.fehler)}</p>
   ${loeschen}
   <div class="spacer"></div>
@@ -497,9 +612,12 @@ function speichereBearbeiten() {
   let plan;
   try { plan = ein.planeEintragSpeichern(p.entwurf, { zeit: sp.jetzt() }); } catch (e) { return melde(e.message, { dauer: 6000 }); }
   schreibe(plan.schreiben);
+  // Wandert ein Grease-the-Groove-Tag von heute weg oder auf heute, gilt der Start auf dem Gerät nicht mehr.
+  const vorher = st.bearb.entwurf.datum, nachher = plan.eintrag.datum;
+  if (plan.eintrag.art === "gtg" && vorher !== nachher && (vorher === heute() || nachher === heute())) ls.set(gtgSchluessel(), null);
   st.bearb = null;
-  st.ansicht = "heute";
-  melde("Gespeichert.");
+  zurueck();
+  melde(vorher !== nachher ? `Gespeichert, jetzt am ${tagKurz(nachher)}.` : "Gespeichert.");
 }
 
 function loescheBearbeitet() {
@@ -508,7 +626,7 @@ function loescheBearbeitet() {
   schreibe([{ sammlung: "eintraege", id: e.id, loeschen: true }]);
   if (e.art === "gtg" && e.datum === heute()) ls.set(gtgSchluessel(), null); // Tag gelöscht: Karte verschwindet
   st.bearb = null;
-  st.ansicht = "heute";
+  zurueck();
   melde(e.art === "gtg" ? "Grease-the-Groove-Tag gelöscht." : "Eintrag gelöscht.");
 }
 
@@ -899,7 +1017,7 @@ function zeichne() {
   }
   if (st.ansicht === "schnell" && !st.schnell) st.ansicht = "heute";
   if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
-  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten };
+  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
@@ -1049,8 +1167,11 @@ const aktionen = {
     schliesseFormular();
   },
   // Schnelleintrag
-  schnellOeffnen: oeffneSchnelleintrag,
-  schnellAbbrechen: () => { st.schnell = null; st.ansicht = "heute"; },
+  schnellOeffnen: () => oeffneSchnelleintrag(),
+  schnellAbbrechen: () => { st.schnell = null; zurueck(); },
+  qLoeschFrage: () => { st.schnell.loeschFrage = true; },
+  qLoeschNein: () => { st.schnell.loeschFrage = false; },
+  qLoeschen: loescheSchnell,
   qWahl: (el) => waehleSchnellUebung(el.dataset.v || el.dataset.id),
   qNeu: () => {
     const name = st.schnell.suche.trim();
@@ -1092,10 +1213,16 @@ const aktionen = {
     const e = ein.gtgEintragAm(st.bestand.eintraege, heute());
     if (!e) return melde("Heute ist noch kein Satz gespeichert.");
     st.gtgAndere = null;
+    st.herkunft = "heute";
     oeffneBearbeiten(e);
   },
   // Bearbeiten
-  bAbbrechen: () => { st.bearb = null; st.ansicht = "heute"; },
+  bAbbrechen: () => { st.bearb = null; zurueck(); },
+  bTag: (el) => { st.bearb.tagWahl = el.dataset.v; },
+  bNotizAuf: () => { st.bearb.notizOffen = true; st.fokus = "b-notiz"; },
+  // Verlauf
+  verlauf: () => { st.ansicht = "verlauf"; st.verlaufY = 0; },
+  eintragOeffnen: (el) => oeffneEintrag(el.dataset.id),
   bHaken: (el) => {
     const z = findeZeile(el.dataset.id);
     if (z) z.d.abgehakt_am = z.d.abgehakt_am ? null : ein.hakenZeit(st.bearb.entwurf.datum);
@@ -1152,7 +1279,9 @@ document.addEventListener("click", (ev) => {
   // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
   if (st.form && st.form === formVorher && st.form.rueckfrage === rueckfrageVorher && zeichneFormRest()) return;
   zeichne();
-  if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher) window.scrollTo(0, 0);
+  // Zurück in die Verlaufsliste: an dieselbe Stelle wie vorher. Sonst beim Wechsel der Ansicht nach oben.
+  if (st.ansicht === "verlauf" && ansichtVorher !== "verlauf") window.scrollTo(0, st.verlaufY || 0);
+  else if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher) window.scrollTo(0, 0);
 });
 
 // Eingaben in Formularfeldern: Wert merken, abhängige Teile erneuern, das Feld selbst nicht neu zeichnen.
@@ -1182,6 +1311,8 @@ document.addEventListener("input", (ev) => {
     aktualisiereBearbeiten();
     return;
   }
+  if (st.bearb && b === "bDatum") { st.bearb.datum = el.value; aktualisiereBearbeiten(); return; }
+  if (st.bearb && b === "bNotiz") { st.bearb.entwurf.notiz = el.value; return; }
   if (st.gtgAndere && b === "gtgZahl") { st.gtgAndere.wert = el.value; return; }
   if (!st.form) return;
   if (el.dataset.b === "name") {
@@ -1217,6 +1348,8 @@ sp.beobachteKonto((u) => {
   st.spiegel = {};
   st.geladen = new Set();
   st.ansicht = "heute";
+  st.herkunft = "heute";
+  st.verlaufY = 0;
   st.reiter = "uebungen";
   st.form = null;
   st.wh = null;

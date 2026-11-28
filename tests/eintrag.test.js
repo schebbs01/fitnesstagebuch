@@ -322,3 +322,88 @@ test("Haken beim Bearbeiten: heute jetzt, an einem anderen Tag die jetzige Uhrze
   const t = new Date(ein.hakenZeit("2026-11-20", jetzt));
   assert.deepEqual([t.getFullYear(), t.getMonth(), t.getDate(), t.getHours(), t.getMinutes()], [2026, 10, 20, 9, 15]);
 });
+
+// ---------- Schnelleintrag aus dem Verlauf ändern ----------
+
+const laufAlt = () => ein.planeSchnelleintrag({ uebung: laufen, werte: { distanz_m: 6200, dauer_s: 2170 }, datum: "2026-11-27", notiz: "morgens" },
+  { zeit: "2026-11-27T07:00:00.000Z", neueId: ids() }).eintrag;
+
+test("Schnelleintrag ändern: dasselbe Dokument, Erstellung und Haken bleiben, Werte, Tag und Notiz neu", () => {
+  const alt = laufAlt();
+  const { schreiben, eintrag: e } = ein.planeSchnelleintragAendern(alt, { uebung: laufen, werte: { distanz_m: 8000, dauer_s: 2880 }, datum: "2026-11-26", notiz: "" }, { zeit: "z2" });
+  assert.equal(schreiben.length, 1);
+  assert.equal(e.id, alt.id);
+  assert.equal(e.erstellt_am, alt.erstellt_am);
+  assert.equal(e.geaendert_am, "z2");
+  assert.equal(e.datum, "2026-11-26");
+  assert.equal(e.notiz, undefined);
+  const d = e.bloecke[0].uebungen[0].durchgaenge[0];
+  assert.equal(d.id, alt.bloecke[0].uebungen[0].durchgaenge[0].id);
+  assert.equal(d.abgehakt_am, "2026-11-27T07:00:00.000Z");
+  assert.deepEqual(d.werte, { distanz_m: 8000, dauer_s: 2880 });
+  assert.equal(e.dauer_s, 2880);
+  assert.equal(e.dauer_quelle, "bloecke");
+  assert.equal(e.bloecke[0].dauer_s, 2880);
+});
+
+test("Schnelleintrag ändern: Dauer entfällt, wenn keine mehr eingegeben ist", () => {
+  const { eintrag: e } = ein.planeSchnelleintragAendern(laufAlt(), { uebung: laufen, werte: { distanz_m: 5000 }, datum: "2026-11-27" }, { zeit: "z" });
+  assert.equal(e.dauer_s, undefined);
+  assert.equal(e.dauer_quelle, undefined);
+  assert.equal(e.bloecke[0].dauer_s, undefined);
+  assert.equal(e.bloecke[0].dauer_quelle, undefined);
+});
+
+test("Schnelleintrag ändern: andere Übung übernimmt deren je Seite, Dauer fällt weg", () => {
+  const { eintrag: e } = ein.planeSchnelleintragAendern(laufAlt(), { uebung: getup, werte: { gewicht_kg: 16, wiederholungen: 5 }, datum: "2026-11-27" }, { zeit: "z" });
+  const x = e.bloecke[0].uebungen[0];
+  assert.equal(x.uebung_id, getup.id);
+  assert.equal(x.je_seite, true);
+  assert.deepEqual(x.durchgaenge[0].werte, { gewicht_kg: 16, wiederholungen: 5 });
+  assert.equal(e.dauer_s, undefined);
+});
+
+test("Schnelleintrag ändern: gleiche Übung behält gespeichertes je Seite und ausgeblendete Werte", () => {
+  const mitDauer = { ...getup, messgroessen: ["gewicht_kg", "wiederholungen", "dauer_s"] };
+  const alt = ein.planeSchnelleintrag({ uebung: mitDauer, werte: { gewicht_kg: 16, wiederholungen: 5, dauer_s: 60 }, datum: "2026-11-28" }, { zeit: "z", neueId: ids() }).eintrag;
+  const ohneDauer = { ...getup, messgroessen: ["gewicht_kg", "wiederholungen"], je_seite: false }; // Dauer abgewählt
+  const { eintrag: e } = ein.planeSchnelleintragAendern(alt, { uebung: ohneDauer, werte: { gewicht_kg: 20, wiederholungen: 5 }, datum: "2026-11-28" }, { zeit: "z2" });
+  const x = e.bloecke[0].uebungen[0];
+  assert.equal(x.je_seite, true);
+  assert.deepEqual(x.durchgaenge[0].werte, { dauer_s: 60, gewicht_kg: 20, wiederholungen: 5 });
+});
+
+test("Schnelleintrag ändern: ohne Wert oder ohne Tag nicht möglich", () => {
+  assert.throws(() => ein.planeSchnelleintragAendern(laufAlt(), { uebung: laufen, werte: {}, datum: "2026-11-27" }, { zeit: "z" }), /mindestens einen Wert/);
+  assert.throws(() => ein.planeSchnelleintragAendern(laufAlt(), { uebung: laufen, werte: { distanz_m: 1 }, datum: "" }, { zeit: "z" }), /Tag/);
+});
+
+// ---------- Tag eines Grease-the-Groove-Tags ändern ----------
+
+test("Tag wechseln: Datum und Uhrzeiten der Haken wandern auf den neuen Tag", () => {
+  const h1 = new Date(2026, 10, 28, 0, 30).toISOString(), h2 = new Date(2026, 10, 28, 9, 5).toISOString();
+  const e = { id: "g", art: "gtg", datum: "2026-11-28", bloecke: [{ uebungen: [{ durchgaenge: [satz({ wiederholungen: 10 }, { abgehakt_am: h1 }), satz({ wiederholungen: 10 }, { abgehakt_am: h2 }), satz({ wiederholungen: 5 }, { abgehakt_am: null })] }] }] };
+  const n = ein.tagWechseln(e, "2026-11-27");
+  assert.equal(n.datum, "2026-11-27");
+  const ts = n.bloecke[0].uebungen[0].durchgaenge.map((d) => d.abgehakt_am && new Date(d.abgehakt_am));
+  assert.deepEqual([ts[0].getDate(), ts[0].getHours(), ts[0].getMinutes()], [27, 0, 30]);
+  assert.deepEqual([ts[1].getDate(), ts[1].getHours(), ts[1].getMinutes()], [27, 9, 5]);
+  assert.equal(ts[2], null);
+  assert.equal(e.datum, "2026-11-28"); // Vorlage unverändert
+  assert.equal(ein.tagWechseln(e, "2026-11-28"), e);
+});
+
+test("Tag wechseln über den Monatswechsel", () => {
+  const t = new Date(ein.aufTagVerschieben(new Date(2026, 11, 1, 23, 59).toISOString(), "2026-11-30"));
+  assert.deepEqual([t.getMonth(), t.getDate(), t.getHours(), t.getMinutes()], [10, 30, 23, 59]);
+});
+
+test("Grease the Groove: nicht in die Zukunft und nicht auf einen Tag mit anderem Grease-the-Groove-Tag", () => {
+  const liste = [{ id: "a", art: "gtg", datum: "2026-11-26" }, { id: "b", art: "gtg", datum: "2026-11-28" }, { id: "s", art: "schnelleintrag", datum: "2026-11-25" }];
+  assert.equal(ein.gtgTagFehler("b", "2026-11-27", liste, "2026-11-28"), "");
+  assert.equal(ein.gtgTagFehler("b", "2026-11-28", liste, "2026-11-28"), "");
+  assert.equal(ein.gtgTagFehler("b", "2026-11-25", liste, "2026-11-28"), "");
+  assert.match(ein.gtgTagFehler("b", "2026-11-26", liste, "2026-11-28"), /schon Grease the Groove/);
+  assert.match(ein.gtgTagFehler("b", "2026-11-29", liste, "2026-11-28"), /Zukunft/);
+  assert.match(ein.gtgTagFehler("b", "", liste, "2026-11-28"), /Tag/);
+});

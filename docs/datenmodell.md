@@ -181,7 +181,7 @@ Regeln:
 - `dauer_s` = Dauer im Durchgang, falls die Übung Dauer erfasst, `dauer_quelle` = `bloecke`. Sonst leer.
 - Die Meldung nach dem Speichern nennt die Übung und bietet „Rückgängig“.
 - **Normale Schnelleinträge werden nie zusammengeführt,** auch nicht bei derselben Übung am selben Tag.
-- **Öffnen aus dem Verlauf:** Das Schnelleintrag-Formular, vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“.
+- **Öffnen aus dem Verlauf:** Das Schnelleintrag-Formular, vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“ (mit Rückfrage). Übung, Werte, Tag und Notiz sind änderbar; es bleibt dasselbe Dokument, `erstellt_am` und `abgehakt_am` bleiben (ergänzt 28.11.2026). Ohne Schalter „Über den Tag sammeln“ und ohne „Rückgängig“.
 
 ### Grease the Groove
 
@@ -218,6 +218,7 @@ Außerdem:
 - Ein fertiges Workout oder ein Grease-the-Groove-Tag öffnet sich aus der Verlaufsliste und aus „Zuletzt“ in derselben Ansicht wie das laufende Workout, ohne Stoppuhr.
 - Änderbar: Werte, Haken, Satzmenü „…“ (Aufwärmsatz, Löschen), Zeilen und Übungen hinzufügen, Blocknotiz, Dauer, Tag, Name, Notiz. Dazu „Löschen“ für den ganzen Eintrag.
 - Es gilt dieselbe Zählregel: Zeilen ohne Haken werden beim Speichern verworfen.
+- **Tag eines Grease-the-Groove-Tags** (ergänzt 28.11.2026): nicht in die Zukunft und nicht auf einen Tag, an dem schon ein Grease-the-Groove-Tag steht (ein Eintrag je Tag). Die `abgehakt_am` wandern wie beim Abschluss auf den neuen Tag, mit gleicher Uhrzeit. Wandert der Tag von heute weg oder auf heute, verfällt der Start auf dem Gerät.
 - **Die Blockdauer wird beim Bearbeiten nicht neu berechnet.** Sonst ergäbe ein Tage später gesetzter Haken eine Blockdauer von Tagen. Von Hand überschreiben geht.
 - Kein „Als Vorlage speichern“ in dieser Ansicht.
 - Start, Ende und Pausen einzeln korrigieren kommt nicht in Version 0.
@@ -375,7 +376,7 @@ Die Blockdauer dient in Version 0 nur der Anzeige.
 
 ### Verlaufsliste
 
-Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `startzeit`, sonst nach `erstellt_am`. Ohne Filter und Suche. Jede Zeile antippbar: Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht, ein Schnelleintrag das Schnelleintrag-Formular.
+Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `startzeit`, sonst nach `erstellt_am`, jeweils **neueste zuerst** (festgelegt 28.11.2026). „Zuletzt“ auf der Startseite sind die ersten drei dieser Liste. Ohne Filter und Suche. Jede Zeile antippbar: Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht, ein Schnelleintrag das Schnelleintrag-Formular.
 
 ### Summentabelle
 

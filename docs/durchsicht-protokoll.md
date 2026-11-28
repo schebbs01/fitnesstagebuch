@@ -426,6 +426,14 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Grease the Groove bleibt bei einer Übung pro Tag** (Micha, nach dem Test: Squat ließ sich neben Push-up nicht starten, so gewollt). Mehrere Übungen gleichzeitig bleiben im Parkplatz.
 - **Am iPhone bestätigt:** vorbefüllte Zahlenfelder werden beim Antippen ganz markiert; Schnelleintrag in 2 Tipps; schnelle Tipps auf „+“; offline erfasst kommt an; Karte verschwindet nach „Tag löschen“.
 
+### 28.11.2026, Etappe A, Teilschritt 4: Startseite und Verlauf
+
+- **Tag, Dauer, Name und Notiz eines Workouts erst in Etappe B** (Micha). Laut Abschnitt 15 gehört „Bearbeiten fertiger Workouts“ zu B, und im Testkonto kann vor B kein Workout entstehen; prüfen könnte das niemand. Der Verlauf öffnet ein Workout trotzdem schon in der Bearbeiten-Ansicht (Sätze, Haken, Löschen).
+- **Tag und Notiz eines Grease-the-Groove-Tags schon in A** (Micha), wie im Datenmodell. Regeln: kein Tag in der Zukunft, nicht auf einen Tag mit schon einem Grease-the-Groove-Tag (ein Eintrag je Tag), die Uhrzeiten der Haken wandern mit (wie beim Abschluss). Wandert der heutige Tag weg, verschwindet die Karte; der Start auf dem Gerät verfällt. Anwendungsfall: Sätze nach Mitternacht, die noch zum Vortag gehören.
+- **Festgelegt ohne Rückfrage, Bestätigung durch Micha offen:** Verlauf und „Zuletzt“ neueste zuerst, auch innerhalb eines Tages; „Zuletzt“ sind die ersten drei des Verlaufs, ein laufender Grease-the-Groove-Tag steht dort auch. Jede Zeile trägt „Bearbeiten“, darunter Tag („Heute“, „Gestern“, „Do, 26.11.“) und Notiz. Löschen mit Rückfrage (Abschnitt 13), kein „Rückgängig“. Ein geänderter Schnelleintrag bleibt dasselbe Dokument, `erstellt_am` und `abgehakt_am` bleiben (sonst würde er zum „zuletzt benutzten“ und verschöbe die Vorbefüllung). Beim Wechsel der Übung im geöffneten Schnelleintrag bleiben die getippten Werte stehen. Schnelleintrag und Bearbeiten kehren dorthin zurück, woher sie geöffnet wurden (Startseite oder Verlauf, dort an dieselbe Stelle).
+- **Leere Testdokumente aus Teilschritt 1** (Schnelleintrag ohne Block) stehen im Verlauf als „Schnelleintrag ohne Übung“ und lassen sich dort löschen.
+- **Technik:** Reihenfolge, Monate und Zeilentexte in `js/verlauf.js`, Ändern des Schnelleintrags und Tageswechsel in `js/eintrag.js`, beides mit Tests. Kein Wechsel der Schemaversion.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
