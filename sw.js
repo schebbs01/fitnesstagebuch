@@ -1,7 +1,7 @@
 // Service Worker: hält die App offline verfügbar, auch die Firebase-Bausteine (wie Technik-Test 2).
 // VERSION muss mit js/version.js übereinstimmen. Eine neue Versionsnummer erzeugt einen neuen
 // Zwischenspeicher, sonst käme ein Update nie auf dem iPhone an.
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 const CACHE = "ft-" + VERSION;
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DATEIEN = [

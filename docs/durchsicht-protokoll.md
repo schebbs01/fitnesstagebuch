@@ -396,6 +396,14 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Schutz für Etappe A: Schreiben nur im Testkonto.** Beim ersten Ausprobieren war versehentlich das echte Konto angemeldet. Claude hat ohne Prüfung 5 Testdokumente hineingeschrieben und sie mit Michas Freigabe wieder gelöscht (vorher war das Konto leer, überschrieben wurde nichts; `meta/zustand` mit Schemaversion 1 bleibt). Seitdem speichert die App in Etappe A in keinem anderen Konto als `test2@fitness.test` etwas und zeigt „Falsches Konto“ an (`NUR_KONTO` in `js/version.js`, zu Beginn von Etappe B auf `null` setzen).
 - **Altdaten:** Firestore ist vor dem Start leer (27.11.2026, von Micha in der Konsole geprüft). Die Konten `test2@fitness.test` und das echte Konto bestehen weiter.
 
+### 28.11.2026, Etappe A, Teilschritt 2: Trainingsarten und Übungen
+
+- **Mehr Ändern schon in A** (Micha, 28.11.2026). Zusätzlich zu Umbenennen und Messgrößen ergänzen: eine Übung einer anderen Trainingsart zuordnen, Messgrößen abwählen (blendet nur aus) und „je Seite“ ändern, solange die Übung keine Einträge hat. Grund wie beim Zuschnitt: Ein Fehlgriff beim Anlegen soll nicht bis Etappe D stehen bleiben. Ohne Einträge muss nichts umgerechnet werden. Mit Einträgen bleibt „je Seite“ gesperrt, die Rückfrage „nur neue / auch bisherige“ kommt in D. Löschen und Archivieren bleiben in D.
+- **Voreingestellte Trainingsart** beim Anlegen: die der zuletzt angelegten *sichtbaren* Übung. Sonst stünde nach dem Anlegen von „Laufen“ Laufen vorne, und die nächste Übung löste ungewollt die Rückfrage zur zweiten Übung aus.
+- **Zuordnen zu einer eigenständigen Trainingsart** (beim Anlegen oder Verschieben) stellt dieselbe Rückfrage wie die zweite Übung, mit Namensfeld für die bisherige Übung.
+- **Schalter „Distanz auf der Startseite“** wird schon in A gespeichert, die Kachel erscheint erst mit dem Wochenüberblick (D). Die App sagt das im Formular.
+- **Technik:** Zusammengehörige Dokumente (Trainingsart und versteckte Übung, Wechsel zur zweiten Übung, Startseiten-Schalter) werden in einem Paket geschrieben, damit in der Cloud nie ein halber Stand steht. Kein Wechsel der Schemaversion: Alle Felder des Datenmodells (`archiviert`, `je_seite`, `auf_startseite`) werden von Anfang an geschrieben.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
