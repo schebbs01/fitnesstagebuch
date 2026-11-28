@@ -17,7 +17,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Teilschritt 3 am iPhone getestet (28.11.2026, Micha):** Prüfliste bis auf den Speichern-Knopf in Ordnung, Zahlenfelder werden markiert. Knopf in 0.3.1 direkt unter die Zahlenfelder gesetzt (Protokoll, Bau).
 - **Teilschritt 3 am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.3.1: Speichern-Knopf bei offener Tastatur erreichbar. Die vier von Claude festgelegten Regeln (Protokoll, Bau, Teilschritt 3) bestätigt.
 - **Teilschritt 4 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.4.0, veröffentlicht am 28.11.2026:** „Zuletzt“ auf der Startseite mit drei Einträgen und „Ganzer Verlauf“, Verlaufsliste nach Monaten (neueste zuerst), jede Zeile mit „Bearbeiten“. Schnelleintrag öffnet sein Formular vorbefüllt, mit „Schnelleintrag löschen“; Grease-the-Groove-Tage (auch ältere) öffnen die Bearbeiten-Ansicht, jetzt mit Tag und Notiz. Entscheidungen von Micha: Workout-Felder (Tag, Dauer, Name, Notiz) erst in B; Tag eines Grease-the-Groove-Tags änderbar mit Regeln (Protokoll, Bau, Teilschritt 4). Am iPhone zu prüfen.
-- **Nächster Schritt:** Teilschritt 4 am iPhone abnehmen. Danach Abschluss von Etappe A: die geplante Fassung mit Schemaversion 2 (Protokoll, Bau, 27.11.2026, „Schemaänderung am iPhone prüfen“) und die Abnahmepunkte von Etappe A (Datenmodell, Abschnitt 15).
+- **Teilschritt 4 am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.4.0: alle neun Punkte der Prüfliste in Ordnung (Zuletzt, Verlauf nach Monaten, Rücksprung an dieselbe Stelle, Datumsauswahl, Löschen mit Rückfrage, Grease-the-Groove-Tag verschieben samt Meldung bei belegtem Tag, Schnelleintrag in 2 Tipps).
+- **Nächster Schritt:** Abschluss von Etappe A: die geplante Fassung mit Schemaversion 2 (Protokoll, Bau, 27.11.2026, „Schemaänderung am iPhone prüfen“) und die Abnahmepunkte von Etappe A (Datenmodell, Abschnitt 15).
 
 ## Einstieg
 
@@ -50,7 +51,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 bis 3 am iPhone abgenommen, 4 gebaut) |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 bis 4 am iPhone abgenommen) |
 | **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
