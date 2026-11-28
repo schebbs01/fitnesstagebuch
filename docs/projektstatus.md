@@ -12,7 +12,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Veröffentlicht (27.11.2026):** GitHub Pages ist eingeschaltet, Adresse `https://schebbs01.github.io/fitnesstagebuch/`, Fassung 0.1.1.
 - **Teilschritt 1 am iPhone angesehen (27.11.2026, Micha):** Anmeldung, Speicher dauerhaft „ja“, Offline-Anzeige (Flugmodus mit WLAN aus), Wiederherstellen aus Kopie, Hinweis „Falsches Konto“. Export: Die Datei wird heruntergeladen, das iPhone zeigt danach seine Vorschau, gespeichert wird über „Mehr …“ in OneDrive, wie in Technik-Test 1. Die App kann das nicht steuern. In der App vom Home-Bildschirm kamen die Kopien einmal direkt nach dem Öffnen nicht, seit 0.1.1 zwei Versuche und Fehlertext. Update von 0.1.0 auf 0.1.1 kam am iPhone an.
 - **Teilschritt 2 gebaut und lokal mit dem Testkonto geprüft (28.11.2026):** Verwalten mit den Reitern Übungen, Trainingsarten, Sicherung. Anlegen und Ändern von Übungen und Trainingsarten, Namensvorschläge, eigenständige Trainingsart (auch aus dem Übungsformular), zweite Übung mit Rückfrage und Umbenennen, Verschieben, Messgrößen ergänzen und abwählen, „je Seite“ ohne Einträge änderbar, Schalter „Distanz auf der Startseite“ (Kachel erst in D), Markieren vorbefüllter Felder. Anlegen offline lokal nicht geprüft (am iPhone im Flugmodus prüfen). Fassung 0.2.0, veröffentlicht am 28.11.2026. Am iPhone angesehen (Micha): Offline angelegt kommt an (Sicherung nach etwa 1 Minute), zweite Übung funktioniert, Tastatur bleibt beim Tippen offen und schließt erst beim Antippen eines Knopfs (gewollt), vorbefüllter Name wird beim Antippen ganz markiert. Danach in 0.2.1: Trainingsart als Auswahlliste, keine voreingestellte Messgröße, Löschen ohne Verweise.
-- **Nächster Schritt:** Micha sieht Teilschritt 2 am iPhone an. Danach Teilschritt 3 (Schnelleintrag und Grease the Groove).
+- **Teilschritt 2 am iPhone abgenommen (28.11.2026, Micha).** Danach Hinweistexte als ganze Sätze, Fassung 0.2.2 veröffentlicht.
+- **Nächster Schritt:** Teilschritt 3 (Schnelleintrag und Grease the Groove).
 
 ## Einstieg
 
@@ -45,7 +46,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
-| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritt 1 am iPhone, Teilschritt 2 gebaut) |
+| **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | in Arbeit (Teilschritte 1 und 2 am iPhone abgenommen) |
 | **B Training erfassen** | laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
