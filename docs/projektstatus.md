@@ -27,7 +27,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.6.0 am iPhone geprüft (Micha, 20.12.2026): alles funktioniert.** Zwei Rückmeldungen umgesetzt in **Fassung 0.6.1:** „Workout anlegen“ aus Etappe C vorgezogen (Blöcke vorher eintragen, Stoppuhr erst mit „Starten“, ohne „Für später speichern“), Eingabefelder bei umbrechender Beschriftung bündig.
 - **0.6.1 am iPhone geprüft (Micha, 20.12.2026): passt.**
 - **Etappe B, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (20.12.2026), Fassung 0.7.0:** „Fertig“ neben „Pause“, Abschluss „Workout beenden“ mit Dauer, Tag, Hinweis auf offene Sätze mit „Alle abhaken“, Name, Notiz, Speichern und Verwerfen; „Weiter trainieren“ (Zeit dazwischen als Pause); Blockdauer beim Speichern; „Vergessen zu stoppen“ als Frage mit Vorschlag. Entscheidungen im Protokoll (Bau, Teilschritt 2).
-- **Nächster Schritt:** Prüfung von 0.7.0 am iPhone (Micha). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **0.7.0 am iPhone geprüft (Micha, 20.12.2026): passt.** In 0.7.1 steht „Weiter trainieren“ als Knopf beim Hinweis auf offene Sätze statt oben in der Kopfzeile.
+- **Nächster Schritt:** kurzer Blick auf 0.7.1 am iPhone (Micha). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 

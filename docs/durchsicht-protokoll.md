@@ -507,7 +507,8 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
   - Blockdauer: Pausen im Zeitraum werden abgezogen. Haken gegen die Reihenfolge der Blöcke ergeben keine Blockdauer statt einer negativen. „Alle abhaken“ im Abschluss nimmt die Uhrzeit des Endes.
   - Nach dem Speichern zurück zur Startseite mit „Workout gespeichert · 45:00“. Kein „Rückgängig“; korrigiert wird in der Bearbeiten-Ansicht (Teilschritt 3 erweitert sie für Workouts).
 - **Im Browser geprüft (Testkonto):** Fertig, Weiter trainieren (Uhr steht und läuft weiter), Hinweis „Nicht abgehakt“ mit „Alle abhaken“ (Zeile ohne Wert bleibt offen), Dauer 45:00 eingetippt, Tag Gestern, Name und Notiz, Speichern (Verlauf zeigt „Testtraining · 1 Übung · 45:00 · Gestern“, Haken-Uhrzeiten am Vortag); „Vergessen zu stoppen“ mit vorgestellter Uhr (Frage erst nach 3 Stunden, „So beenden“ beim letzten Haken, „Läuft noch“ verschiebt die Frage); Neustart nach Verlust des Datenbankzugangs im Abschluss (Name und Dauer bleiben); Verwerfen mit Rückfrage. Der Service Worker ließ sich im Browserfenster weder lokal noch bei der Online-Fassung 0.6.1 anmelden („unknown error when fetching the script“); das liegt am Browserfenster, am iPhone läuft 0.6.1.
-- **Danach:** Wechsel ins echte Konto, sobald Micha 0.7.0 am iPhone abgenommen hat (Zuschnitt Etappe B).
+- **Nach der Prüfung am iPhone (Micha, 20.12.2026), Fassung 0.7.1:** „Weiter trainieren“ stand als Link oben in der Kopfzeile und war kaum zu finden. Jetzt ist es ein Knopf im Hinweis „Nicht abgehakt“ unter „Alle abhaken“; ohne offene Sätze steht er an derselben Stelle allein.
+- **Danach:** Wechsel ins echte Konto, sobald Micha 0.7.1 am iPhone abgenommen hat (Zuschnitt Etappe B).
 
 ## Parkplatz
 

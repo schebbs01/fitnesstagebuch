@@ -934,19 +934,21 @@ function vWAbschluss(e) {
   const pausen = (e.pausen || []).reduce((t, p) => t + Math.max(0, Date.parse(p.ende || e.endzeit) - Date.parse(p.beginn)), 0) / 1000;
   const offen = wo.offeneUebungen(e);
   const nichts = !wo.hatHaken(e);
+  // „Weiter trainieren“ steht beim Hinweis auf offene Sätze, dort wird es gebraucht (Micha, 0.7.0 am iPhone).
+  const weiterKnopf = `<button class="btn secondary" data-a="wWeiterTrainieren">Weiter trainieren</button>`;
   const warnung = nichts
     ? `<div class="hinweis"><span><b>Nichts abgehakt.</b> Gespeichert wird nur die Dauer, ohne Übungen.</span>
-        ${offen.length ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}</div>`
+        ${offen.length ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>`
     : offen.length ? `<div class="hinweis"><span><b>Nicht abgehakt, zählt nicht:</b></span>
         <ul>${offen.map((o) => `<li>${esc(anzeigeName(uebungMit(o.uebung_id)))}: ${o.offen} ${o.offen === 1 ? "Satz" : "Sätze"} offen</li>`).join("")}</ul>
-        <button class="btn secondary" data-a="wAbAlle">Alle abhaken</button></div>` : "";
+        <button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>${weiterKnopf}</div>` : weiterKnopf;
   const verwerfen = a.frage === "verwerfen"
     ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>`
     : `<button class="link warn" style="align-self:center" data-a="wAbVerwerfenFrage">Workout verwerfen</button>`;
   const tagChip = (v, l) => chip("wAbTag", v, a.tag === v, l);
   return `
-  <header class="bar"><button class="link" data-a="wWeiterTrainieren">Weiter trainieren</button><h2>Workout beenden</h2><span></span></header>
+  <header class="bar"><span></span><h2>Workout beenden</h2><span></span></header>
   ${schemaHinweis()}
   <label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
     <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>
