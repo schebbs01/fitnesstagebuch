@@ -457,6 +457,12 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Test am iPhone (20.12.2026, Micha):** Prüfliste in Ordnung bis auf einen offenen Punkt: App mehrere Stunden im Hintergrund, danach direkt speichern (Rückmeldung folgt).
 - **Technik:** Regeln in `js/neustart.js` mit Tests, Prüfung des Zugangs in `js/speicher.js` (`zugangIntakt`, Abfrage aus dem Zwischenspeicher ohne Lesekontingent). Kein Wechsel der Schemaversion.
 
+### 20.12.2026, Etappe B: Zuschnitt
+
+- **Drei Teilschritte** (Micha, 20.12.2026), jeder einzeln am iPhone geprüft: **1** Workout spontan starten und erfassen (Stoppuhr mit Pause und Weiter, Blöcke in den Formaten `einmal`, `klassisch`, `frei`, Übung wählen mit Werten vom letzten Mal, Haken mit Uhrzeit, Satzmenü, „+ Satz“/„+ Durchgang“, „Alle abhaken“, Ablauf „Im Wechsel“, Blocknotiz, Karte „Workout läuft“ auf der Startseite). **2** Abschluss (Dauer, Tag, Name, Notiz, Warnung bei offenen Sätzen mit „Alle abhaken“, Blockdauer, Verwerfen, „Vergessen zu stoppen“). **3** Fertige Workouts bearbeiten und Start aus dem Verlauf.
+- **„Workout anlegen“ und „Meine Workouts“ bleiben in Etappe C.** Der Bildschirm „Workout starten“ zeigt in B nur „Leeres Workout spontan starten“ und ab Teilschritt 3 die letzten Workouts.
+- **Wechsel ins echte Konto nach Teilschritt 2** (Micha, 20.12.2026): Dann lässt sich ein Workout komplett erfassen und abschließen. Teilschritt 3 und das Abnahme-Training laufen schon mit echten Daten.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
