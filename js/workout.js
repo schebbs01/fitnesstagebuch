@@ -19,15 +19,20 @@ const kopie = (x) => structuredClone(x);
 export const laufendesWorkout = (eintraege) => eintraege.find((e) => e.art === "workout" && e.status === "laufend") || null;
 
 /**
- * „Leeres Workout spontan starten“: Eintrag mit `status` laufend, `startzeit` jetzt, ohne Blöcke.
- * Läuft schon eins, Fehler (nur eins gleichzeitig).
+ * „Starten“: Eintrag mit `status` laufend, `startzeit` jetzt. Spontan ohne Blöcke, nach „Workout anlegen“ mit den
+ * Blöcken des Entwurfs; deren Zeilen sind alle offen. Läuft schon eins, Fehler (nur eins gleichzeitig).
  */
-export function planeWorkoutStart({ datum }, eintraege, { zeit, neueId }) {
+export function planeWorkoutStart({ datum, bloecke = [] }, eintraege, { zeit, neueId }) {
   if (laufendesWorkout(eintraege)) throw new Error("Es läuft schon ein Workout.");
   if (!datum) throw new Error("Bitte einen Tag angeben.");
-  const e = { id: neueId(), art: "workout", status: "laufend", datum, startzeit: zeit, pausen: [], bloecke: [], erstellt_am: zeit, geaendert_am: zeit };
+  const offen = nummeriere(kopie(bloecke)).map((b) => ({ ...b, uebungen: nummeriere(b.uebungen || []).map((x) => ({
+    ...x, durchgaenge: (x.durchgaenge || []).map((d) => ({ ...d, abgehakt_am: null })) })) }));
+  const e = { id: neueId(), art: "workout", status: "laufend", datum, startzeit: zeit, pausen: [], bloecke: offen, erstellt_am: zeit, geaendert_am: zeit };
   return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
 }
+
+/** Entwurf von „Workout anlegen“: liegt nur auf dem Gerät, bis „Starten“ daraus einen Eintrag macht. */
+export const neuerEntwurf = () => ({ bloecke: [] });
 
 /** Läuft gerade eine Pause? */
 export const istPausiert = (e) => { const p = e?.pausen || []; return p.length > 0 && !p[p.length - 1].ende; };

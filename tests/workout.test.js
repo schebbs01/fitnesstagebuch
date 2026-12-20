@@ -39,6 +39,25 @@ test("Spontan starten: laufendes Workout ohne Blöcke, Stoppuhr ab jetzt, ein Do
   ohneUndefined(e);
 });
 
+test("Starten nach „Workout anlegen“: Blöcke aus dem Entwurf, alle Zeilen offen, Stoppuhr erst jetzt", () => {
+  const neueId = ids();
+  let entwurf = w.neuerEntwurf();
+  entwurf = w.blockHinzufuegen(entwurf, { format: "klassisch", uebung: swing, zeilen: [{ gewicht_kg: 24, wiederholungen: 20 }, { gewicht_kg: 24, wiederholungen: 20 }] }, neueId);
+  entwurf = w.blockHinzufuegen(entwurf, { format: "einmal", uebung: plank, zeilen: [{ dauer_s: 60 }] }, neueId);
+  entwurf.bloecke[0].uebungen[0].durchgaenge[0].abgehakt_am = "2026-12-20T08:00:00.000Z"; // darf im Entwurf nicht vorkommen
+  const start = plus(T0, 900);
+  const e = w.planeWorkoutStart({ datum: "2026-12-20", bloecke: entwurf.bloecke }, [], { zeit: start, neueId }).eintrag;
+  assert.equal(e.startzeit, start);
+  assert.equal(e.status, "laufend");
+  assert.equal(e.bloecke.length, 2);
+  assert.deepEqual(e.bloecke.map((b) => b.position), [0, 1]);
+  assert.ok(e.bloecke.every((b) => b.uebungen.every((x) => x.durchgaenge.every((d) => d.abgehakt_am === null))));
+  assert.deepEqual(e.bloecke[0].uebungen[0].durchgaenge[1].werte, { gewicht_kg: 24, wiederholungen: 20 });
+  assert.equal(w.laufzeitSek(e, ms(plus(T0, 960))), 60, "Planungszeit zählt nicht");
+  assert.equal(entwurf.bloecke[0].uebungen[0].durchgaenge[0].abgehakt_am, "2026-12-20T08:00:00.000Z", "Entwurf bleibt unverändert");
+  ohneUndefined(e);
+});
+
 test("Höchstens ein laufendes Workout", () => {
   const e = gestartet();
   assert.equal(w.laufendesWorkout([e]), e);

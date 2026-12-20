@@ -24,7 +24,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Fassung 0.5.1 am iPhone getestet (20.12.2026, Micha):** Prüfliste in Ordnung (Fassung und Zähler sichtbar, Wiederherstellen aus Datei über OneDrive mehrfach, Eingabe im Schnelleintrag übersteht den Wechsel in andere Apps, offline gespeichert kommt an, keine Meldung „App ganz schließen“). Noch offen: App mehrere Stunden im Hintergrund, danach direkt einen Schnelleintrag speichern; Micha meldet später.
 - **Zuschnitt Etappe B (20.12.2026, Micha):** drei Teilschritte: 1 Workout spontan starten und erfassen, 2 Abschluss, 3 Bearbeiten fertiger Workouts und Start aus dem Verlauf. Wechsel ins echte Konto nach Teilschritt 2 (Protokoll, Bau, „Etappe B: Zuschnitt“).
 - **Etappe B, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (20.12.2026), Fassung 0.6.0:** „Workout starten“ öffnet den Startbildschirm mit „Leeres Workout spontan starten“, Stoppuhr mit Pause und Weiter, Karte „Workout läuft · Fortsetzen“ auf der Startseite. Blöcke Einmal, Klassisch (mit Plan: Sätze und Werte vom letzten Mal) und Frei, Übung wählen oder neu anlegen, Haken mit Uhrzeit, Satzmenü, „+ Satz“/„+ Durchgang“, „+ Übung“, Ablauf „Im Wechsel“ mit Runden, „Alle abhaken“, Blockname und Notiz, Block löschen, „Zeit seit Start übernehmen“. Jede Änderung landet sofort im laufenden Eintrag, getippte Werte gebündelt. Vorläufig „Workout verwerfen“ statt Abschluss. Entscheidungen von Micha und Regeln im Protokoll (Bau, Teilschritt 1). Am iPhone zu prüfen.
-- **Nächster Schritt:** Prüfung von 0.6.0 am iPhone (Micha), danach Etappe B, Teilschritt 2 (Abschluss). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **0.6.0 am iPhone geprüft (Micha, 20.12.2026): alles funktioniert.** Zwei Rückmeldungen umgesetzt in **Fassung 0.6.1:** „Workout anlegen“ aus Etappe C vorgezogen (Blöcke vorher eintragen, Stoppuhr erst mit „Starten“, ohne „Für später speichern“), Eingabefelder bei umbrechender Beschriftung bündig.
+- **Nächster Schritt:** Prüfung von 0.6.1 am iPhone (Micha), danach Etappe B, Teilschritt 2 (Abschluss). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -59,7 +60,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
 | **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritt 1 gebaut (0.6.0) |
-| **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
+| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
 
 Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A als automatische Tests mit.

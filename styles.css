@@ -139,7 +139,7 @@ select.auswahl {
 
 /* Schnelleintrag: große Zahlenfelder (wie Skizze v5), Tempo, Fehlertext */
 .grossfelder { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.grossfeld { display: flex; flex-direction: column; gap: 6px; }
+.grossfeld { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; } /* Feld unten bündig, auch wenn eine Beschriftung umbricht */
 .grossfeld .in, .satzfeld .in { display: flex; align-items: baseline; gap: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; }
 .grossfeld .in:focus-within, .satzfeld .in:focus-within { border-color: var(--accent); }
 .grossfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 40px; min-height: 64px; padding: 0; }
@@ -171,7 +171,7 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .satz { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 8px; align-items: end; padding: 6px 0; border-top: 1px solid var(--line); }
 .satz .nr { font-weight: 700; color: var(--muted); font-size: 14px; padding-bottom: 14px; }
 .satzfelder { display: flex; gap: 8px; min-width: 0; }
-.satzfeld { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.satzfeld { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; flex: 1; min-width: 0; }
 .satzfeld .lbl { font-size: 10px; }
 .satzfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 24px; min-height: 44px; padding: 0; }
 .satz.offen input { color: var(--muted); }

@@ -482,6 +482,18 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Im Browser geprüft (Testkonto, 20.12.2026):** Start über den Startbildschirm, Uhr läuft, Pause und Weiter; Klassisch mit Plan (Werte vom letzten Schnelleintrag, 4 Sätze), getippter Wert kommt gebündelt an, Haken mit Uhrzeit, Aufwärmsatz, „+ Satz“ nimmt die letzte echte Zeile, „+ Übung“, „Im Wechsel“ mit Runden und „+ Runde“, Blockname und Notiz; Einmal mit „Zeit seit Start übernehmen“; Frei mit neu angelegter Übung; Haken ohne Wert abgewiesen, „Alle abhaken“ meldet die offene Zeile; Satz löschen, Block löschen mit Rückfrage; Neuladen mitten im Workout (alles da, pausierte Uhr steht); Neustart nach Verlust des Datenbankzugangs mit halb getipptem Wert und Haken sowie mit offenem Plan-Fenster (alles da, kommt beim Server an); Karte „Workout läuft“ auf der Startseite, laufendes Workout nicht in „Zuletzt“; Verwerfen mit Rückfrage. Im Testkonto bleibt die dabei angelegte Übung „Burpee Test“.
 - **Technik:** Regeln in `js/workout.js` mit Tests (Stoppuhr mit Pausen, Werte vom letzten Mal, Plan, Runden-Reihenfolge, Haken und „Alle abhaken“, Zeile und Block löschen, keine leeren Felder im Dokument). Ein Test prüft, dass jede Datei aus `js/` im Service Worker steht. Die Ansicht merkt sich beim Neustart nach Verlust des Datenbankzugangs Schritt und getippte Werte. Kein Wechsel der Schemaversion, alle Felder stehen im Datenmodell.
 
+### 20.12.2026, Etappe B, Teilschritt 1: „Workout anlegen“ vorgezogen (Fassung 0.6.1)
+
+- **Was:** „Workout anlegen“ aus Etappe C kommt schon in Teilschritt 1, wie im Datenmodell (Abschnitt 5): Blöcke vorher eintragen, der Entwurf liegt nur auf dem Gerät (je Konto), Stoppuhr erst mit „Starten“. Ohne „Für später speichern“, das bleibt mit den Vorlagen in Etappe C. „Leeres Workout spontan starten“ bleibt daneben.
+- **Warum:** Micha nach dem ersten Test am iPhone: Beim spontanen Start läuft die Uhr, während er das Workout zusammenstellt. Diese Verwaltungsminuten zählten sonst als Trainingszeit, und sie im Abschluss zu korrigieren wäre ein regelmäßiger Umweg.
+- **Selbst festgelegt:**
+  - Startbildschirm: „Workout anlegen“ oben, „Leeres Workout spontan starten“ darunter. Gibt es einen Entwurf, heißt der Knopf „Angelegtes Workout öffnen“, und die Startseite zeigt die Karte „Workout angelegt · Öffnen“ statt „Workout starten“.
+  - Im Entwurf gibt es keine Uhr, kein Abhaken, kein „Alle abhaken“ und kein „Zeit seit Start übernehmen“. Sonst ist alles wie im laufenden Workout.
+  - „Starten“ geht erst mit mindestens einem Block. Danach ist der Entwurf weg, alle Zeilen sind offen.
+  - „Angelegtes Workout verwerfen“ mit Rückfrage.
+- **Ebenfalls behoben:** Bricht eine Feldbeschriftung um (z. B. „Wiederholungen je Seite“ neben „Gewicht“), standen die Eingabefelder versetzt. Jetzt stehen sie unten bündig, im Plan-Fenster, im Schnelleintrag und in den Satzzeilen.
+- **Im Browser geprüft (Testkonto):** anlegen, Klassisch und Einmal eintragen, Wert ändern, Neuladen (Entwurf bleibt), Karte auf der Startseite, Starten (Uhr ab 0:00, Werte übernommen, Abhaken da), Verwerfen des Entwurfs; Plan-Fenster im iPhone-Format mit zwei Feldern.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

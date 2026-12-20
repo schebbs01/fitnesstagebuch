@@ -288,6 +288,12 @@ function heuteKnoepfe() {
     return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">${p ? "Workout pausiert" : "Workout läuft"}</span>
       <b data-uhr>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Fortsetzen</span></button>${schnell}`;
   }
+  const ew = st.nutzer ? entwurf() : null;
+  if (ew) {
+    const z = ew.bloecke.length;
+    return `<button class="laeuft" data-a="wAnlegen" ${bereit ? "" : "disabled"}><span class="stack"><span class="eyebrow">Workout angelegt</span>
+      <b>${z} ${z === 1 ? "Block" : "Blöcke"}</b></span><span class="btn primary">Öffnen</span></button>${schnell}`;
+  }
   return `${schnell}<button class="btn big primary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button>`;
 }
 
@@ -678,7 +684,7 @@ const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-di
  * Eine Satzzeile mit Werten, Haken und Satzmenü „…“. Gemeinsam für Bearbeiten (Aktionen „b…“) und das laufende
  * Workout (Aktionen „w…“). `felder`: getippte Werte je Zeile; fehlt eine Zeile dort, zeigt sie ihre gespeicherten Werte.
  */
-function vSatzZeile(d, nr, mg, { felder, menue, p }) {
+function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false }) {
   const f = felder[d.id] || ein.felderAusWerten(d.werte);
   const offen = !d.abgehakt_am;
   const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld"><span class="lbl">${esc(stamm.MESSGROESSE_NAME[k])}</span><span class="in">
@@ -689,7 +695,7 @@ function vSatzZeile(d, nr, mg, { felder, menue, p }) {
   return `<div class="satz${offen ? " offen" : ""}">
     <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}</span>
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
-    <button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>
+    ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>`}
     <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">…</button>
   </div>${menueHtml}`;
 }
@@ -768,20 +774,34 @@ function loescheBearbeitet() {
 //   schritt: null | { art: "format" } | { art: "wahl", format, ziel, suche } | { art: "plan", format, ziel, uebung_id, saetze, felder }
 
 const laufendes = () => wo.laufendesWorkout(st.bestand.eintraege);
+
+// „Workout anlegen“: Der Entwurf liegt nur auf dem Gerät (Datenmodell, Abschnitt 5), je Konto, bis „Starten“ daraus
+// einen Eintrag macht. Er übersteht Neuladen und Neustart der App.
+const entwurfSchluessel = () => st.nutzer?.uid ? "entwurf-" + st.nutzer.uid : null;
+function entwurf() {
+  const k = entwurfSchluessel();
+  if (!k) return null;
+  try { return JSON.parse(ls.get(k) || "null"); } catch (_) { return null; }
+}
+function merkeEntwurf(e) { const k = entwurfSchluessel(); if (k) ls.set(k, e ? JSON.stringify(e) : null); }
+const imEntwurf = () => !!st.workout?.entwurf;
+/** Was die Workout-Ansicht gerade bearbeitet: den Entwurf oder das laufende Workout. */
+const aktuelles = () => (imEntwurf() ? entwurf() : laufendes());
 const neuerWorkoutZustand = () => ({ schritt: null, felder: {}, texte: {}, menue: null, frage: null, notizOffen: [], y: 0, springe: null });
 const wMg = (x) => wo.messgroessenVon(uebungMit(x.uebung_id), x);
 const UEBERNAHME_MS = 1200;
 let uebernahmeTimer = null;
 
 function schreibeWorkout(e) {
+  if (imEntwurf()) return merkeEntwurf(e);
   schreibe([{ sammlung: "eintraege", daten: { ...e, geaendert_am: sp.jetzt() } }]);
 }
 
 /** Wendet eine Regel aus workout.js auf das laufende Workout an und schreibt es. Fehler kommen als Meldung. */
 function aendereWorkout(f) {
   if (!darfSchreiben()) { melde("In diesem Konto speichert die App nichts."); return null; }
-  const e = laufendes();
-  if (!e) { melde("Es läuft kein Workout mehr."); return null; }
+  const e = aktuelles();
+  if (!e) { melde(imEntwurf() ? "Das angelegte Workout gibt es nicht mehr." : "Es läuft kein Workout mehr."); return null; }
   let neu;
   try { neu = f(e); } catch (err) { melde(err.message, { dauer: 5000 }); return null; }
   schreibeWorkout(neu);
@@ -796,7 +816,7 @@ function planeUebernahme() {
 
 /** Fehler in den getippten Werten einer Zeile, sonst null. */
 function zeilenFehler(zeileId) {
-  const f = st.workout?.felder[zeileId], e = laufendes();
+  const f = st.workout?.felder[zeileId], e = aktuelles();
   const z = f && e && wo.findeZeile(e, zeileId);
   return z ? ein.werteAusFeldern(wMg(z.x), f).fehler : null;
 }
@@ -805,7 +825,7 @@ function zeilenFehler(zeileId) {
 function uebernehmeGetipptes() {
   clearTimeout(uebernahmeTimer);
   if (!hatGetipptes() || !darfSchreiben()) return;
-  const w = st.workout, e = laufendes();
+  const w = st.workout, e = aktuelles();
   if (!e) return;
   let neu = e;
   const aenderungen = {};
@@ -831,19 +851,30 @@ function vStart() {
   return `
   <header class="bar"><button class="link" data-a="heute">Abbrechen</button><h2>Workout starten</h2><span></span></header>
   ${schemaHinweis()}
-  <button class="btn big primary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout spontan starten</button>
+  ${vStartAnlegen(bereit)}
+  <button class="btn big secondary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout spontan starten</button>
   <p class="small">Die Stoppuhr läuft sofort. Blöcke und Übungen kommen während des Trainings dazu.</p>
   <div class="spacer"></div>`;
 }
 
+function vStartAnlegen(bereit) {
+  const ew = entwurf();
+  if (!ew) return `<button class="btn big primary" data-a="wAnlegen" ${bereit ? "" : "disabled"}>Workout anlegen</button>
+  <p class="small">Erst Blöcke und Übungen eintragen, dann „Starten“. Die Stoppuhr läuft erst ab „Starten“.</p>`;
+  const n = ew.bloecke.length;
+  return `<button class="btn big primary" data-a="wAnlegen" ${bereit ? "" : "disabled"}>Angelegtes Workout öffnen</button>
+  <p class="small">${n ? `${n} ${n === 1 ? "Block" : "Blöcke"} eingetragen, noch nicht gestartet.` : "Noch kein Block eingetragen."}</p>`;
+}
+
 function vWorkout() {
   if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return `<p class="small">Lädt …</p>`;
-  const e = laufendes();
+  const e = aktuelles();
   if (!e) return `<p class="small">Lädt …</p>`;
   const s = st.workout.schritt;
   if (s?.art === "format") return vWFormat();
   if (s?.art === "wahl") return vWWahl();
   if (s?.art === "plan") return vWPlan();
+  if (imEntwurf()) return vWEntwurf(e);
   const p = wo.istPausiert(e);
   const verwerfen = st.workout.frage === "verwerfen"
     ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
@@ -864,14 +895,32 @@ function vWorkout() {
   <div class="actions"><button class="btn big primary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button></div>`;
 }
 
+/** „Workout anlegen“: dieselben Blöcke wie im laufenden Workout, aber ohne Uhr und ohne Abhaken. */
+function vWEntwurf(e) {
+  const verwerfen = st.workout.frage === "verwerfen"
+    ? `<div class="hinweis"><span>Angelegtes Workout verwerfen? Die eingetragenen Blöcke gehen verloren.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wEntwurfVerwerfen">Verwerfen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:flex-start" data-a="wVerwerfenFrage">Angelegtes Workout verwerfen</button>`;
+  return `
+  <header class="bar"><button class="link" data-a="wUebersicht">‹ Übersicht</button><h2>Workout anlegen</h2><span></span></header>
+  ${schemaHinweis()}
+  <p class="small">Die Stoppuhr läuft erst ab „Starten“. Abhaken geht danach. Das Angelegte bleibt auf diesem iPhone, bis du startest.</p>
+  ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Noch kein Block. Tippe unten auf „Block hinzufügen“.</p>`}
+  <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
+  <div class="spacer"></div>
+  ${verwerfen}
+  <div class="actions"><button class="btn big primary" data-a="wEntwurfStarten" ${darfSchreiben() && e.bloecke.length ? "" : "disabled"}>Starten</button></div>`;
+}
+
 function vWBlock(e, b) {
   const w = st.workout;
+  const plan = imEntwurf();
   const einmal = b.format === "einmal";
   const wechsel = b.ablauf === "im_wechsel" && b.uebungen.length > 1;
-  const ctx = { felder: w.felder, menue: w.menue, p: "w" };
+  const ctx = { felder: w.felder, menue: w.menue, p: "w", ohneHaken: plan };
   const textWert = (feld) => w.texte[`${feld}:${b.id}`] ?? b[feld] ?? "";
   const kopf = `<div class="wbkopf"><span class="tag">${esc(wo.FORMAT_NAME[b.format])}</span><span class="fuell"></span>
-    ${!einmal && wo.hatOffeneZeilen(b) ? `<button class="mini" data-a="wAlle" data-id="${esc(b.id)}">Alle abhaken</button>` : ""}
+    ${!einmal && !plan && wo.hatOffeneZeilen(b) ? `<button class="mini" data-a="wAlle" data-id="${esc(b.id)}">Alle abhaken</button>` : ""}
     <button class="mini warn" data-a="wBlockFrage" data-id="${esc(b.id)}">Block löschen</button></div>
     ${einmal ? "" : `<input class="bez" data-b="wText" data-k="bezeichnung:${esc(b.id)}" placeholder="Name des Blocks (optional)" aria-label="Name des Blocks" autocomplete="off" value="${esc(textWert("bezeichnung"))}">`}`;
   const frage = w.frage === "block:" + b.id
@@ -893,7 +942,7 @@ function vWBlock(e, b) {
       const mg = wMg(x);
       let nr = 0;
       const d0 = x.durchgaenge[0];
-      const zeit = einmal && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
+      const zeit = einmal && !plan && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
         ? `<button class="link" style="align-self:flex-start" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit seit Start übernehmen (<span data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>)</button>` : "";
       return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
         ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
@@ -1021,12 +1070,38 @@ function starteWorkout() {
   st.ansicht = "workout";
 }
 
-const blockVon = (id) => laufendes()?.bloecke.find((b) => b.id === id) || null;
+const blockVon = (id) => aktuelles()?.bloecke.find((b) => b.id === id) || null;
+
+function oeffneEntwurf() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  if (laufendes()) return melde("Es läuft schon ein Workout.");
+  if (!entwurf()) merkeEntwurf(wo.neuerEntwurf());
+  st.workout = { ...neuerWorkoutZustand(), entwurf: true };
+  st.ansicht = "workout";
+}
+
+/** „Starten“ nach „Workout anlegen“: aus dem Entwurf wird ein laufender Eintrag, die Stoppuhr beginnt jetzt. */
+function starteEntwurf() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const ew = entwurf();
+  if (!ew?.bloecke.length) return melde("Erst einen Block hinzufügen.");
+  let plan;
+  try { plan = wo.planeWorkoutStart({ datum: heute(), bloecke: ew.bloecke }, st.bestand.eintraege, zeitUndId()); } catch (e) { return melde(e.message); }
+  schreibe(plan.schreiben);
+  merkeEntwurf(null);
+  st.workout = neuerWorkoutZustand();
+  st.ansicht = "workout";
+  window.scrollTo(0, 0);
+  melde("Workout gestartet.");
+}
 
 const workoutAktionen = {
-  workoutStartseite: () => { st.ansicht = laufendes() ? "workout" : "start"; if (!st.workout) st.workout = neuerWorkoutZustand(); },
+  workoutStartseite: () => { if (laufendes()) { if (!st.workout || imEntwurf()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; } else st.ansicht = "start"; },
   workoutStarten: starteWorkout,
-  workoutFortsetzen: () => { if (!st.workout) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
+  wAnlegen: oeffneEntwurf,
+  wEntwurfStarten: starteEntwurf,
+  wEntwurfVerwerfen: () => { clearTimeout(uebernahmeTimer); merkeEntwurf(null); st.workout = null; st.ansicht = "start"; melde("Angelegtes Workout verworfen."); },
+  workoutFortsetzen: () => { if (!st.workout || imEntwurf()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
   wUebersicht: () => { st.workout.menue = null; st.workout.frage = null; st.ansicht = "heute"; },
   wPause: () => { aendereWorkout((e) => wo.pausieren(e, sp.jetzt())); },
   wWeiter: () => { aendereWorkout((e) => wo.weiter(e, sp.jetzt())); },
@@ -1502,7 +1577,10 @@ function zeichne() {
   if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
   if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
   // Das laufende Workout ist weg (verworfen, oder auf einem anderen Weg gelöscht): zurück zur Startseite.
-  if (st.ansicht === "workout" && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
+  if (st.ansicht === "workout" && imEntwurf() && !entwurf()) { st.ansicht = "start"; st.workout = null; }
+  if (st.ansicht === "workout" && !imEntwurf() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
+  // Läuft schon ein Workout (z. B. auf einem anderen Gerät gestartet), wird hier nichts mehr angelegt.
+  if (st.ansicht === "workout" && imEntwurf() && st.geladen.has("eintraege") && laufendes()) st.workout = neuerWorkoutZustand();
   if (st.ansicht === "start" && st.geladen.has("eintraege") && laufendes()) st.ansicht = "workout";
   const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
@@ -1815,7 +1893,7 @@ document.addEventListener("input", (ev) => {
     const w = st.workout;
     if (b === "wWert") {
       const id = el.dataset.id, k = el.dataset.k;
-      if (!w.felder[id]) { const z = laufendes() && wo.findeZeile(laufendes(), id); w.felder[id] = ein.felderAusWerten(z?.d.werte || {}); }
+      if (!w.felder[id]) { const e = aktuelles(), z = e && wo.findeZeile(e, id); w.felder[id] = ein.felderAusWerten(z?.d.werte || {}); }
       const f = w.felder[id];
       if (k === "dauer_s") { f.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(f.dauer_ziffern); }
       else f[EINGABE[k].feld] = el.value;
