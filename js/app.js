@@ -1,6 +1,7 @@
 // Oberfläche des Fitness-Tagebuchs. Etappe A: Anmeldung, Spiegelung, Sicherung (Teilschritt 1),
 // Trainingsarten und Übungen (Teilschritt 2), Schnelleintrag und Grease the Groove (Teilschritt 3),
 // Startseite mit „Zuletzt“ und Verlaufsliste mit Bearbeiten und Löschen (Teilschritt 4).
+// Etappe B, Teilschritt 1: Workout spontan starten und erfassen (laufende Ansicht, Regeln in js/workout.js).
 import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
 import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen, neuesterTag } from "./sicherung.js";
@@ -10,6 +11,7 @@ import * as stamm from "./stamm.js";
 import * as ein from "./eintrag.js";
 import * as verlauf from "./verlauf.js";
 import * as neu from "./neustart.js";
+import * as wo from "./workout.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -25,7 +27,7 @@ const st = {
   spiegel: {},                // je Sammlung: { offeneIds, offen }
   geladen: new Set(),         // Sammlungen, deren erster Stand da ist
   schema: { status: "pruefe", text: "" }, // pruefe | ok | wartet_netz | umstellung | zu_neu | fehler
-  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf
+  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf | start | workout
   herkunft: "heute",          // wohin Schnelleintrag und Bearbeiten zurückkehren: heute | verlauf
   verlaufY: 0,                // Scrollstand der Verlaufsliste, damit man nach dem Bearbeiten an derselben Stelle landet
   reiter: "uebungen",         // Verwalten: uebungen | trainingsarten | sicherung
@@ -36,6 +38,7 @@ const st = {
   schnell: null,              // offener Schnelleintrag (siehe „Schnelleintrag“)
   bearb: null,                // Bearbeiten-Ansicht: { entwurf, felder, menue, loeschFrage }
   gtgAndere: null,            // Feld „Andere Zahl“ auf der Karte: { wert }
+  workout: null,              // laufende Ansicht, nur Bedienzustand (siehe „Laufendes Workout“); das Workout selbst steht im Bestand
   fokus: null,                // Feld, das nach dem nächsten Zeichnen den Fokus bekommt
 };
 let beendeSpiegelung = null;
@@ -71,7 +74,7 @@ let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dan
 function zustandZumMerken(nachholen) {
   return {
     ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
-    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere,
+    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout,
     kopieVorUmstellung, nachholen,
   };
 }
@@ -80,9 +83,14 @@ function zustandZumMerken(nachholen) {
  * Der Zugang ist weg: Zustand beiseitelegen und die Seite neu laden. `nachholen`: Schreibvorgänge,
  * die schon im Bestand der App stehen, aber nicht bei Firestore ankamen. Sie werden nach dem Start wiederholt.
  */
+let nachholenGesammelt = []; // alle fehlgeschlagenen Schreibvorgänge bis zum Neuladen, in ihrer Reihenfolge
 async function starteNeu(nachholen = []) {
+  nachholenGesammelt.push(...nachholen);
   if (neustartLaeuft) return;
   neustartLaeuft = true;
+  // Einen Augenblick warten: Schlägt im selben Moment noch ein Schreibvorgang fehl (getippter Wert und Haken),
+  // kommt er so auch in die Liste zum Nachholen.
+  await new Promise((r) => setTimeout(r, 0));
   if (dateiLesen) await dateiLesen.catch(() => {});
   if (!neu.darfNeuStarten(ss.get(NEUSTART_ZEIT), Date.now())) {
     neustartLaeuft = false;
@@ -91,7 +99,7 @@ async function starteNeu(nachholen = []) {
   }
   const uid = st.nutzer?.uid;
   if (uid) {
-    const zustand = zustandZumMerken(nachholen);
+    const zustand = zustandZumMerken(nachholenGesammelt);
     try {
       ss.set(NEUSTART_ZUSTAND, neu.packeZustand({ uid, zeitMs: Date.now(), zustand }));
     } catch (_) {
@@ -126,7 +134,7 @@ function setzeZustandFort(u) {
   const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
   wiederaufnahme = null;
   if (!z) return;
-  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere"]) if (z[k] !== undefined) st[k] = z[k];
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout"]) if (z[k] !== undefined) st[k] = z[k];
   if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
   nachzuholen = z.nachholen;
   const dateiFehlt = !!st.wh?.dateiFehlt;
@@ -267,7 +275,20 @@ function vHeute() {
     ${sicherungsZeile()}</section>
   <div class="spacer"></div>
   <p class="fuss">Fassung ${esc(APP_VERSION)} · Schemaversion ${SCHEMA_VERSION}</p>
-  <div class="actions"><button class="btn big primary" data-a="schnellOeffnen" ${darfSchreiben() && st.geladen.has("uebungen") && st.geladen.has("eintraege") ? "" : "disabled"}>Schnelleintrag</button></div>`;
+  <div class="actions">${heuteKnoepfe()}</div>`;
+}
+
+/** Knöpfe unten auf der Startseite: läuft ein Workout, dessen Karte mit „Fortsetzen“, sonst „Workout starten“. */
+function heuteKnoepfe() {
+  const bereit = darfSchreiben() && st.geladen.has("uebungen") && st.geladen.has("eintraege");
+  const schnell = `<button class="btn big secondary" data-a="schnellOeffnen" ${bereit ? "" : "disabled"}>Schnelleintrag</button>`;
+  const lw = st.geladen.has("eintraege") ? laufendes() : null;
+  if (lw) {
+    const p = wo.istPausiert(lw);
+    return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">${p ? "Workout pausiert" : "Workout läuft"}</span>
+      <b data-uhr>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Fortsetzen</span></button>${schnell}`;
+  }
+  return `${schnell}<button class="btn big primary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button>`;
 }
 
 // ---------- „Zuletzt“ und Verlaufsliste (Datenmodell, Abschnitt 12) ----------
@@ -653,21 +674,24 @@ function pruefeBearbeiten() {
 
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
-function vSatzZeile(x, d, nr, mg) {
-  const b = st.bearb;
-  const felder = b.felder[d.id] || {};
+/**
+ * Eine Satzzeile mit Werten, Haken und Satzmenü „…“. Gemeinsam für Bearbeiten (Aktionen „b…“) und das laufende
+ * Workout (Aktionen „w…“). `felder`: getippte Werte je Zeile; fehlt eine Zeile dort, zeigt sie ihre gespeicherten Werte.
+ */
+function vSatzZeile(d, nr, mg, { felder, menue, p }) {
+  const f = felder[d.id] || ein.felderAusWerten(d.werte);
   const offen = !d.abgehakt_am;
   const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld"><span class="lbl">${esc(stamm.MESSGROESSE_NAME[k])}</span><span class="in">
-      <input data-b="bWert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
-  const menue = b.menue === d.id
-    ? `<div class="satzmenue"><button class="btn secondary" data-a="bAufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>
-        <button class="btn danger" data-a="bSatzLoeschen" data-id="${esc(d.id)}">Satz löschen</button></div>` : "";
+      <input data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, f))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
+  const menueHtml = menue === d.id
+    ? `<div class="satzmenue"><button class="btn secondary" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>
+        <button class="btn danger" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">Satz löschen</button></div>` : "";
   return `<div class="satz${offen ? " offen" : ""}">
     <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}</span>
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
-    <button class="haken" data-a="bHaken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>
-    <button class="mehr" data-a="bMenue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${b.menue === d.id}">…</button>
-  </div>${menue}`;
+    <button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>
+    <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">…</button>
+  </div>${menueHtml}`;
 }
 
 function vBearbeiten() {
@@ -684,7 +708,7 @@ function vBearbeiten() {
     const mg = bearbMessgroessen(x);
     let nr = 0;
     return `<div class="bkopf"><b>${esc(anzeigeName(u))}</b>${x.je_seite ? `<span class="pill">je Seite</span>` : ""}</div>
-      ${x.durchgaenge.map((d) => vSatzZeile(x, d, d.aufwaermsatz ? 0 : ++nr, mg)).join("")}
+      ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
       <button class="link" style="align-self:flex-start" data-a="bPlusSatz" data-id="${esc(x.id)}">+ Satz</button>`;
   }).join("")}</article>`).join("");
   const p = pruefeBearbeiten();
@@ -734,6 +758,343 @@ function loescheBearbeitet() {
   zurueck();
   melde(e.art === "gtg" ? "Grease-the-Groove-Tag gelöscht." : "Eintrag gelöscht.");
 }
+
+// ---------- Laufendes Workout (Datenmodell, Abschnitte 8 bis 10; Etappe B, Teilschritt 1) ----------
+// Das Workout ist ein Eintrag mit `status` laufend im Bestand. Jede Änderung wird sofort als ganzes Dokument
+// geschrieben, damit Stoppuhr und Stand Sperre, Hintergrund und Schließen überstehen. Getippte Werte und Texte
+// liegen kurz in `st.workout.felder` bzw. `texte` und werden gebündelt übernommen (nach einer Tipppause, beim
+// Verlassen des Felds, vor jedem Knopf und wenn die App in den Hintergrund geht).
+// `st.workout`: { schritt, felder, texte, menue, frage, notizOffen, y, springe }
+//   schritt: null | { art: "format" } | { art: "wahl", format, ziel, suche } | { art: "plan", format, ziel, uebung_id, saetze, felder }
+
+const laufendes = () => wo.laufendesWorkout(st.bestand.eintraege);
+const neuerWorkoutZustand = () => ({ schritt: null, felder: {}, texte: {}, menue: null, frage: null, notizOffen: [], y: 0, springe: null });
+const wMg = (x) => wo.messgroessenVon(uebungMit(x.uebung_id), x);
+const UEBERNAHME_MS = 1200;
+let uebernahmeTimer = null;
+
+function schreibeWorkout(e) {
+  schreibe([{ sammlung: "eintraege", daten: { ...e, geaendert_am: sp.jetzt() } }]);
+}
+
+/** Wendet eine Regel aus workout.js auf das laufende Workout an und schreibt es. Fehler kommen als Meldung. */
+function aendereWorkout(f) {
+  if (!darfSchreiben()) { melde("In diesem Konto speichert die App nichts."); return null; }
+  const e = laufendes();
+  if (!e) { melde("Es läuft kein Workout mehr."); return null; }
+  let neu;
+  try { neu = f(e); } catch (err) { melde(err.message, { dauer: 5000 }); return null; }
+  schreibeWorkout(neu);
+  return neu;
+}
+
+const hatGetipptes = () => !!st.workout && (Object.keys(st.workout.felder).length > 0 || Object.keys(st.workout.texte).length > 0);
+function planeUebernahme() {
+  clearTimeout(uebernahmeTimer);
+  uebernahmeTimer = setTimeout(uebernehmeGetipptes, UEBERNAHME_MS);
+}
+
+/** Fehler in den getippten Werten einer Zeile, sonst null. */
+function zeilenFehler(zeileId) {
+  const f = st.workout?.felder[zeileId], e = laufendes();
+  const z = f && e && wo.findeZeile(e, zeileId);
+  return z ? ein.werteAusFeldern(wMg(z.x), f).fehler : null;
+}
+
+/** Getippte Werte und Texte ins Workout übernehmen (ein Schreibvorgang). Ungültige Eingaben bleiben stehen. */
+function uebernehmeGetipptes() {
+  clearTimeout(uebernahmeTimer);
+  if (!hatGetipptes() || !darfSchreiben()) return;
+  const w = st.workout, e = laufendes();
+  if (!e) return;
+  let neu = e;
+  const aenderungen = {};
+  for (const [id, f] of Object.entries(w.felder)) {
+    const z = wo.findeZeile(neu, id);
+    if (!z) { delete w.felder[id]; continue; }
+    const { werte, fehler } = ein.werteAusFeldern(wMg(z.x), f);
+    if (fehler) continue;
+    aenderungen[id] = werte;
+    delete w.felder[id];
+  }
+  if (Object.keys(aenderungen).length) neu = wo.werteSetzen(neu, aenderungen, wMg);
+  for (const [k, text] of Object.entries(w.texte)) {
+    const [feld, blockId] = k.split(":");
+    if (neu.bloecke.some((b) => b.id === blockId)) neu = wo.blockText(neu, blockId, feld, text);
+    delete w.texte[k];
+  }
+  if (neu !== e) schreibeWorkout(neu);
+}
+
+function vStart() {
+  const bereit = darfSchreiben() && st.geladen.has("eintraege") && st.geladen.has("uebungen");
+  return `
+  <header class="bar"><button class="link" data-a="heute">Abbrechen</button><h2>Workout starten</h2><span></span></header>
+  ${schemaHinweis()}
+  <button class="btn big primary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout spontan starten</button>
+  <p class="small">Die Stoppuhr läuft sofort. Blöcke und Übungen kommen während des Trainings dazu.</p>
+  <div class="spacer"></div>`;
+}
+
+function vWorkout() {
+  if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return `<p class="small">Lädt …</p>`;
+  const e = laufendes();
+  if (!e) return `<p class="small">Lädt …</p>`;
+  const s = st.workout.schritt;
+  if (s?.art === "format") return vWFormat();
+  if (s?.art === "wahl") return vWWahl();
+  if (s?.art === "plan") return vWPlan();
+  const p = wo.istPausiert(e);
+  const verwerfen = st.workout.frage === "verwerfen"
+    ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Verwerfen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:flex-start" data-a="wVerwerfenFrage" ${darfSchreiben() ? "" : "disabled"}>Workout verwerfen</button>`;
+  return `
+  <div class="uhrleiste${p ? " pause" : ""}">
+    <div class="uhr"><span class="t" data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>
+      <small>${p ? `Pause seit ${esc(uhrzeit(wo.pauseSeit(e)))}` : `läuft seit ${esc(uhrzeit(e.startzeit))}`}</small></div>
+    ${p ? `<button class="btn primary" data-a="wWeiter">Weiter</button>` : `<button class="btn secondary" data-a="wPause">Pause</button>`}
+  </div>
+  <div class="wtop"><button class="link" data-a="wUebersicht">‹ Übersicht</button><span class="small">Jeder Tipp wird gespeichert</span></div>
+  ${schemaHinweis()}
+  ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Noch kein Block. Tippe unten auf „Block hinzufügen“.</p>`}
+  <div class="spacer"></div>
+  ${verwerfen}
+  <p class="small">„Fertig“ mit Abschluss kommt mit der nächsten Fassung.</p>
+  <div class="actions"><button class="btn big primary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button></div>`;
+}
+
+function vWBlock(e, b) {
+  const w = st.workout;
+  const einmal = b.format === "einmal";
+  const wechsel = b.ablauf === "im_wechsel" && b.uebungen.length > 1;
+  const ctx = { felder: w.felder, menue: w.menue, p: "w" };
+  const textWert = (feld) => w.texte[`${feld}:${b.id}`] ?? b[feld] ?? "";
+  const kopf = `<div class="wbkopf"><span class="tag">${esc(wo.FORMAT_NAME[b.format])}</span><span class="fuell"></span>
+    ${!einmal && wo.hatOffeneZeilen(b) ? `<button class="mini" data-a="wAlle" data-id="${esc(b.id)}">Alle abhaken</button>` : ""}
+    <button class="mini warn" data-a="wBlockFrage" data-id="${esc(b.id)}">Block löschen</button></div>
+    ${einmal ? "" : `<input class="bez" data-b="wText" data-k="bezeichnung:${esc(b.id)}" placeholder="Name des Blocks (optional)" aria-label="Name des Blocks" autocomplete="off" value="${esc(textWert("bezeichnung"))}">`}`;
+  const frage = w.frage === "block:" + b.id
+    ? `<div class="hinweis"><span>Block löschen? Seine Sätze gehen verloren.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wBlockLoeschen" data-id="${esc(b.id)}">Löschen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>` : "";
+  const ablauf = !einmal && b.uebungen.length > 1
+    ? `<div class="ablauf"><span class="lbl">Ablauf</span><div class="seg">
+        <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="nacheinander" aria-pressed="${!wechsel}">Nacheinander</button>
+        <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="im_wechsel" aria-pressed="${wechsel}">Im Wechsel</button></div></div>` : "";
+  const name = (x) => `<b>${esc(anzeigeName(uebungMit(x.uebung_id)))}</b>${x.je_seite ? ` <span class="pill">je Seite</span>` : ""}`;
+  let inhalt;
+  if (wechsel) {
+    inhalt = `<p class="small">${b.uebungen.map((x) => esc(anzeigeName(uebungMit(x.uebung_id)))).join(" · ")}</p>` +
+      wo.runden(b).map((r) => `<div class="runde"><div class="lbl">Runde ${r.nr}</div>
+        ${r.zeilen.map((z) => `<div class="rname">${name(z.x)}</div>${vSatzZeile(z.d, z.satzNr, wMg(z.x), ctx)}`).join("")}</div>`).join("") +
+      `<button class="link" style="align-self:flex-start" data-a="wPlusRunde" data-id="${esc(b.id)}">+ Runde</button>`;
+  } else {
+    inhalt = b.uebungen.map((x) => {
+      const mg = wMg(x);
+      let nr = 0;
+      const d0 = x.durchgaenge[0];
+      const zeit = einmal && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
+        ? `<button class="link" style="align-self:flex-start" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit seit Start übernehmen (<span data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>)</button>` : "";
+      return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
+        ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
+        ${zeit}
+        ${einmal ? "" : `<button class="link" style="align-self:flex-start" data-a="wPlusSatz" data-id="${esc(x.id)}">${b.format === "frei" ? "+ Durchgang" : "+ Satz"}</button>`}</div>`;
+    }).join("");
+  }
+  const notizOffen = w.notizOffen.includes(b.id) || textWert("notiz");
+  const fuss = `<div class="wbfuss">${einmal ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
+      ${notizOffen ? "" : `<button class="link" data-a="wNotizAuf" data-id="${esc(b.id)}">+ Notiz</button>`}</div>
+    ${notizOffen ? `<textarea class="textin notiz" id="notiz-${esc(b.id)}" data-b="wText" data-k="notiz:${esc(b.id)}" rows="2" placeholder="${b.format === "frei" ? "Ablauf notieren, z. B. 3 Runden auf Zeit" : "Notiz zum Block"}">${esc(textWert("notiz"))}</textarea>` : ""}`;
+  return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}</article>`;
+}
+
+function vWFormat() {
+  const opt = (f, text) => `<button class="option" data-a="wFormat" data-v="${f}"><b>${wo.FORMAT_NAME[f]}</b><span>${text}</span></button>`;
+  return `
+  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>Neuer Block</h2><span></span></header>
+  <div class="optionen">
+    ${opt("klassisch", "Sätze. Jede Übung geht, auch Plank auf Zeit. Mehrere Übungen nacheinander oder im Wechsel.")}
+    ${opt("einmal", "Ein Wert: Warm up, Plank, Lauf im Workout.")}
+    ${opt("frei", "Alles andere. Beliebig viele Durchgänge, dazu eine Notiz.")}
+    <div class="option aus"><b>EMOM, AMRAP, For Time …</b><span>Kommen nach Version 0. Bis dahin über „Frei“ eintragen.</span></div>
+  </div>
+  <div class="spacer"></div>`;
+}
+
+/** Trefferliste beim Wählen einer Übung: ohne Suche nach letzter Verwendung, mit Suche nach Name und Ähnlichkeit. */
+function wTreffer() {
+  const s = st.workout.schritt;
+  const alle = waehlbareUebungen();
+  const q = s.suche.trim();
+  let ids;
+  if (q) {
+    const n = stamm.vergleichsName(q);
+    const enthalten = alle.filter((u) => stamm.vergleichsName(anzeigeName(u)).includes(n));
+    const aehnlich = stamm.aehnlicheNamen(q, alle.map((u) => ({ id: u.id, name: anzeigeName(u) })));
+    ids = [...new Set([...enthalten.map((u) => u.id), ...aehnlich.map((x) => x.id)])].slice(0, 8);
+  } else {
+    const reihe = [...ein.zuletztBenutzt(st.bestand.eintraege), ...[...alle].sort((a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de-DE")).map((u) => u.id)];
+    ids = [...new Set(reihe)].filter((id) => alle.some((u) => u.id === id));
+  }
+  const gleich = q && alle.some((u) => stamm.vergleichsName(anzeigeName(u)) === stamm.vergleichsName(q));
+  const zeilen = ids.map((id) => {
+    const u = uebungMit(id);
+    const art = stamm.istVersteckt(u, st.bestand) ? "eigenständige Trainingsart" : taName(u.trainingsart_id);
+    return `<button class="zeile" data-a="wWahl" data-id="${esc(id)}"><span class="stack"><b>${esc(anzeigeName(u))}</b>
+      <span class="sub">${esc(art)} · ${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " · je Seite" : ""}</span></span><span class="go">Wählen</span></button>`;
+  }).join("");
+  const neuZeile = q && !gleich ? `<button class="zeile neu" data-a="wNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b><span class="sub">als neue Übung</span></span><span class="go">Anlegen</span></button>` : "";
+  return zeilen + neuZeile + (!zeilen && !q ? `<p class="small">Noch keine Übung. Tippe den Namen oben ein, dann lässt sie sich anlegen.</p>` : "");
+}
+
+function vWWahl() {
+  const s = st.workout.schritt;
+  return `
+  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>Übung wählen</h2><span></span></header>
+  <p class="small">${s.ziel ? "Weitere Übung im Block" : "Neuer Block"} · ${esc(wo.FORMAT_NAME[s.format])}</p>
+  <input class="textin" id="w-suche" data-b="wSuche" placeholder="Suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
+  <div class="zeilen" id="w-treffer">${wTreffer()}</div>
+  <div class="spacer"></div>`;
+}
+
+function vWPlan() {
+  const s = st.workout.schritt, u = uebungMit(s.uebung_id);
+  const mg = wo.messgroessenVon(u);
+  const l = wo.werteVomLetztenMal(u, st.bestand.eintraege);
+  const zuletzt = l
+    ? `Zuletzt ${esc(verlauf.tagText(l.datum, heute(), gestern()))}: ${esc(wo.letztesMalText(l, (w) => ein.werteText(w, u.je_seite)))}${l.ausWorkout ? "" : " (letzter Satz, noch kein Workout mit dieser Übung)"}. Die Werte sind übernommen.`
+    : "Noch nie gemacht. Werte einmal eintragen, danach sind sie vorbefüllt.";
+  const name = (k) => (k === "wiederholungen" || k === "dauer_s") && u.je_seite ? `${stamm.MESSGROESSE_NAME[k]} je Seite` : stamm.MESSGROESSE_NAME[k];
+  const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
+      <input data-b="wPlan" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
+  return `
+  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${esc(anzeigeName(u))}</h2><span></span></header>
+  <p class="small">${zuletzt}</p>
+  <div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
+    <button data-a="wPlanSaetze" data-v="-1" aria-label="Ein Satz weniger" ${s.saetze <= 1 ? "disabled" : ""}>−</button>
+    <b>${s.saetze}</b>
+    <button data-a="wPlanSaetze" data-v="1" aria-label="Ein Satz mehr" ${s.saetze >= 30 ? "disabled" : ""}>+</button></span></div>
+  <div class="grossfelder">${mg.map(feld).join("")}</div>
+  ${mg.includes("dauer_s") ? `<p class="small">Bei der Dauer nur Ziffern tippen: 45 wird 0:45, 130 wird 1:30.</p>` : ""}
+  <button class="btn big primary" data-a="wPlanOk">Übernehmen</button>
+  <p class="small">Jeder Satz bekommt diese Werte. Abweichungen änderst du danach direkt in der Zeile.</p>
+  <div class="spacer"></div>`;
+}
+
+/** Übung gewählt: bei Klassisch erst das Plan-Fenster, sonst gleich als Block bzw. Übung im Block, vorbefüllt. */
+function waehleWorkoutUebung(id) {
+  const w = st.workout, s = w.schritt, u = uebungMit(id);
+  if (!s || !u) return;
+  if (s.format === "klassisch") {
+    const v = wo.planVorschlag(u, st.bestand.eintraege);
+    w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, saetze: v.saetze, felder: ein.felderAusWerten(v.werte) };
+    return;
+  }
+  fuegeUebungEin(u, wo.zeilenFuerFormat(s.format, u, st.bestand.eintraege));
+}
+
+function fuegeUebungEin(u, zeilen) {
+  const w = st.workout, s = w.schritt;
+  const neu = aendereWorkout((e) => (s.ziel
+    ? wo.uebungHinzufuegen(e, s.ziel, { uebung: u, zeilen }, sp.neueId)
+    : wo.blockHinzufuegen(e, { format: s.format, uebung: u, zeilen }, sp.neueId)));
+  if (!neu) return;
+  w.schritt = null;
+  w.springe = s.ziel || neu.bloecke[neu.bloecke.length - 1].id;
+}
+
+function speicherePlan() {
+  const s = st.workout.schritt, u = uebungMit(s.uebung_id);
+  const { werte, fehler } = ein.werteAusFeldern(wo.messgroessenVon(u), s.felder);
+  if (fehler) return melde(fehler);
+  fuegeUebungEin(u, wo.zeilenFuerFormat("klassisch", u, st.bestand.eintraege, { saetze: s.saetze, werte }));
+}
+
+function starteWorkout() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  if (!laufendes()) {
+    let plan;
+    try { plan = wo.planeWorkoutStart({ datum: heute() }, st.bestand.eintraege, zeitUndId()); } catch (e) { return melde(e.message); }
+    schreibe(plan.schreiben);
+  }
+  st.workout = neuerWorkoutZustand();
+  st.ansicht = "workout";
+}
+
+const blockVon = (id) => laufendes()?.bloecke.find((b) => b.id === id) || null;
+
+const workoutAktionen = {
+  workoutStartseite: () => { st.ansicht = laufendes() ? "workout" : "start"; if (!st.workout) st.workout = neuerWorkoutZustand(); },
+  workoutStarten: starteWorkout,
+  workoutFortsetzen: () => { if (!st.workout) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
+  wUebersicht: () => { st.workout.menue = null; st.workout.frage = null; st.ansicht = "heute"; },
+  wPause: () => { aendereWorkout((e) => wo.pausieren(e, sp.jetzt())); },
+  wWeiter: () => { aendereWorkout((e) => wo.weiter(e, sp.jetzt())); },
+  wBlockNeu: () => { st.workout.y = window.scrollY; st.workout.frage = null; st.workout.schritt = { art: "format" }; },
+  wFormat: (el) => { st.workout.schritt = { art: "wahl", format: el.dataset.v, ziel: null, suche: "" }; st.fokus = "w-suche"; },
+  wUebungNeu: (el) => {
+    const b = blockVon(el.dataset.id);
+    if (!b) return;
+    st.workout.y = window.scrollY;
+    st.workout.schritt = { art: "wahl", format: b.format, ziel: b.id, suche: "" };
+    st.fokus = "w-suche";
+  },
+  wSchrittZu: () => { st.workout.schritt = null; },
+  wWahl: (el) => waehleWorkoutUebung(el.dataset.id),
+  wNeu: () => {
+    const name = st.workout.schritt.suche.trim();
+    oeffneUebung(null);
+    st.form.name = name;
+    st.form.zumWorkout = true;
+  },
+  wPlanSaetze: (el) => { const s = st.workout.schritt; s.saetze = Math.max(1, Math.min(30, s.saetze + Number(el.dataset.v))); },
+  wPlanOk: speicherePlan,
+  wHaken: (el) => {
+    const fehler = zeilenFehler(el.dataset.id);
+    if (fehler) return melde(fehler);
+    aendereWorkout((e) => wo.hakenUmschalten(e, el.dataset.id, sp.jetzt())); // echte Uhrzeit, auch nach Mitternacht
+  },
+  wMenue: (el) => { st.workout.menue = st.workout.menue === el.dataset.id ? null : el.dataset.id; },
+  wAufw: (el) => { aendereWorkout((e) => wo.aufwaermsatzUmschalten(e, el.dataset.id)); st.workout.menue = null; },
+  wSatzLoeschen: (el) => { delete st.workout.felder[el.dataset.id]; aendereWorkout((e) => wo.zeileLoeschen(e, el.dataset.id)); st.workout.menue = null; },
+  wPlusSatz: (el) => { aendereWorkout((e) => wo.zeileHinzufuegen(e, el.dataset.id, sp.neueId)); },
+  wPlusRunde: (el) => { aendereWorkout((e) => wo.rundeHinzufuegen(e, el.dataset.id, sp.neueId)); },
+  wAblauf: (el) => { aendereWorkout((e) => wo.ablaufSetzen(e, el.dataset.id, el.dataset.v)); },
+  wAlle: (el) => {
+    let r = null;
+    aendereWorkout((e) => (r = wo.alleAbhaken(e, el.dataset.id, sp.jetzt())).eintrag);
+    if (r?.ohneWert) melde(`${r.ohneWert} ${r.ohneWert === 1 ? "Satz ohne Wert bleibt" : "Sätze ohne Wert bleiben"} offen.`, { dauer: 5000 });
+  },
+  wZeitStart: (el) => {
+    const b = blockVon(el.dataset.id);
+    if (b) delete st.workout.felder[b.uebungen[0]?.durchgaenge[0]?.id];
+    aendereWorkout((e) => wo.zeitSeitStartUebernehmen(e, el.dataset.id));
+  },
+  wNotizAuf: (el) => { st.workout.notizOffen.push(el.dataset.id); st.fokus = "notiz-" + el.dataset.id; },
+  wBlockFrage: (el) => { st.workout.frage = "block:" + el.dataset.id; },
+  wBlockLoeschen: (el) => { aendereWorkout((e) => wo.blockLoeschen(e, el.dataset.id)); st.workout.frage = null; },
+  wFrageNein: () => { st.workout.frage = null; },
+  wVerwerfenFrage: () => { st.workout.frage = "verwerfen"; },
+  wVerwerfen: () => {
+    if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+    const e = laufendes();
+    if (e) schreibe([{ sammlung: "eintraege", id: e.id, loeschen: true }]);
+    clearTimeout(uebernahmeTimer);
+    st.workout = null;
+    st.ansicht = "heute";
+    melde("Workout verworfen.");
+  },
+};
+
+// Laufende Uhr: nur die Zahlen erneuern, nie die ganze Ansicht (sonst ginge beim Tippen die Tastatur zu).
+setInterval(() => {
+  const els = document.querySelectorAll("[data-uhr]");
+  if (!els.length || !st.nutzer) return;
+  const e = laufendes();
+  if (!e) return;
+  const t = ein.dauerText(wo.laufzeitSek(e));
+  els.forEach((el) => { if (el.textContent !== t) el.textContent = t; });
+}, 1000);
 
 function vVerwalten() {
   const reiter = (k, l) => `<button data-a="reiter" data-v="${k}" aria-pressed="${st.reiter === k}">${l}</button>`;
@@ -1003,6 +1364,12 @@ function speichereUebung() {
   }
   schreibe(plan.schreiben);
   const name = plan.uebung.name;
+  if (f.zumWorkout) { // aus „Übung wählen“ im Workout gekommen: dorthin zurück, neue Übung gewählt
+    st.form = null;
+    st.ansicht = "workout";
+    waehleWorkoutUebung(plan.uebung.id);
+    return melde(`„${name}“ angelegt.`);
+  }
   if (f.zumSchnelleintrag) { // aus dem Schnelleintrag gekommen: dorthin zurück, neue Übung gewählt
     st.form = null;
     st.ansicht = "schnell";
@@ -1133,7 +1500,11 @@ function zeichne() {
   }
   if (st.ansicht === "schnell" && !st.schnell) st.ansicht = "heute";
   if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
-  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf };
+  if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
+  // Das laufende Workout ist weg (verworfen, oder auf einem anderen Weg gelöscht): zurück zur Startseite.
+  if (st.ansicht === "workout" && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
+  if (st.ansicht === "start" && st.geladen.has("eintraege") && laufendes()) st.ansicht = "workout";
+  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
@@ -1261,6 +1632,7 @@ async function stelleWiederHer() {
 }
 
 const aktionen = {
+  ...workoutAktionen,
   heute: () => { st.ansicht = "heute"; st.abmeldenFragen = false; },
   verwalten: () => { st.ansicht = "verwalten"; },
   schemaErneut: () => { pruefeSchema(); },
@@ -1286,6 +1658,7 @@ const aktionen = {
   fAbbrechen: () => {
     if (st.form.zurueck) { st.form = st.form.zurueck; return; }
     if (st.form.zumSchnelleintrag) { st.form = null; st.ansicht = "schnell"; return; }
+    if (st.form.zumWorkout) { st.form = null; st.ansicht = "workout"; return; }
     schliesseFormular();
   },
   // Schnelleintrag
@@ -1395,15 +1768,20 @@ document.addEventListener("click", (ev) => {
   if (!el || el.disabled) return;
   const f = aktionen[el.dataset.a];
   if (!f) return;
-  const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage, ansichtVorher = st.ansicht;
+  // Getippte Werte im Workout zuerst übernehmen, damit jeder Knopf (Haken, + Satz …) auf dem getippten Stand arbeitet.
+  uebernehmeGetipptes();
+  const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage, ansichtVorher = st.ansicht, schrittVorher = st.workout?.schritt;
   const r = f(el);
   if (r instanceof Promise || r === true) return;
   // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
   if (st.form && st.form === formVorher && st.form.rueckfrage === rueckfrageVorher && zeichneFormRest()) return;
   zeichne();
+  const springe = st.ansicht === "workout" && st.workout?.springe;
   // Zurück in die Verlaufsliste: an dieselbe Stelle wie vorher. Sonst beim Wechsel der Ansicht nach oben.
   if (st.ansicht === "verlauf" && ansichtVorher !== "verlauf") window.scrollTo(0, st.verlaufY || 0);
-  else if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher) window.scrollTo(0, 0);
+  else if (springe) { st.workout.springe = null; document.getElementById("blk-" + springe)?.scrollIntoView({ block: "center" }); }
+  else if (st.ansicht === "workout" && ansichtVorher === "workout" && schrittVorher && !st.workout?.schritt) window.scrollTo(0, st.workout?.y || 0);
+  else if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher || st.workout?.schritt !== schrittVorher) window.scrollTo(0, 0);
 });
 
 // Eingaben in Formularfeldern: Wert merken, abhängige Teile erneuern, das Feld selbst nicht neu zeichnen.
@@ -1433,6 +1811,26 @@ document.addEventListener("input", (ev) => {
     aktualisiereBearbeiten();
     return;
   }
+  if (st.workout && st.ansicht === "workout") {
+    const w = st.workout;
+    if (b === "wWert") {
+      const id = el.dataset.id, k = el.dataset.k;
+      if (!w.felder[id]) { const z = laufendes() && wo.findeZeile(laufendes(), id); w.felder[id] = ein.felderAusWerten(z?.d.werte || {}); }
+      const f = w.felder[id];
+      if (k === "dauer_s") { f.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(f.dauer_ziffern); }
+      else f[EINGABE[k].feld] = el.value;
+      planeUebernahme();
+      return;
+    }
+    if (b === "wText") { w.texte[el.dataset.k] = el.value; planeUebernahme(); return; }
+    if (b === "wSuche" && w.schritt) { w.schritt.suche = el.value; $("w-treffer").innerHTML = wTreffer(); return; }
+    if (b === "wPlan" && w.schritt?.felder) {
+      const k = el.dataset.k, f = w.schritt.felder;
+      if (k === "dauer_s") { f.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(f.dauer_ziffern); }
+      else f[EINGABE[k].feld] = el.value;
+      return;
+    }
+  }
   if (st.bearb && b === "bDatum") { st.bearb.datum = el.value; aktualisiereBearbeiten(); return; }
   if (st.bearb && b === "bNotiz") { st.bearb.entwurf.notiz = el.value; return; }
   if (st.gtgAndere && b === "gtgZahl") { st.gtgAndere.wert = el.value; return; }
@@ -1453,6 +1851,12 @@ document.addEventListener("change", (ev) => {
   if (el.value === "__neu") { oeffneTrainingsart(null, st.form); zeichne(); window.scrollTo(0, 0); return; }
   st.form.trainingsart_id = el.value;
   zeichneFormRest();
+});
+
+// Verlässt man ein Feld im Workout, gleich übernehmen (gebündelt: ein Schreibvorgang je Feld statt je Taste).
+document.addEventListener("focusout", (ev) => {
+  const b = ev.target?.dataset?.b;
+  if (b === "wWert" || b === "wText") uebernehmeGetipptes();
 });
 
 // Vorbefüllte Felder beim Antippen ganz markieren, damit die erste Eingabe den alten Wert ersetzt (Datenmodell, Abschnitt 5).
@@ -1478,6 +1882,7 @@ sp.beobachteKonto((u) => {
   st.schnell = null;
   st.bearb = null;
   st.gtgAndere = null;
+  st.workout = null;
   st.abmeldenFragen = false;
   if (u) {
     if (wiederaufnahme) setzeZustandFort(u);
@@ -1495,6 +1900,8 @@ window.addEventListener("online", () => {
 });
 window.addEventListener("offline", () => zeichneHintergrund());
 document.addEventListener("visibilitychange", () => {
+  // In den Hintergrund: Getipptes sofort sichern, bevor Firestore seinen Zugang stilllegt (siehe js/neustart.js).
+  if (document.hidden && st.nutzer) { uebernehmeGetipptes(); return; }
   if (document.hidden || !st.nutzer) return;
   pruefeZugang();
   zeichneHintergrund();

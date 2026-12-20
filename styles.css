@@ -179,3 +179,47 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .haken[aria-pressed="true"] { background: var(--done); color: var(--done-ink); }
 .mehr { min-height: 44px; min-width: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 18px; }
 .satzmenue { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px 42px; }
+
+/* Laufendes Workout (Etappe B, Teilschritt 1; nach Skizze v5) */
+.laeuft { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: var(--r); background: var(--strip); color: var(--strip-ink); text-align: left; }
+.laeuft .stack { display: flex; flex-direction: column; }
+.laeuft .eyebrow { color: inherit; opacity: .75; }
+.laeuft b { font-family: var(--display); font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.uhrleiste {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; margin: -14px -16px 0; padding: 12px 16px;
+  background: var(--strip); color: var(--strip-ink); display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.uhrleiste .uhr { display: flex; flex-direction: column; }
+.uhrleiste .t { font-family: var(--display); font-weight: 700; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.uhrleiste small { font-size: 13px; opacity: .8; }
+.uhrleiste.pause .t { opacity: .55; }
+.uhrleiste .btn.secondary { background: transparent; color: inherit; border-color: currentColor; }
+.wtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: -8px; }
+.leer { margin: 0; padding: 18px 14px; border: 1.5px dashed var(--line); border-radius: var(--r); color: var(--muted); text-align: center; }
+.wblock { gap: 10px; }
+.wbkopf { display: flex; align-items: center; gap: 8px; }
+.wbkopf .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 8px; background: var(--ink); color: var(--bg); flex: none; }
+.wbkopf .fuell { flex: 1; }
+input.bez { width: 100%; min-height: 40px; font-size: 17px; border: 0; border-bottom: 1.5px dashed var(--line); background: none; font-weight: 700; padding: 0 2px; }
+input.bez:focus { outline: none; border-bottom-color: var(--accent); }
+.mini { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.mini.warn { color: var(--warn); }
+.ablauf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.seg { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { min-height: 38px; padding: 0 10px; border-radius: 8px; font-weight: 700; font-size: 14px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.wuebung { display: flex; flex-direction: column; gap: 2px; }
+.ukopf { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.runde { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
+.rname { font-size: 14px; margin-top: 4px; }
+.wbfuss { display: flex; gap: 16px; }
+.optionen { display: flex; flex-direction: column; gap: 10px; }
+.option { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--r); background: var(--surface); border: 1.5px solid var(--line); text-align: left; width: 100%; }
+.option b { font-size: 18px; }
+.option span { font-size: 14px; color: var(--muted); }
+.option.aus { opacity: .55; border-style: dashed; }
+.stepper { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.stepper .ctl { display: flex; align-items: center; gap: 14px; }
+.stepper .ctl button { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-size: 26px; font-weight: 700; }
+.stepper .ctl button:disabled { opacity: .4; }
+.stepper .ctl b { font-family: var(--display); font-size: 40px; min-width: 40px; text-align: center; }

@@ -463,6 +463,25 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **„Workout anlegen“ und „Meine Workouts“ bleiben in Etappe C.** Der Bildschirm „Workout starten“ zeigt in B nur „Leeres Workout spontan starten“ und ab Teilschritt 3 die letzten Workouts.
 - **Wechsel ins echte Konto nach Teilschritt 2** (Micha, 20.12.2026): Dann lässt sich ein Workout komplett erfassen und abschließen. Teilschritt 3 und das Abnahme-Training laufen schon mit echten Daten.
 
+### 20.12.2026, Etappe B, Teilschritt 1: Workout spontan starten und erfassen (Fassung 0.6.0)
+
+- **„Workout verwerfen“ vorläufig in der laufenden Ansicht** (Micha, 20.12.2026). „Fertig“ und der Abschluss kommen erst in Teilschritt 2. Ohne einen Weg zum Verwerfen bliebe ein Test-Workout für immer laufend, und kein zweites ließe sich starten. Mit Rückfrage, löscht das ganze Workout. Wandert in Teilschritt 2 in den Abschluss, wie im Datenmodell. Kein toter Knopf „Fertig“ bis dahin; ein Satz unter der Ansicht sagt, dass er mit der nächsten Fassung kommt.
+- **„Workout starten“ öffnet den Startbildschirm** (Micha). Dort in B nur „Leeres Workout spontan starten“, oben statt an derselben Stelle wie der Knopf auf der Startseite, damit ein doppelter Tipp keine Stoppuhr startet. Ab Teilschritt 3 kommen die letzten Workouts dazu.
+- **Werte vom letzten Mal im Workout** (Micha): aus dem letzten Workout mit dieser Übung (auch früher im selben Workout), sonst nur der letzte Satz überhaupt. Wie beim Schnelleintrag: 10er-Sätze aus Grease the Groove überschreiben nicht die 3 × 20 vom Training. Im Datenmodell, Abschnitt 9, ergänzt.
+- **Plan ohne Vorwert: 3 Sätze, Felder leer** (Micha). Keine erfundenen Werte wie in der Skizze (3 × 10, 16 kg).
+- **Festgelegt ohne Rückfrage:**
+  - Formatwahl, Übung wählen und Plan sind Schritte in der laufenden Ansicht mit „Abbrechen“, keine Fenster, die von unten hereinschieben (Skizze). Die App hat keine solchen Fenster, und Eingabefelder darin hatten am iPhone schon in 0.3.1 Ärger mit der Tastatur gemacht. „Übernehmen“ steht direkt unter den Zahlenfeldern. Sätze im Plan mit − und +, Werte als Felder wie im Schnelleintrag (ein Wert für alle Sätze, Abweichungen danach in der Zeile).
+  - Satzmenü „…“ öffnet sich wie in der Bearbeiten-Ansicht unter der Zeile, nicht als Fenster. Block löschen über den beschrifteten Knopf „Block löschen“ statt „×“.
+  - Haken nur mit Wert; „Alle abhaken“ lässt Zeilen ohne Wert offen und meldet sie. Haken mit der echten Uhrzeit (nicht auf den Starttag verschoben wie beim Nachtragen), sonst stimmt nach Mitternacht die Blockdauer nicht.
+  - Satz löschen: Hat die Übung danach keine Zeile mehr, entfällt sie, ebenso ein leerer Block (wie Skizze).
+  - Getippte Werte, Blockname und Blocknotiz werden gebündelt geschrieben: nach gut einer Sekunde Tipppause, beim Verlassen des Felds, vor jedem Knopf und wenn die App in den Hintergrund geht. Alles andere (Haken, + Satz, Pause …) sofort. Immer das ganze Workout als ein Dokument.
+  - Blockname („Name (optional)“, Feld `bezeichnung`) bei Klassisch und Frei, wie in der Skizze. Keine Blockdauer in Teilschritt 1 (wird beim Abschluss berechnet).
+  - Während ein Workout läuft, zeigt die Startseite die Karte „Workout läuft“ mit Uhr und „Fortsetzen“ statt „Workout starten“. Schnelleintrag geht weiter.
+- **Blockname in eigener Zeile** unter dem Kopf mit Format, „Alle abhaken“ und „Block löschen“. In der Skizze steht er im Kopf; dort blieb am iPhone-Format kaum Platz zum Lesen.
+- **Neustart sammelt gleichzeitige Fehlschläge:** Gehen ein getippter Wert und der Haken im selben Augenblick verloren, holt die App nach dem Neustart beide nach (vorher nur den ersten).
+- **Im Browser geprüft (Testkonto, 20.12.2026):** Start über den Startbildschirm, Uhr läuft, Pause und Weiter; Klassisch mit Plan (Werte vom letzten Schnelleintrag, 4 Sätze), getippter Wert kommt gebündelt an, Haken mit Uhrzeit, Aufwärmsatz, „+ Satz“ nimmt die letzte echte Zeile, „+ Übung“, „Im Wechsel“ mit Runden und „+ Runde“, Blockname und Notiz; Einmal mit „Zeit seit Start übernehmen“; Frei mit neu angelegter Übung; Haken ohne Wert abgewiesen, „Alle abhaken“ meldet die offene Zeile; Satz löschen, Block löschen mit Rückfrage; Neuladen mitten im Workout (alles da, pausierte Uhr steht); Neustart nach Verlust des Datenbankzugangs mit halb getipptem Wert und Haken sowie mit offenem Plan-Fenster (alles da, kommt beim Server an); Karte „Workout läuft“ auf der Startseite, laufendes Workout nicht in „Zuletzt“; Verwerfen mit Rückfrage. Im Testkonto bleibt die dabei angelegte Übung „Burpee Test“.
+- **Technik:** Regeln in `js/workout.js` mit Tests (Stoppuhr mit Pausen, Werte vom letzten Mal, Plan, Runden-Reihenfolge, Haken und „Alle abhaken“, Zeile und Block löschen, keine leeren Felder im Dokument). Ein Test prüft, dass jede Datei aus `js/` im Service Worker steht. Die Ansicht merkt sich beim Neustart nach Verlust des Datenbankzugangs Schritt und getippte Werte. Kein Wechsel der Schemaversion, alle Felder stehen im Datenmodell.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

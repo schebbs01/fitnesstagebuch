@@ -210,7 +210,7 @@ Außerdem:
 - **Offene Zeilen** werden beim Speichern verworfen. Vorher nennt die App die offenen Übungen („Kniebeuge: 1 Satz offen“) und bietet „Alle abhaken“. Übungen und Blöcke ohne Durchgänge entfallen.
 - **Blockdauer** wird jetzt berechnet und gespeichert (Abschnitt 9).
 - **Frage „Als Vorlage speichern?“** nach der Regel in Abschnitt 11, bevor die offenen Zeilen verworfen werden.
-- **Verwerfen:** Das ganze Workout wird nach Rückfrage gelöscht.
+- **Verwerfen:** Das ganze Workout wird nach Rückfrage gelöscht. Bis der Abschluss gebaut ist (Etappe B, Teilschritt 2), steht „Workout verwerfen“ mit Rückfrage unten in der laufenden Ansicht (ergänzt 20.12.2026).
 - Danach `status` = `fertig`.
 
 ### Bearbeiten (Workout und Grease the Groove)
@@ -246,7 +246,8 @@ Außerdem:
 | `frei` | alles, was in kein Format passt; **dauerhafter Notausgang**, auch nach Version 1 | beliebig viele je Übung, „+ Durchgang“ |
 
 - Jede Zeile zeigt nur die Messgrößen ihrer Übung.
-- **Vorbefüllt:** Neue Zeilen in Klassisch und Frei tragen die Werte vom letzten Mal dieser Übung.
+- **Vorbefüllt:** Neue Zeilen in Klassisch und Frei tragen die Werte vom letzten Mal dieser Übung. **Werte vom letzten Mal** heißt im Workout (ergänzt 20.12.2026): aus dem letzten Workout mit dieser Übung, auch früher im selben Workout, alle gemachten Sätze ohne Aufwärmsätze; maßgeblich ist der zuletzt abgehakte Satz. Gab es noch kein Workout mit der Übung, nur die Werte vom letzten Satz überhaupt (Schnelleintrag, Grease the Groove). Einmal: eine Zeile mit den Werten des letzten Satzes. Frei: alle Sätze vom letzten Workout als offene Zeilen. Klassisch: Plan mit Zahl der Sätze und den Werten des letzten Satzes; ohne Workout 3 Sätze, ohne jeden Satz leere Felder (keine erfundenen Werte). `je_seite` kommt immer aus der Übung.
+- **„+ Satz“ / „+ Durchgang“** übernimmt die Werte der letzten Zeile dieser Übung ohne Aufwärmsatz (ergänzt 20.12.2026).
 - **Ablauf `im_wechsel`:** Die App zeigt die Zeilen nach Runden (Runde 1: Push-up, Row; Runde 2: Push-up, Row). „+ Satz“ fügt eine ganze Runde hinzu. Ungleiche Satzzahlen bleiben möglich. Die Runde ergibt sich aus der Stelle in der Liste, sie wird nicht gespeichert. Gespeichert wird weiter je Übung, an der Statistik ändert sich nichts.
 - **„Alle abhaken“** je Block und im Abschluss.
 
@@ -284,7 +285,8 @@ Jede Blockdauer ist von Hand überschreibbar, dann `dauer_quelle` = `eingegeben`
 | `platzhalter` | nur an offenen Zeilen: Werte, die grau angezeigt werden und mit dem Haken übernommen werden |
 | `zuletzt_offen` | nur an offenen Zeilen: ja, wenn dieser Satz beim letzten Durchlauf der Vorlage nicht gemacht wurde (Kennzeichen an der Zeile) |
 
-- **Ein Durchgang entsteht durch Abhaken.** Werte eintragen allein reicht nicht. Ein Tipp auf den Haken bestätigt die vorbefüllten Werte. Kein automatisches Abhaken beim Ändern eines Werts.
+- **Ein Durchgang entsteht durch Abhaken.** Werte eintragen allein reicht nicht. Ein Tipp auf den Haken bestätigt die vorbefüllten Werte. Kein automatisches Abhaken beim Ändern eines Werts. `abgehakt_am` im laufenden Workout ist immer die echte Uhrzeit.
+- **Zeile ohne Wert** lässt sich nicht abhaken (Hinweis „Erst einen Wert eintragen“). „Alle abhaken“ lässt solche Zeilen offen und meldet, wie viele (ergänzt 20.12.2026).
 - **Offene Zeilen gibt es nur in laufenden Workouts** und während des Bearbeitens. In einem fertigen Eintrag hat jeder Durchgang ein `abgehakt_am`.
 - **Keine 0 als Wert** für nicht gemachte Sätze. Eine offene Zeile mit Platzhalter ist leer. Ein Tipp auf den Haken übernimmt den Platzhalter.
 - **Satzmenü „…“** an jeder Zeile: „Als Aufwärmsatz markieren/aufheben“ und „Löschen“. Beim Anlegen, im laufenden Workout und beim Bearbeiten.
