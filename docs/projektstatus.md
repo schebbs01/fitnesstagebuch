@@ -1,6 +1,6 @@
 # Projektstatus Fitness-Tagebuch
 
-Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
+Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 
 ## Kurzstand
 
@@ -20,7 +20,8 @@ Stand: 28.11.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Teilschritt 4 am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.4.0: alle neun Punkte der Prüfliste in Ordnung (Zuletzt, Verlauf nach Monaten, Rücksprung an dieselbe Stelle, Datumsauswahl, Löschen mit Rückfrage, Grease-the-Groove-Tag verschieben samt Meldung bei belegtem Tag, Schnelleintrag in 2 Tipps). Die von Claude festgelegten Regeln (Protokoll, Bau, Teilschritt 4) bestätigt.
 - **Schemaversion 2 gebaut und lokal mit dem Testkonto geprüft (28.11.2026), Fassung 0.5.0, veröffentlicht am 28.11.2026:** Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert und ändert nichts Vorhandenes (Entscheidung Micha, Protokoll, Bau, „Abschluss: Schemaversion 2“). Im Browser: Kopie „vor Umstellung auf Schemaversion 2“ entstanden, `schema_version` = 2, alle Dokumente unverändert, drei Kopien. Danach `schema_version` im Testkonto wieder auf 1 gesetzt, damit das iPhone die Umstellung selbst durchläuft.
 - **Etappe A am iPhone abgenommen (28.11.2026, Micha),** Fassung 0.5.0: Umstellung auf Schemaversion 2 am iPhone mit Kopie, Schnelleintrag in 2 Tipps, Markieren vorbefüllter Felder, offline erfasst kommt an, Export und Wiederherstellen ergeben denselben Bestand. Offene Fragen entschieden: Warten auf Netz stört nicht, Grease-the-Groove-Schalter bleibt im Schnelleintrag. Beim ersten Wiederherstellen aus Datei brach die App ab („The client has already been terminated“), nach Neustart ging es (Protokoll, Bau, „Abschluss: Schemaversion 2“).
-- **Nächster Schritt:** Etappe B. Als Erstes den bekannten Fehler beheben: Nach der Rückkehr aus dem Hintergrund kann die App ihren Datenbankzugang verlieren und speichert dann bis zum Neustart nichts (Vorschlag im Protokoll). Danach `NUR_KONTO` auf `null` und Wechsel ins echte Konto.
+- **Etappe B, erster Schritt gebaut und im Browser mit dem Testkonto geprüft (20.12.2026), Fassung 0.5.1:** Ursache des Abbruchs gefunden: Firebase legt auf dem iPhone seinen Datenbankzugang selbst still, sobald die App in den Hintergrund geht. Die App merkt das jetzt, startet sich selbst neu und macht mit allem weiter, was offen war (Formulare, gewählte Datei samt Vorschau, nicht angekommene Änderungen). Zähler im Reiter „Sicherung“. Begründung im Protokoll (Bau, 20.12.2026). Am iPhone zu prüfen, noch im Testkonto.
+- **Nächster Schritt:** Fassung 0.5.1 am iPhone prüfen. Danach weiter mit Etappe B (laufendes Workout). Wann ins echte Konto gewechselt wird (`NUR_KONTO` auf `null`), ist noch offen.
 
 ## Einstieg
 
@@ -54,7 +55,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
-| **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig; laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | offen |
+| **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026) |
 | **C Vorlagen** | Workout anlegen, „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
 

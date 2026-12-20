@@ -9,6 +9,7 @@ import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
 import * as stamm from "./stamm.js";
 import * as ein from "./eintrag.js";
 import * as verlauf from "./verlauf.js";
+import * as neu from "./neustart.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -52,6 +53,97 @@ function melde(text, { knopf, aktion, dauer = 3500 } = {}) {
   if (dauer) melde.t = setTimeout(() => (m.hidden = true), dauer);
 }
 
+// ---------- Neustart nach Verlust des Datenbankzugangs (siehe js/neustart.js) ----------
+const NEUSTART_ZUSTAND = "ft-neustart-zustand"; // sessionStorage: überlebt das Neuladen, nicht das Schließen der App
+const NEUSTART_ZEIT = "ft-neustart-zeit";
+const ss = {
+  get(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { sessionStorage.setItem(k, v); }, // wirft bei vollem Speicher, das fängt starteNeu ab
+  weg(k) { try { sessionStorage.removeItem(k); } catch (_) { /* egal */ } },
+};
+// Beim Start einmal lesen und gleich entfernen, damit ein späteres Neuladen von Hand ihn nicht noch einmal anwendet.
+let wiederaufnahme = ss.get(NEUSTART_ZUSTAND);
+ss.weg(NEUSTART_ZUSTAND);
+let neustartLaeuft = false;
+let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dann damit erst fertig werden.
+
+/** Was den Neustart überleben muss: alles, was nur im Speicher der Seite liegt und nicht in Firestore. */
+function zustandZumMerken(nachholen) {
+  return {
+    ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
+    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere,
+    kopieVorUmstellung, nachholen,
+  };
+}
+
+/**
+ * Der Zugang ist weg: Zustand beiseitelegen und die Seite neu laden. `nachholen`: Schreibvorgänge,
+ * die schon im Bestand der App stehen, aber nicht bei Firestore ankamen. Sie werden nach dem Start wiederholt.
+ */
+async function starteNeu(nachholen = []) {
+  if (neustartLaeuft) return;
+  neustartLaeuft = true;
+  if (dateiLesen) await dateiLesen.catch(() => {});
+  if (!neu.darfNeuStarten(ss.get(NEUSTART_ZEIT), Date.now())) {
+    neustartLaeuft = false;
+    melde(neu.NEUSTART_GESPERRT_MELDUNG, { dauer: 0 });
+    return;
+  }
+  const uid = st.nutzer?.uid;
+  if (uid) {
+    const zustand = zustandZumMerken(nachholen);
+    try {
+      ss.set(NEUSTART_ZUSTAND, neu.packeZustand({ uid, zeitMs: Date.now(), zustand }));
+    } catch (_) {
+      // Zu groß (meist die gewählte Datei): ohne Datei merken, sie muss neu gewählt werden.
+      const ohneDatei = { ...zustand, wh: zustand.wh && { ...zustand.wh, quelle: null, dateiFehlt: true } };
+      try { ss.set(NEUSTART_ZUSTAND, neu.packeZustand({ uid, zeitMs: Date.now(), zustand: ohneDatei })); } catch (_) { /* ohne Zustand weiter */ }
+    }
+  }
+  try { ss.set(NEUSTART_ZEIT, String(Date.now())); } catch (_) { /* dann ohne Sperre */ }
+  let zaehler = null;
+  try { zaehler = JSON.parse(ls.get("neustarts") || "null"); } catch (_) { zaehler = null; }
+  ls.set("neustarts", JSON.stringify(neu.zaehleNeustart(zaehler, new Date().toISOString())));
+  location.reload();
+}
+
+/** Ist `e` der Fehler eines stillgelegten Zugangs, startet die App neu und gibt true zurück. */
+function beiBeendet(e, nachholen) {
+  if (!neu.istBeendet(e)) return false;
+  starteNeu(nachholen);
+  return true;
+}
+
+/** Nach der Rückkehr in die App: Zugang prüfen, bei Bedarf neu starten. Kurz warten, damit eine gewählte Datei erst eingelesen wird. */
+function pruefeZugang() {
+  if (!st.nutzer || neustartLaeuft) return;
+  setTimeout(() => { if (!sp.zugangIntakt()) starteNeu(); }, 300);
+}
+
+/** Nach dem Neustart: den beiseitegelegten Zustand für dieses Konto wieder einsetzen. */
+let nachzuholen = [];
+function setzeZustandFort(u) {
+  const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
+  wiederaufnahme = null;
+  if (!z) return;
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere"]) if (z[k] !== undefined) st[k] = z[k];
+  if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
+  nachzuholen = z.nachholen;
+  const dateiFehlt = !!st.wh?.dateiFehlt;
+  if (st.wh) delete st.wh.dateiFehlt;
+  if (st.wh?.phase === "quelle") ladeKopien();
+  melde(neu.neustartMeldung({ dateiFehlt }), { dauer: 7000 });
+  if (st.ansicht === "verlauf") requestAnimationFrame(() => window.scrollTo(0, st.verlaufY || 0));
+}
+
+/** Schreibvorgänge, die vor dem Neustart nicht ankamen, sobald Schreiben erlaubt ist. */
+function holeNach() {
+  if (!nachzuholen.length || !darfSchreiben()) return;
+  const listen = nachzuholen;
+  nachzuholen = [];
+  for (const liste of listen) schreibe(liste);
+}
+
 // ---------- Spiegelung und Sicherungsstand ----------
 function offenInsgesamt() {
   return SAMMLUNGEN.some((s) => st.spiegel[s]?.offen || st.spiegel[s]?.offeneIds.length);
@@ -78,11 +170,15 @@ function starteSpiegelung() {
     merkeOffenSeit();
     if (m.vomServer && !offenInsgesamt()) ls.set("abgleich", new Date().toISOString());
     zeichneHintergrund();
-  }, (e) => melde("Spiegelung: " + sp.fehlerText(e)));
+  }, (e) => { if (!beiBeendet(e)) melde("Spiegelung: " + sp.fehlerText(e)); });
 }
 
 // ---------- Schemaversion prüfen und umstellen (Datenmodell, Abschnitt 13) ----------
-function setzeSchemaStatus(status, text = "") { st.schema = { status, text }; zeichneHintergrund(); }
+function setzeSchemaStatus(status, text = "") {
+  st.schema = { status, text };
+  if (status === "ok") holeNach();
+  zeichneHintergrund();
+}
 
 /** Merkt sich, für welches Konto und welche Ausgangsversion die Kopie vor der Umstellung schon angelegt ist. */
 let kopieVorUmstellung = null;
@@ -120,6 +216,7 @@ async function pruefeSchema() {
     setzeSchemaStatus("ok");
     melde(`Daten auf Schemaversion ${SCHEMA_VERSION} umgestellt. Vorher wurde eine Kopie angelegt.`, { dauer: 6000 });
   } catch (e) {
+    if (beiBeendet(e)) return;
     setzeSchemaStatus(navigator.onLine ? "fehler" : "wartet_netz", sp.fehlerText(e));
   }
 }
@@ -683,6 +780,13 @@ function vReiterTrainingsarten() {
   <div class="actions"><button class="btn big primary" data-a="taNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Trainingsart</button></div>`;
 }
 
+/** Zähler auf diesem Gerät: wie oft sich die App nach Verlust des Datenbankzugangs selbst neu gestartet hat. */
+function neustartZeile() {
+  let z = null;
+  try { z = JSON.parse(ls.get("neustarts") || "null"); } catch (_) { z = null; }
+  return z && z.anzahl ? `${z.anzahl}, zuletzt ${zeitpunktKurz(z.zuletzt)}` : "keine";
+}
+
 function vReiterSicherung() {
   const s = aktuellerStand();
   const offen = offenInsgesamt();
@@ -704,6 +808,7 @@ function vReiterSicherung() {
         <dt>Speicher dauerhaft</dt><dd class="${st.dauerhaft ? "gut" : "schlecht"}">${st.dauerhaft ? "ja" : "nein"}</dd>
         <dt>Datenstand</dt><dd>Schemaversion ${SCHEMA_VERSION}${st.schema.status === "ok" ? "" : " (nicht geprüft)"}</dd>
         <dt>App-Fassung</dt><dd>${esc(APP_VERSION)}</dd>
+        <dt>Neustarts wegen Speicherverbindung</dt><dd>${esc(neustartZeile())}</dd>
       </dl>
       <button class="btn secondary" data-a="export" ${alleGeladen ? "" : "disabled"}>JSON herunterladen</button>
       <button class="btn secondary" data-a="whStart" ${kontoErlaubt(st.nutzer.email) ? "" : "disabled"}>Wiederherstellen</button>
@@ -871,7 +976,10 @@ function schreibe(liste) {
     const id = s.loeschen ? s.id : s.daten.id;
     st.bestand[s.sammlung] = s.loeschen ? alt.filter((d) => d.id !== id) : [...alt.filter((d) => d.id !== id), s.daten];
   }
-  sp.schreibeZusammen(st.nutzer.uid, liste).catch((e) => melde("Nicht gespeichert: " + sp.fehlerText(e), { dauer: 8000 }));
+  // Ist der Zugang weg, wirft Firestore sofort. Dann steht die Änderung schon im Bestand der App und wird nach dem Neustart wiederholt.
+  let p;
+  try { p = sp.schreibeZusammen(st.nutzer.uid, liste); } catch (e) { p = Promise.reject(e); }
+  p.catch((e) => { if (!beiBeendet(e, [liste])) melde("Nicht gespeichert: " + sp.fehlerText(e), { dauer: 8000 }); });
 }
 const zeitUndId = () => ({ zeit: sp.jetzt(), neueId: sp.neueId });
 
@@ -1089,6 +1197,7 @@ async function ladeKopien() {
   try {
     st.wh.kopien = await sp.listeKopien(st.nutzer.uid);
   } catch (e) {
+    if (beiBeendet(e)) return;
     st.wh.kopien = "fehler";
     st.wh.kopienFehler = sp.fehlerText(e);
   }
@@ -1099,11 +1208,14 @@ async function beiDateiGewaehlt(ev) {
   const datei = ev.target.files && ev.target.files[0];
   if (!datei) return;
   try {
-    const q = liesSicherung(await datei.text());
+    dateiLesen = datei.text();
+    const q = liesSicherung(await dateiLesen);
     st.wh.quelle = { ...q, art: "Datei " + datei.name };
     st.wh.phase = "vorschau";
   } catch (e) {
     melde(e.message, { dauer: 6000 });
+  } finally {
+    dateiLesen = null;
   }
   zeichne();
 }
@@ -1115,6 +1227,7 @@ async function waehleKopie(id) {
     st.wh.quelle = { ...q, art: "Automatische Kopie (" + (kopf.anlass || "ohne Anlass") + ")" };
     st.wh.phase = "vorschau";
   } catch (e) {
+    if (beiBeendet(e)) return;
     melde("Kopie nicht lesbar: " + sp.fehlerText(e), { dauer: 6000 });
   }
   zeichne();
@@ -1140,6 +1253,7 @@ async function stelleWiederHer() {
     zeichne();
     melde(`Wiederhergestellt: ${z.eintraege} ${z.eintraege === 1 ? "Eintrag" : "Einträge"}, ${z.uebungen} ${z.uebungen === 1 ? "Übung" : "Übungen"}.`, { dauer: 6000 });
   } catch (e) {
+    if (beiBeendet(e)) return;
     wh.phase = "fehler";
     wh.fehler = sp.fehlerText(e);
     zeichne();
@@ -1366,8 +1480,11 @@ sp.beobachteKonto((u) => {
   st.gtgAndere = null;
   st.abmeldenFragen = false;
   if (u) {
-    starteSpiegelung();
+    if (wiederaufnahme) setzeZustandFort(u);
+    try { starteSpiegelung(); } catch (e) { if (!beiBeendet(e)) throw e; }
     pruefeSchema();
+  } else {
+    wiederaufnahme = null;
   }
   zeichne();
 });
@@ -1377,7 +1494,12 @@ window.addEventListener("online", () => {
   zeichneHintergrund();
 });
 window.addEventListener("offline", () => zeichneHintergrund());
-document.addEventListener("visibilitychange", () => { if (!document.hidden && st.nutzer) zeichneHintergrund(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !st.nutzer) return;
+  pruefeZugang();
+  zeichneHintergrund();
+});
+window.addEventListener("pageshow", () => pruefeZugang());
 
 // Dauerhaften Speicher anfordern (Datenmodell, Abschnitt 13).
 if (navigator.storage && navigator.storage.persist) {

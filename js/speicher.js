@@ -7,10 +7,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager, memoryLocalCache,
-  collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, deleteDoc,
+  collection, doc, getDoc, getDocFromCache, getDocFromServer, getDocs, getDocsFromServer, setDoc, deleteDoc,
   onSnapshot, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { SAMMLUNGEN, teileAuf, setzeZusammen, ueberzaehligeKopien, baueSicherung } from "./sicherung.js";
+import { istBeendet } from "./neustart.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAOddpiBMgBASuJPnbcnY4YuVA2kR_44AM",
@@ -48,6 +49,21 @@ export function fehlerText(e) {
   if (c.includes("too-many-requests")) return "Zu viele Versuche. Bitte später erneut.";
   if (c.includes("permission-denied")) return "Zugriff verweigert.";
   return (e && e.message) || String(e);
+}
+
+/**
+ * Ist der Firestore-Zugang noch da? Firebase legt ihn auf dem iPhone beim Ereignis „pagehide“ still
+ * (siehe js/neustart.js). Danach wirft jede Abfrage sofort einen Fehler, das prüft diese Abfrage
+ * aus dem Zwischenspeicher, ohne Netz und ohne Lesekontingent.
+ */
+export function zugangIntakt() {
+  try {
+    getDocFromCache(doc(db, "zugang", "pruefung")).catch(() => { /* fehlt im Zwischenspeicher: egal */ });
+    return true;
+  } catch (e) {
+    if (istBeendet(e)) return false;
+    throw e;
+  }
 }
 
 // ---------- Anmeldung ----------
@@ -104,12 +120,13 @@ export async function leseSchema(uid) {
     try {
       const s = await getDocFromServer(metaDoc(uid));
       return { version: s.exists() ? s.data().schema_version : null, vomServer: true };
-    } catch (_) { /* weiter mit dem Zwischenspeicher */ }
+    } catch (e) { if (istBeendet(e)) throw e; /* sonst weiter mit dem Zwischenspeicher */ }
   }
   try {
     const s = await getDoc(metaDoc(uid));
     return { version: s.exists() ? s.data().schema_version : null, vomServer: !s.metadata.fromCache };
-  } catch (_) {
+  } catch (e) {
+    if (istBeendet(e)) throw e;
     return { version: null, vomServer: false };
   }
 }
