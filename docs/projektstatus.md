@@ -28,7 +28,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.6.1 am iPhone geprüft (Micha, 20.12.2026): passt.**
 - **Etappe B, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (20.12.2026), Fassung 0.7.0:** „Fertig“ neben „Pause“, Abschluss „Workout beenden“ mit Dauer, Tag, Hinweis auf offene Sätze mit „Alle abhaken“, Name, Notiz, Speichern und Verwerfen; „Weiter trainieren“ (Zeit dazwischen als Pause); Blockdauer beim Speichern; „Vergessen zu stoppen“ als Frage mit Vorschlag. Entscheidungen im Protokoll (Bau, Teilschritt 2).
 - **0.7.0 am iPhone geprüft (Micha, 20.12.2026): passt.** In 0.7.1 steht „Weiter trainieren“ als Knopf beim Hinweis auf offene Sätze statt oben in der Kopfzeile.
-- **Nächster Schritt:** kurzer Blick auf 0.7.1 am iPhone (Micha). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Wechsel ins echte Konto (20.12.2026, Micha), Fassung 0.8.0:** Die App speichert in jedem angemeldeten Konto, im Testkonto steht oben „Testkonto“. Ab jetzt laufen Teilschritt 3 und das Abnahme-Training mit echten Daten. Claude schreibt weiter nur ins Testkonto.
+- **Nächster Schritt:** Micha meldet sich am iPhone im echten Konto an (Schemaumstellung mit Kopie, siehe Protokoll). Danach Etappe B, Teilschritt 3 (fertige Workouts bearbeiten, Start aus dem Verlauf). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -72,7 +73,7 @@ Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A
 
 - Vor Etappe A: Git für Windows und Node.js (LTS) installieren. Erledigt.
 - Zu Beginn von Etappe A: die 8 Testeinträge (`eintraege`) im echten Konto in der Firebase-Konsole löschen. Danach die Test-App „T2“ vom Home-Bildschirm löschen. Erledigt (27.11.2026). Die Konten in Authentication bleiben bestehen: Testkonto für Etappe A, echtes Konto ab Etappe B.
-- Zu Beginn von Etappe B: Wechsel ins echte Konto. Dafür im Code `NUR_KONTO` in `js/version.js` auf `null` setzen (Claude).
+- Wechsel ins echte Konto: erledigt mit Fassung 0.8.0 (20.12.2026), `NUR_KONTO` in `js/version.js` ist `null`.
 - Nach Version 0, falls die Lauf-Historie übernommen wird: frischen Export aus Garmin ziehen.
 
 ## Anforderungen an Version 0 aus den Technik-Tests

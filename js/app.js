@@ -6,7 +6,7 @@ import * as sp from "./speicher.js";
 import { SCHEMA_VERSION, vergleicheVersion, hebeAn } from "./schema.js";
 import { SAMMLUNGEN, leererBestand, baueSicherung, exportDateiname, liesSicherung, zaehle, planeErsetzen, neuesterTag } from "./sicherung.js";
 import { sicherungsStand, datumLang, zeitpunktKurz, kalendertag } from "./anzeige.js";
-import { APP_VERSION, NUR_KONTO, kontoErlaubt } from "./version.js";
+import { APP_VERSION, NUR_KONTO, TESTKONTO, kontoErlaubt } from "./version.js";
 import * as stamm from "./stamm.js";
 import * as ein from "./eintrag.js";
 import * as verlauf from "./verlauf.js";
@@ -266,7 +266,7 @@ function sicherungsZeile() {
 
 function vHeute() {
   return `
-  <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : ""}</div><h1>Heute</h1></div>
+  <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : st.nutzer.email === TESTKONTO ? " · Testkonto" : ""}</div><h1>Heute</h1></div>
     <button class="ghost" data-a="verwalten">Verwalten</button></header>
   ${schemaHinweis()}
   ${gtgKarte()}

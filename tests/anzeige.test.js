@@ -4,10 +4,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { sicherungsStand, kalendertag } from "../js/anzeige.js";
 import { APP_VERSION, kontoErlaubt } from "../js/version.js";
 
-test("Etappe A: Schreiben nur im Testkonto", () => {
+test("Ab Fassung 0.8.0: Schreiben in jedem angemeldeten Konto, auch im Testkonto", () => {
   assert.equal(kontoErlaubt("test2@fitness.test"), true);
-  assert.equal(kontoErlaubt("jemand@example.com"), false);
-  assert.equal(kontoErlaubt(undefined), false);
+  assert.equal(kontoErlaubt("jemand@example.com"), true);
 });
 
 const T0 = Date.parse("2026-11-27T12:00:00Z");
