@@ -29,7 +29,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Etappe B, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (20.12.2026), Fassung 0.7.0:** „Fertig“ neben „Pause“, Abschluss „Workout beenden“ mit Dauer, Tag, Hinweis auf offene Sätze mit „Alle abhaken“, Name, Notiz, Speichern und Verwerfen; „Weiter trainieren“ (Zeit dazwischen als Pause); Blockdauer beim Speichern; „Vergessen zu stoppen“ als Frage mit Vorschlag. Entscheidungen im Protokoll (Bau, Teilschritt 2).
 - **0.7.0 am iPhone geprüft (Micha, 20.12.2026): passt.** In 0.7.1 steht „Weiter trainieren“ als Knopf beim Hinweis auf offene Sätze statt oben in der Kopfzeile.
 - **Wechsel ins echte Konto (20.12.2026, Micha), Fassung 0.8.0:** Die App speichert in jedem angemeldeten Konto, im Testkonto steht oben „Testkonto“. Ab jetzt laufen Teilschritt 3 und das Abnahme-Training mit echten Daten. Claude schreibt weiter nur ins Testkonto.
-- **Nächster Schritt:** Micha meldet sich am iPhone im echten Konto an (Schemaumstellung mit Kopie, siehe Protokoll). Danach Etappe B, Teilschritt 3 (fertige Workouts bearbeiten, Start aus dem Verlauf). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Micha ist am iPhone im echten Konto angemeldet (20.12.2026).**
+- **Nächster Schritt:** Etappe B, Teilschritt 3 (später, Micha) (fertige Workouts bearbeiten, Start aus dem Verlauf). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
