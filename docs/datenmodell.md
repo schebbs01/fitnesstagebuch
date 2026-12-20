@@ -199,7 +199,8 @@ Regeln:
 - **Pause** für Unterbrechungen, die nicht zum Training gehören. **Weiter** beendet sie. Ruhezeiten zwischen Sätzen sind keine Pause.
 - **Fertig** speichert `endzeit` und öffnet den Abschluss. Eine laufende Pause endet automatisch.
 - `dauer_s` = Ende − Start − Summe der Pausen, `dauer_quelle` = `stoppuhr`.
-- **Vergessen zu stoppen:** Ist ein Workout länger als 3 Stunden offen oder eine Pause länger als 1 Stunde, fragt die App beim nächsten Öffnen nach dem Ende und schlägt die Uhrzeit des letzten Hakens vor.
+- **Vergessen zu stoppen:** Ist ein Workout länger als 3 Stunden offen oder eine Pause länger als 1 Stunde, fragt die App beim nächsten Öffnen nach dem Ende und schlägt die Uhrzeit des letzten Hakens vor. Umsetzung (Micha, 20.12.2026): Frage auf der Startseite und in der laufenden Ansicht mit „So beenden“ (Ende beim letzten Haken, öffnet den Abschluss) und „Läuft noch“ (nur auf dem Gerät gemerkt; die Frage kommt nach weiteren 3 Stunden bzw. 1 Stunde Pause wieder). Ohne Haken: Beginn der laufenden Pause, sonst „Beenden“ mit Dauer im Abschluss.
+- **„Weiter trainieren“** aus dem Abschluss nimmt das Ende zurück; die Zeit seit „Fertig“ zählt als Pause (Micha, 20.12.2026).
 
 ### Abschluss (Workout)
 
@@ -210,7 +211,9 @@ Außerdem:
 - **Offene Zeilen** werden beim Speichern verworfen. Vorher nennt die App die offenen Übungen („Kniebeuge: 1 Satz offen“) und bietet „Alle abhaken“. Übungen und Blöcke ohne Durchgänge entfallen.
 - **Blockdauer** wird jetzt berechnet und gespeichert (Abschnitt 9).
 - **Frage „Als Vorlage speichern?“** nach der Regel in Abschnitt 11, bevor die offenen Zeilen verworfen werden.
-- **Verwerfen:** Das ganze Workout wird nach Rückfrage gelöscht. Bis der Abschluss gebaut ist (Etappe B, Teilschritt 2), steht „Workout verwerfen“ mit Rückfrage unten in der laufenden Ansicht (ergänzt 20.12.2026).
+- **Verwerfen:** Das ganze Workout wird nach Rückfrage gelöscht.
+- **Nichts abgehakt** (ergänzt 20.12.2026, Micha): Speichern geht trotzdem. Es entsteht ein Workout ohne Blöcke, das nur mit seiner Trainingsdauer zählt. Die App sagt das vorher.
+- **„Alle abhaken“ im Abschluss** setzt als Uhrzeit das Ende des Workouts, damit die Zeit im Abschluss nicht zur Blockdauer zählt.
 - Danach `status` = `fertig`.
 
 ### Bearbeiten (Workout und Grease the Groove)
@@ -258,7 +261,7 @@ Außerdem:
 | `einmal` | Dauer im Durchgang, falls die Übung Dauer erfasst | `berechnet` |
 | `klassisch`, `frei` | aus den Uhrzeiten der Haken, beim Abschluss berechnet | `berechnet` |
 
-**Regel für Klassisch und Frei:** Blockdauer = letzter Haken im Block − letzter Haken im vorherigen Block. Beim ersten Block: letzter Haken − `startzeit`. Ruhezeiten zwischen den Sätzen zählen zum Block, der Umbau zum nächsten Block nicht.
+**Regel für Klassisch und Frei:** Blockdauer = letzter Haken im Block − letzter Haken im vorherigen Block. Beim ersten Block: letzter Haken − `startzeit`. Ruhezeiten zwischen den Sätzen zählen zum Block, der Umbau zum nächsten Block nicht. Pausen (Stoppuhr) in diesem Zeitraum werden abgezogen; liegt der letzte Haken vor dem des vorherigen Blocks (Haken gegen die Reihenfolge), bleibt die Blockdauer leer (ergänzt 20.12.2026).
 
 **Keine Blockdauer bei gesammeltem Abhaken:** Hat ein Block mindestens zwei Haken und liegen alle innerhalb von 10 Sekunden (Nachtragen, „Alle abhaken“), bleibt die Blockdauer leer. Der Wert von 10 Sekunden ist ein Vorschlag und wird in Etappe B geprüft.
 

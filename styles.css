@@ -223,3 +223,9 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .stepper .ctl button { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-size: 26px; font-weight: 700; }
 .stepper .ctl button:disabled { opacity: .4; }
 .stepper .ctl b { font-family: var(--display); font-size: 40px; min-width: 40px; text-align: center; }
+
+/* Etappe B, Teilschritt 2: Fertig in der Uhrleiste, Abschluss */
+.uhrleiste .uhrknoepfe { display: flex; gap: 8px; }
+.uhrleiste .btn.inv { background: var(--strip-ink); color: var(--strip); border-color: var(--strip-ink); }
+.hinweis ul { margin: 0; padding-left: 18px; }
+.hinweis.vergessen .zeilen { flex-direction: row; flex-wrap: wrap; }

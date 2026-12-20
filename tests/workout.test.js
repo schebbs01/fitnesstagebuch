@@ -322,3 +322,158 @@ test("Jede Datei in js/ steht in DATEIEN des Service Workers (sonst fehlt sie of
     assert.ok(sw.includes(`"./js/${f}"`), `js/${f} fehlt in DATEIEN in sw.js`);
   }
 });
+
+// ---------- Fertig und Abschluss (Teilschritt 2) ----------
+
+/** Workout mit Block 1 Swing 3 Sätze (Haken bei +60, +120, +180 s) und Block 2 Plank einmal (Haken +400 s). */
+function trainiert() {
+  const neueId = ids();
+  let e = gestartet(neueId);
+  e = w.blockHinzufuegen(e, { format: "klassisch", uebung: swing, zeilen: [{ gewicht_kg: 24, wiederholungen: 10 }, { gewicht_kg: 24, wiederholungen: 10 }, { gewicht_kg: 24, wiederholungen: 10 }] }, neueId);
+  e = w.blockHinzufuegen(e, { format: "einmal", uebung: plank, zeilen: [{ dauer_s: 60 }] }, neueId);
+  const [a, b, c] = e.bloecke[0].uebungen[0].durchgaenge;
+  e = w.hakenUmschalten(e, a.id, plus(T0, 60));
+  e = w.hakenUmschalten(e, b.id, plus(T0, 120));
+  e = w.hakenUmschalten(e, c.id, plus(T0, 180));
+  e = w.hakenUmschalten(e, e.bloecke[1].uebungen[0].durchgaenge[0].id, plus(T0, 400));
+  return e;
+}
+
+test("Fertig setzt das Ende und beendet eine laufende Pause; Abschluss wird angezeigt", () => {
+  let e = w.pausieren(gestartet(), plus(T0, 600));
+  e = w.beenden(e, plus(T0, 900));
+  assert.equal(e.endzeit, plus(T0, 900));
+  assert.deepEqual(e.pausen, [{ beginn: plus(T0, 600), ende: plus(T0, 900) }]);
+  assert.ok(w.istBeendet(e));
+  assert.equal(w.laufzeitSek(e, ms(plus(T0, 5000))), 600, "Uhr steht nach Fertig");
+  ohneUndefined(e);
+});
+
+test("Ende vor einer Pause: spätere Pause entfällt, laufende wird abgeschnitten", () => {
+  let e = w.pausieren(gestartet(), plus(T0, 600));
+  e = w.beenden(e, plus(T0, 300));
+  assert.deepEqual(e.pausen, []);
+  assert.equal(w.laufzeitSek(e), 300);
+});
+
+test("Weiter trainieren: Zeit seit Fertig zählt als Pause, Uhr läuft weiter, wo sie stand", () => {
+  let e = w.beenden(gestartet(), plus(T0, 900));
+  e = w.weiterTrainieren(e, plus(T0, 960));
+  assert.equal(e.endzeit, undefined);
+  assert.ok(!w.istBeendet(e));
+  assert.equal(w.laufzeitSek(e, ms(plus(T0, 960))), 900);
+  assert.equal(w.laufzeitSek(e, ms(plus(T0, 1020))), 960);
+  ohneUndefined(e);
+});
+
+test("Vergessen zu stoppen: nach 3 Stunden offen oder 1 Stunde Pause, Vorschlag letzter Haken", () => {
+  const e = trainiert();
+  assert.equal(w.vergessenZuStoppen(e, ms(plus(T0, 3 * 3600))), null);
+  const v = w.vergessenZuStoppen(e, ms(plus(T0, 3 * 3600 + 1)));
+  assert.deepEqual(v, { grund: "offen", vorschlag: plus(T0, 400) });
+  // „Läuft noch“ bestätigt: Grenze zählt ab dort neu
+  assert.equal(w.vergessenZuStoppen(e, ms(plus(T0, 4 * 3600)), plus(T0, 3 * 3600 + 10)), null);
+  // Pause länger als 1 Stunde
+  const p = w.pausieren(e, plus(T0, 500));
+  assert.equal(w.vergessenZuStoppen(p, ms(plus(T0, 500 + 3600))), null);
+  assert.equal(w.vergessenZuStoppen(p, ms(plus(T0, 500 + 3601))).grund, "pause");
+  // ohne Haken: Beginn der Pause, sonst kein Vorschlag
+  assert.equal(w.vergessenZuStoppen(w.pausieren(gestartet(), plus(T0, 50)), ms(plus(T0, 3700))).vorschlag, plus(T0, 50));
+  assert.equal(w.vergessenZuStoppen(gestartet(), ms(plus(T0, 4 * 3600))).vorschlag, null);
+  // beendet: keine Frage
+  assert.equal(w.vergessenZuStoppen(w.beenden(e, plus(T0, 500)), ms(plus(T0, 9 * 3600))), null);
+});
+
+test("Blockdauer: letzter Haken minus letzter Haken davor, erster ab Start, Einmal aus der Dauer im Satz", () => {
+  const e = trainiert();
+  assert.deepEqual(w.blockdauern(e), [180, 60]);
+  // Pause im Block wird abgezogen
+  const mitPause = { ...e, pausen: [{ beginn: plus(T0, 100), ende: plus(T0, 130) }] };
+  assert.deepEqual(w.blockdauern(mitPause), [150, 60]);
+});
+
+test("Blockdauer: keine bei gesammeltem Abhaken (alle innerhalb 10 s) und bei Haken gegen die Reihenfolge", () => {
+  const neueId = ids();
+  let e = gestartet(neueId);
+  e = w.blockHinzufuegen(e, { format: "klassisch", uebung: pushup, zeilen: [{ wiederholungen: 10 }, { wiederholungen: 10 }] }, neueId);
+  e = w.blockHinzufuegen(e, { format: "klassisch", uebung: swing, zeilen: [{ gewicht_kg: 16, wiederholungen: 10 }] }, neueId);
+  e = w.alleAbhaken(e, e.bloecke[0].id, plus(T0, 600)).eintrag;
+  e = w.hakenUmschalten(e, e.bloecke[1].uebungen[0].durchgaenge[0].id, plus(T0, 300));
+  assert.deepEqual(w.blockdauern(e), [null, null]);
+  // Ein einzelner Haken ist kein gesammeltes Abhaken
+  let f = gestartet(neueId);
+  f = w.blockHinzufuegen(f, { format: "klassisch", uebung: pushup, zeilen: [{ wiederholungen: 10 }] }, neueId);
+  f = w.hakenUmschalten(f, f.bloecke[0].uebungen[0].durchgaenge[0].id, plus(T0, 90));
+  assert.deepEqual(w.blockdauern(f), [90]);
+});
+
+test("Abschluss: offene Zeilen verworfen, Blockdauer, Stoppuhr-Dauer, fertig, ein Dokument", () => {
+  const neueId = ids();
+  let e = trainiert();
+  e = w.zeileHinzufuegen(e, e.bloecke[0].uebungen[0].id, neueId); // offen
+  e = w.blockHinzufuegen(e, { format: "klassisch", uebung: pushup, zeilen: [{ wiederholungen: 10 }] }, neueId); // ganz offen
+  assert.deepEqual(w.offeneUebungen(e), [{ uebung_id: "u-swing", offen: 1 }, { uebung_id: "u-push", offen: 1 }]);
+  e = w.beenden(e, plus(T0, 1800));
+  const p = w.planeAbschluss(e, { dauer_s: null, datum: "2026-12-20", name: "  Kettlebell ", notiz: "" }, { zeit: plus(T0, 1900), heute: "2026-12-20" });
+  assert.equal(p.schreiben.length, 1);
+  const f = p.eintrag;
+  assert.equal(f.status, "fertig");
+  assert.equal(f.dauer_s, 1800);
+  assert.equal(f.dauer_quelle, "stoppuhr");
+  assert.equal(f.name, "Kettlebell");
+  assert.equal(f.notiz, undefined);
+  assert.equal(f.bloecke.length, 2);
+  assert.equal(f.bloecke[0].uebungen[0].durchgaenge.length, 3);
+  assert.deepEqual(f.bloecke.map((b) => [b.dauer_s, b.dauer_quelle]), [[180, "berechnet"], [60, "berechnet"]]);
+  assert.deepEqual(f.bloecke.map((b) => b.position), [0, 1]);
+  ohneUndefined(f);
+});
+
+test("Abschluss: geänderte Dauer gilt als eingegeben, gleiche als Stoppuhr", () => {
+  const e = w.beenden(trainiert(), plus(T0, 1800));
+  const z = { zeit: plus(T0, 1900), heute: "2026-12-20" };
+  assert.equal(w.planeAbschluss(e, { dauer_s: 2700, datum: "2026-12-20" }, z).eintrag.dauer_quelle, "eingegeben");
+  assert.equal(w.planeAbschluss(e, { dauer_s: 2700, datum: "2026-12-20" }, z).eintrag.dauer_s, 2700);
+  assert.equal(w.planeAbschluss(e, { dauer_s: 1800, datum: "2026-12-20" }, z).eintrag.dauer_quelle, "stoppuhr");
+  assert.throws(() => w.planeAbschluss(e, { dauer_s: 0, datum: "2026-12-20" }, z));
+  assert.throws(() => w.planeAbschluss(e, { datum: "2026-12-21" }, z), /Zukunft/);
+});
+
+test("Abschluss an einem anderen Tag: Start, Ende, Pausen und Haken wandern mit gleicher Uhrzeit", () => {
+  let e = w.pausieren(trainiert(), plus(T0, 500));
+  e = w.weiter(e, plus(T0, 560));
+  e = w.beenden(e, plus(T0, 1800));
+  const f = w.planeAbschluss(e, { datum: "2026-12-18" }, { zeit: plus(T0, 1900), heute: "2026-12-20" }).eintrag;
+  const zwei = (iso) => new Date(ms(iso) - 2 * 86400000).toISOString();
+  assert.equal(f.datum, "2026-12-18");
+  assert.equal(f.startzeit, zwei(T0));
+  assert.equal(f.endzeit, zwei(plus(T0, 1800)));
+  assert.deepEqual(f.pausen, [{ beginn: zwei(plus(T0, 500)), ende: zwei(plus(T0, 560)) }]);
+  assert.equal(f.bloecke[0].uebungen[0].durchgaenge[0].abgehakt_am, zwei(plus(T0, 60)));
+  assert.equal(f.dauer_s, 1740);
+  assert.deepEqual(f.bloecke.map((b) => b.dauer_s), [180, 60]);
+});
+
+test("Abschluss ohne jeden Haken: Workout ohne Blöcke, zählt nur mit der Dauer", () => {
+  const neueId = ids();
+  let e = gestartet(neueId);
+  e = w.blockHinzufuegen(e, { format: "klassisch", uebung: pushup, zeilen: [{ wiederholungen: 10 }] }, neueId);
+  assert.ok(!w.hatHaken(e));
+  e = w.beenden(e, plus(T0, 1200));
+  const f = w.planeAbschluss(e, { datum: "2026-12-20" }, { zeit: plus(T0, 1300), heute: "2026-12-20" }).eintrag;
+  assert.deepEqual(f.bloecke, []);
+  assert.equal(f.dauer_s, 1200);
+  assert.throws(() => w.planeAbschluss(gestartet(), { datum: "2026-12-20" }, { zeit: T0 }), /Fertig/);
+});
+
+test("Alle abhaken im Abschluss: alle Blöcke, Uhrzeit des Endes, Zeilen ohne Wert bleiben offen", () => {
+  const neueId = ids();
+  let e = gestartet(neueId);
+  e = w.blockHinzufuegen(e, { format: "klassisch", uebung: pushup, zeilen: [{ wiederholungen: 10 }, {}] }, neueId);
+  e = w.blockHinzufuegen(e, { format: "einmal", uebung: plank, zeilen: [{ dauer_s: 45 }] }, neueId);
+  e = w.beenden(e, plus(T0, 900));
+  const r = w.alleAbhakenImAbschluss(e);
+  assert.equal(r.abgehakt, 2);
+  assert.equal(r.ohneWert, 1);
+  assert.equal(r.eintrag.bloecke[1].uebungen[0].durchgaenge[0].abgehakt_am, plus(T0, 900));
+});

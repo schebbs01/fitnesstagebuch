@@ -316,3 +316,175 @@ export function letztesMalText(l, werteText) {
   if (gleich) return (ws.length > 1 ? `${ws.length} × ` : "") + werteText(ws[0]);
   return ws.map((w) => werteText(w)).join(", ");
 }
+
+// ---------- „Fertig“ und Abschluss (Abschnitt 8, Etappe B, Teilschritt 2) ----------
+
+/** Ist „Fertig“ getippt (Ende gesetzt), aber noch nicht gespeichert? Dann zeigt die App den Abschluss. */
+export const istBeendet = (e) => !!e?.endzeit && e.status === "laufend";
+
+/**
+ * „Fertig“ (oder „So beenden“ bei „Vergessen zu stoppen“): `endzeit` setzen. Eine laufende Pause endet dort;
+ * Pausen, die erst nach dem Ende beginnen, entfallen (z. B. Ende beim letzten Haken vor einer vergessenen Pause).
+ */
+export function beenden(e, zeit) {
+  if (Date.parse(zeit) < Date.parse(e.startzeit)) zeit = e.startzeit;
+  const pausen = (e.pausen || [])
+    .filter((p) => p.beginn < zeit)
+    .map((p) => ({ beginn: p.beginn, ende: !p.ende || p.ende > zeit ? zeit : p.ende }));
+  return { ...e, endzeit: zeit, pausen };
+}
+
+/**
+ * „Weiter trainieren“ aus dem Abschluss: Das Ende wird zurückgenommen, die Zeit seit „Fertig“ zählt als Pause
+ * (Micha, 20.12.2026). Die Uhr läuft dort weiter, wo sie stand.
+ */
+export function weiterTrainieren(e, zeit) {
+  if (!e.endzeit) return e;
+  const { endzeit, ...rest } = e;
+  const pausen = [...(e.pausen || [])];
+  if (zeit > endzeit) pausen.push({ beginn: endzeit, ende: zeit });
+  return { ...rest, pausen };
+}
+
+/** Zeitpunkt des letzten Hakens im Workout, sonst null. */
+export function letzterHaken(e) {
+  let t = null;
+  for (const b of e.bloecke || []) for (const x of b.uebungen || []) for (const d of x.durchgaenge || []) if (d.abgehakt_am && (!t || d.abgehakt_am > t)) t = d.abgehakt_am;
+  return t;
+}
+
+/** Grenzen für „Vergessen zu stoppen“ (Abschnitt 8; geschätzt, Abschnitt 16). */
+export const VERGESSEN_OFFEN_MS = 3 * 3600 * 1000;
+export const VERGESSEN_PAUSE_MS = 3600 * 1000;
+
+/**
+ * „Vergessen zu stoppen“: Workout länger als 3 Stunden offen oder Pause länger als 1 Stunde. `bestaetigt` ist der
+ * Zeitpunkt des letzten „Läuft noch“ (nur auf dem Gerät gemerkt); ab dort zählen die Grenzen neu.
+ * @returns {{ vorschlag: string|null, grund: "offen"|"pause" } | null}  Vorschlag fürs Ende: letzter Haken,
+ *   sonst Beginn der Pause, sonst null (dann Dauer im Abschluss eintragen).
+ */
+export function vergessenZuStoppen(e, jetztMs = Date.now(), bestaetigt = null) {
+  if (!e || e.endzeit || e.status !== "laufend") return null;
+  const ab = (t) => Math.max(Date.parse(t), bestaetigt ? Date.parse(bestaetigt) : 0);
+  let grund = null;
+  if (istPausiert(e) && jetztMs - ab(pauseSeit(e)) > VERGESSEN_PAUSE_MS) grund = "pause";
+  else if (jetztMs - ab(e.startzeit) > VERGESSEN_OFFEN_MS) grund = "offen";
+  if (!grund) return null;
+  return { grund, vorschlag: letzterHaken(e) || pauseSeit(e) || null };
+}
+
+/** Offene Zeilen je Übung für die Warnung im Abschluss: [{ uebung_id, offen }] in der Reihenfolge des Workouts. */
+export function offeneUebungen(e) {
+  const out = [];
+  for (const b of e.bloecke || []) for (const x of b.uebungen || []) {
+    const n = x.durchgaenge.filter((d) => !d.abgehakt_am).length;
+    if (n) out.push({ uebung_id: x.uebung_id, offen: n });
+  }
+  return out;
+}
+
+/** Hat das Workout mindestens einen abgehakten Satz? */
+export const hatHaken = (e) => !!letzterHaken(e);
+
+/** Schwelle für gesammeltes Abhaken (Abschnitt 9; Vorschlag, in Etappe B prüfen). */
+export const GESAMMELT_MS = 10 * 1000;
+
+/** Pausenzeit in Millisekunden innerhalb [von, bis]. */
+function pauseZwischen(pausen, von, bis) {
+  let s = 0;
+  for (const p of pausen || []) {
+    const b = Math.max(Date.parse(p.beginn), von), x = Math.min(Date.parse(p.ende || p.beginn), bis);
+    if (x > b) s += x - b;
+  }
+  return s;
+}
+
+/**
+ * Blockdauer je Block (Abschnitt 9), auf die abgehakten Zeilen angewandt. Einmal: Dauer im Durchgang, falls vorhanden.
+ * Klassisch und Frei: letzter Haken im Block − letzter Haken im vorherigen Block (erster Block: − `startzeit`),
+ * Pausen dazwischen abgezogen. Keine Blockdauer, wenn alle Haken (mindestens zwei) innerhalb von 10 Sekunden liegen
+ * oder die Haken nicht in der Reihenfolge der Blöcke gesetzt wurden.
+ * @returns {(number|null)[]} Sekunden je Block
+ */
+export function blockdauern(e) {
+  let vorher = Date.parse(e.startzeit);
+  return (e.bloecke || []).map((b) => {
+    const zeiten = b.uebungen.flatMap((x) => x.durchgaenge.filter((d) => d.abgehakt_am).map((d) => Date.parse(d.abgehakt_am)));
+    if (!zeiten.length) return null;
+    const letzter = Math.max(...zeiten), erster = Math.min(...zeiten);
+    const start = vorher;
+    vorher = Math.max(vorher, letzter);
+    if (b.format === "einmal") {
+      const s = b.uebungen[0]?.durchgaenge.find((d) => d.abgehakt_am)?.werte?.dauer_s;
+      return Number.isFinite(s) ? s : null;
+    }
+    if (zeiten.length >= 2 && letzter - erster <= GESAMMELT_MS) return null;
+    if (letzter <= start) return null;
+    return Math.round((letzter - start - pauseZwischen(e.pausen, start, letzter)) / 1000);
+  });
+}
+
+/** Zeitpunkt um ganze Kalendertage verschieben, mit gleicher Uhrzeit (auch über eine Zeitumstellung). */
+function umTageVerschoben(iso, tage) {
+  if (!iso || !tage) return iso;
+  const d = new Date(iso);
+  d.setDate(d.getDate() + tage);
+  return d.toISOString();
+}
+
+const tageZwischen = (von, bis) => Math.round((Date.parse(bis + "T12:00:00Z") - Date.parse(von + "T12:00:00Z")) / 86400000);
+
+/**
+ * Speichern im Abschluss. Offene Zeilen werden verworfen, Übungen und Blöcke ohne Zeile entfallen. Die Blockdauer
+ * wird jetzt berechnet. Ein anderer Tag verschiebt Start, Ende, Pausen und Haken um ganze Tage. Eine geänderte Dauer
+ * gilt als eingegeben. Ohne jeden Haken bleibt ein Workout ohne Blöcke, das nur mit seiner Dauer zählt (Micha).
+ * @param {{ dauer_s: number|null, datum: string, name?: string, notiz?: string }} abschluss  `dauer_s` null:
+ *   Stoppuhr; `datum` der Kalendertag
+ */
+export function planeAbschluss(e, { dauer_s = null, datum, name = "", notiz = "" }, { zeit, heute }) {
+  if (!e.endzeit) throw new Error("Erst „Fertig“ tippen.");
+  if (!datum) throw new Error("Bitte einen Tag angeben.");
+  if (heute && datum > heute) throw new Error("Der Tag darf nicht in der Zukunft liegen.");
+  const uhr = laufzeitSek(e);
+  if (dauer_s != null && (!Number.isFinite(dauer_s) || dauer_s <= 0)) throw new Error("Bitte eine Dauer größer als 0 eintragen.");
+  // Blöcke bereinigen, dann die Blockdauer auf den gemachten Sätzen berechnen.
+  let bloecke = nummeriere((e.bloecke || [])
+    .map((b) => ({ ...b, uebungen: nummeriere(b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.filter((d) => d.abgehakt_am) })).filter((x) => x.durchgaenge.length)) }))
+    .filter((b) => b.uebungen.length));
+  const dauern = blockdauern({ ...e, bloecke });
+  bloecke = bloecke.map((b, i) => {
+    const { dauer_s: _d, dauer_quelle: _q, ...rest } = b;
+    return dauern[i] == null ? rest : { ...rest, dauer_s: dauern[i], dauer_quelle: "berechnet" };
+  });
+  const tage = tageZwischen(e.datum, datum);
+  const v = (t) => umTageVerschoben(t, tage);
+  bloecke = bloecke.map((b) => ({ ...b, uebungen: b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.map((d) => ({ ...d, abgehakt_am: v(d.abgehakt_am) })) })) }));
+  const { name: _n, notiz: _no, ...rest } = e;
+  const n = String(name || "").trim(), no = String(notiz || "").trim();
+  const eingegeben = dauer_s != null && dauer_s !== uhr;
+  const fertig = {
+    ...rest,
+    status: "fertig",
+    datum,
+    startzeit: v(e.startzeit),
+    endzeit: v(e.endzeit),
+    pausen: (e.pausen || []).map((p) => ({ beginn: v(p.beginn), ende: v(p.ende) })),
+    dauer_s: eingegeben ? dauer_s : uhr,
+    dauer_quelle: eingegeben ? "eingegeben" : "stoppuhr",
+    bloecke,
+    geaendert_am: zeit,
+    ...(n ? { name: n } : {}),
+    ...(no ? { notiz: no } : {}),
+  };
+  return { schreiben: [{ sammlung: "eintraege", daten: fertig }], eintrag: fertig };
+}
+
+/** „Alle abhaken“ im Abschluss: alle Blöcke, Uhrzeit = Ende des Workouts (sonst zählte die Zeit im Abschluss zum Block). */
+export function alleAbhakenImAbschluss(e) {
+  let abgehakt = 0, ohneWert = 0, neu = e;
+  for (const b of e.bloecke || []) {
+    const r = alleAbhaken(neu, b.id, e.endzeit);
+    neu = r.eintrag; abgehakt += r.abgehakt; ohneWert += r.ohneWert;
+  }
+  return { eintrag: neu, abgehakt, ohneWert };
+}

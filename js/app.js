@@ -284,6 +284,10 @@ function heuteKnoepfe() {
   const schnell = `<button class="btn big secondary" data-a="schnellOeffnen" ${bereit ? "" : "disabled"}>Schnelleintrag</button>`;
   const lw = st.geladen.has("eintraege") ? laufendes() : null;
   if (lw) {
+    if (wo.istBeendet(lw)) return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">Workout beendet, noch nicht gespeichert</span>
+      <b>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Abschließen</span></button>${schnell}`;
+    const vg = vVergessen(lw);
+    if (vg) return vg + schnell;
     const p = wo.istPausiert(lw);
     return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">${p ? "Workout pausiert" : "Workout läuft"}</span>
       <b data-uhr>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Fortsetzen</span></button>${schnell}`;
@@ -875,24 +879,108 @@ function vWorkout() {
   if (s?.art === "wahl") return vWWahl();
   if (s?.art === "plan") return vWPlan();
   if (imEntwurf()) return vWEntwurf(e);
+  if (wo.istBeendet(e)) return vWAbschluss(e);
   const p = wo.istPausiert(e);
-  const verwerfen = st.workout.frage === "verwerfen"
-    ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
-        <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Verwerfen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:flex-start" data-a="wVerwerfenFrage" ${darfSchreiben() ? "" : "disabled"}>Workout verwerfen</button>`;
   return `
   <div class="uhrleiste${p ? " pause" : ""}">
     <div class="uhr"><span class="t" data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>
       <small>${p ? `Pause seit ${esc(uhrzeit(wo.pauseSeit(e)))}` : `läuft seit ${esc(uhrzeit(e.startzeit))}`}</small></div>
-    ${p ? `<button class="btn primary" data-a="wWeiter">Weiter</button>` : `<button class="btn secondary" data-a="wPause">Pause</button>`}
+    <div class="uhrknoepfe">${p ? `<button class="btn primary" data-a="wWeiter">Weiter</button>` : `<button class="btn secondary" data-a="wPause">Pause</button>`}
+    <button class="btn inv" data-a="wFertig" ${darfSchreiben() ? "" : "disabled"}>Fertig</button></div>
   </div>
   <div class="wtop"><button class="link" data-a="wUebersicht">‹ Übersicht</button><span class="small">Jeder Tipp wird gespeichert</span></div>
   ${schemaHinweis()}
+  ${vVergessen(e)}
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Noch kein Block. Tippe unten auf „Block hinzufügen“.</p>`}
   <div class="spacer"></div>
-  ${verwerfen}
-  <p class="small">„Fertig“ mit Abschluss kommt mit der nächsten Fassung.</p>
   <div class="actions"><button class="btn big primary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button></div>`;
+}
+
+// ---------- „Vergessen zu stoppen“ und Abschluss (Etappe B, Teilschritt 2) ----------
+
+// „Läuft noch“ wird nur auf dem Gerät gemerkt, je Workout; danach zählen die Grenzen ab dort neu.
+const laeuftNochSchluessel = (e) => "laeuft-noch-" + e.id;
+const vergessen = (e) => wo.vergessenZuStoppen(e, Date.now(), ls.get(laeuftNochSchluessel(e)));
+
+/** Frage „Vergessen zu stoppen?“ (Micha: Frage mit Vorschlag), sonst "". */
+function vVergessen(e) {
+  const v = vergessen(e);
+  if (!v) return "";
+  const seit = v.grund === "pause" ? `Pause seit ${esc(uhrzeit(wo.pauseSeit(e)))}` : `Workout läuft seit ${esc(uhrzeit(e.startzeit))}`;
+  const wann = (t) => (kalendertag(new Date(t)) === heute() ? "" : `${esc(verlauf.tagText(kalendertag(new Date(t)), heute(), gestern()))}, `) + esc(uhrzeit(t));
+  const frage = v.vorschlag
+    ? `Beendet um ${wann(v.vorschlag)}${wo.letzterHaken(e) === v.vorschlag ? " (letzter Haken)" : " (Beginn der Pause)"}?`
+    : "Noch kein Satz abgehakt. Beenden und die Dauer im Abschluss eintragen?";
+  return `<div class="hinweis vergessen"><span><b>Vergessen zu stoppen?</b> ${seit}. ${frage}</span>
+    <div class="zeilen"><button class="btn primary" data-a="wSoBeenden">${v.vorschlag ? "So beenden" : "Beenden"}</button>
+    <button class="btn secondary" data-a="wLaeuftNoch">Läuft noch</button></div></div>`;
+}
+
+/** Zustand des Abschlusses, beim ersten Anzeigen aus dem Workout gefüllt. */
+function abschlussZustand(e) {
+  const w = st.workout;
+  if (!w.abschluss) {
+    const tag = e.datum === heute() ? "heute" : e.datum === gestern() ? "gestern" : "anders";
+    w.abschluss = { dauer_ziffern: null, tag, datum: e.datum, name: e.name || "", notiz: e.notiz || "", frage: null };
+  }
+  return w.abschluss;
+}
+const abschlussDatum = (a) => (a.tag === "heute" ? heute() : a.tag === "gestern" ? gestern() : a.datum);
+
+function vWAbschluss(e) {
+  const a = abschlussZustand(e);
+  const uhr = wo.laufzeitSek(e);
+  const ziffern = a.dauer_ziffern ?? ein.ziffernAusDauer(uhr);
+  const pausen = (e.pausen || []).reduce((t, p) => t + Math.max(0, Date.parse(p.ende || e.endzeit) - Date.parse(p.beginn)), 0) / 1000;
+  const offen = wo.offeneUebungen(e);
+  const nichts = !wo.hatHaken(e);
+  const warnung = nichts
+    ? `<div class="hinweis"><span><b>Nichts abgehakt.</b> Gespeichert wird nur die Dauer, ohne Übungen.</span>
+        ${offen.length ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}</div>`
+    : offen.length ? `<div class="hinweis"><span><b>Nicht abgehakt, zählt nicht:</b></span>
+        <ul>${offen.map((o) => `<li>${esc(anzeigeName(uebungMit(o.uebung_id)))}: ${o.offen} ${o.offen === 1 ? "Satz" : "Sätze"} offen</li>`).join("")}</ul>
+        <button class="btn secondary" data-a="wAbAlle">Alle abhaken</button></div>` : "";
+  const verwerfen = a.frage === "verwerfen"
+    ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:center" data-a="wAbVerwerfenFrage">Workout verwerfen</button>`;
+  const tagChip = (v, l) => chip("wAbTag", v, a.tag === v, l);
+  return `
+  <header class="bar"><button class="link" data-a="wWeiterTrainieren">Weiter trainieren</button><h2>Workout beenden</h2><span></span></header>
+  ${schemaHinweis()}
+  <label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
+    <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>
+  <p class="small">${pausen >= 60 ? `Pausen abgezogen: ${Math.round(pausen / 60)} Min. ` : ""}Nur Ziffern tippen: 4500 wird 45:00, 10500 wird 1:05:00.</p>
+  <div class="feld"><span class="lbl">Tag</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+    ${a.tag === "anders" ? `<input class="textin" type="date" id="ab-datum" data-b="wAbDatum" max="${heute()}" value="${esc(a.datum)}">` : ""}</div>
+  <p class="small">Dauer und Tag lassen sich korrigieren, etwa wenn du ein Training nachträgst.</p>
+  ${warnung}
+  <input class="textin" id="ab-name" data-b="wAbName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(a.name)}">
+  <textarea class="textin" id="ab-notiz" data-b="wAbNotiz" rows="2" placeholder="Notiz zum Workout (optional)">${esc(a.notiz)}</textarea>
+  <button class="btn big primary" data-a="wAbSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button>
+  ${verwerfen}
+  <div class="spacer"></div>`;
+}
+
+function speichereAbschluss() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const e = laufendes();
+  if (!e || !wo.istBeendet(e)) return;
+  const a = abschlussZustand(e);
+  let dauer_s = null;
+  if (a.dauer_ziffern != null) {
+    dauer_s = ein.dauerAusZiffern(a.dauer_ziffern);
+    if (dauer_s == null || Number.isNaN(dauer_s)) return melde("Bitte die Dauer prüfen, z. B. 4500 für 45:00.");
+  }
+  let plan;
+  try { plan = wo.planeAbschluss(e, { dauer_s, datum: abschlussDatum(a), name: a.name, notiz: a.notiz }, { zeit: sp.jetzt(), heute: heute() }); }
+  catch (err) { return melde(err.message, { dauer: 5000 }); }
+  schreibe(plan.schreiben);
+  ls.set(laeuftNochSchluessel(e), null);
+  st.workout = null;
+  st.ansicht = "heute";
+  window.scrollTo(0, 0);
+  melde(`Workout gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}`);
 }
 
 /** „Workout anlegen“: dieselben Blöcke wie im laufenden Workout, aber ohne Uhr und ohne Abhaken. */
@@ -1150,10 +1238,32 @@ const workoutAktionen = {
   wBlockLoeschen: (el) => { aendereWorkout((e) => wo.blockLoeschen(e, el.dataset.id)); st.workout.frage = null; },
   wFrageNein: () => { st.workout.frage = null; },
   wVerwerfenFrage: () => { st.workout.frage = "verwerfen"; },
+  wFertig: () => { const neu = aendereWorkout((e) => wo.beenden(e, sp.jetzt())); if (neu) { st.workout.abschluss = null; st.workout.menue = null; window.scrollTo(0, 0); } },
+  wWeiterTrainieren: () => { aendereWorkout((e) => wo.weiterTrainieren(e, sp.jetzt())); st.workout.abschluss = null; },
+  wSoBeenden: () => {
+    const e = laufendes();
+    const v = e && vergessen(e);
+    if (!e) return;
+    if (!st.workout || imEntwurf()) st.workout = neuerWorkoutZustand();
+    aendereWorkout((x) => wo.beenden(x, v?.vorschlag || sp.jetzt()));
+    st.workout.abschluss = null;
+    st.ansicht = "workout";
+    window.scrollTo(0, 0);
+  },
+  wLaeuftNoch: () => { const e = laufendes(); if (e) ls.set(laeuftNochSchluessel(e), sp.jetzt()); },
+  wAbTag: (el) => { const a = st.workout.abschluss; a.tag = el.dataset.v; if (a.tag === "anders" && !a.datum) a.datum = heute(); },
+  wAbAlle: () => {
+    let r = null;
+    aendereWorkout((e) => (r = wo.alleAbhakenImAbschluss(e)).eintrag);
+    if (r?.ohneWert) melde(`${r.ohneWert} ${r.ohneWert === 1 ? "Satz ohne Wert bleibt" : "Sätze ohne Wert bleiben"} offen.`, { dauer: 5000 });
+  },
+  wAbVerwerfenFrage: () => { st.workout.abschluss.frage = "verwerfen"; },
+  wAbFrageNein: () => { st.workout.abschluss.frage = null; },
+  wAbSpeichern: speichereAbschluss,
   wVerwerfen: () => {
     if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
     const e = laufendes();
-    if (e) schreibe([{ sammlung: "eintraege", id: e.id, loeschen: true }]);
+    if (e) { schreibe([{ sammlung: "eintraege", id: e.id, loeschen: true }]); ls.set(laeuftNochSchluessel(e), null); }
     clearTimeout(uebernahmeTimer);
     st.workout = null;
     st.ansicht = "heute";
@@ -1901,6 +2011,10 @@ document.addEventListener("input", (ev) => {
       return;
     }
     if (b === "wText") { w.texte[el.dataset.k] = el.value; planeUebernahme(); return; }
+    if (w.abschluss && b === "wAbDauer") { const z = ein.nurZiffern(el.value).slice(0, 6); w.abschluss.dauer_ziffern = z; el.value = ein.ziffernAnzeige(z); return; }
+    if (w.abschluss && b === "wAbDatum") { w.abschluss.datum = el.value; return; }
+    if (w.abschluss && b === "wAbName") { w.abschluss.name = el.value; return; }
+    if (w.abschluss && b === "wAbNotiz") { w.abschluss.notiz = el.value; return; }
     if (b === "wSuche" && w.schritt) { w.schritt.suche = el.value; $("w-treffer").innerHTML = wTreffer(); return; }
     if (b === "wPlan" && w.schritt?.felder) {
       const k = el.dataset.k, f = w.schritt.felder;

@@ -494,6 +494,21 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Ebenfalls behoben:** Bricht eine Feldbeschriftung um (z. B. „Wiederholungen je Seite“ neben „Gewicht“), standen die Eingabefelder versetzt. Jetzt stehen sie unten bündig, im Plan-Fenster, im Schnelleintrag und in den Satzzeilen.
 - **Im Browser geprüft (Testkonto):** anlegen, Klassisch und Einmal eintragen, Wert ändern, Neuladen (Entwurf bleibt), Karte auf der Startseite, Starten (Uhr ab 0:00, Werte übernommen, Abhaken da), Verwerfen des Entwurfs; Plan-Fenster im iPhone-Format mit zwei Feldern.
 
+### 20.12.2026, Etappe B, Teilschritt 2: Abschluss (Fassung 0.7.0)
+
+- **„Vergessen zu stoppen“ als Frage mit Vorschlag** (Micha): Startseite und laufende Ansicht zeigen „Vergessen zu stoppen? … Beendet um 10:05 (letzter Haken)?“ mit „So beenden“ und „Läuft noch“. „Läuft noch“ merkt sich das Gerät, die Frage kommt nach weiteren 3 Stunden wieder.
+- **Nichts abgehakt: speichern mit Dauer** (Micha). Workout ohne Blöcke, zählt nur mit der Trainingsdauer, die App sagt es vorher.
+- **„Weiter trainieren“: Zeit seit „Fertig“ als Pause** (Micha). Die Uhr läuft dort weiter, wo sie stand.
+- **Festgelegt ohne Rückfrage:**
+  - „Fertig“ steht wie in der Skizze neben „Pause“. Es speichert das Ende sofort (Datenmodell), die Uhr steht. Der Abschluss erscheint, solange das Ende gesetzt und nicht gespeichert ist, auch nach Schließen der App; die Startseite zeigt dann „Workout beendet, noch nicht gespeichert · Abschließen“.
+  - „Workout verwerfen“ ist aus der laufenden Ansicht in den Abschluss gewandert, wie im Datenmodell, mit „Endgültig verwerfen“ und „Behalten“.
+  - Tag vorgewählt ist der Tag des Starts. Ein anderer Tag verschiebt Start, Ende, Pausen und Haken um ganze Kalendertage mit gleicher Uhrzeit. Kein Tag in der Zukunft.
+  - Dauer vorbefüllt mit der Stoppuhr, Eingabe nur mit Ziffern wie bei der Dauer im Satz. Eine geänderte Dauer gilt als eingegeben (`dauer_quelle` = `eingegeben`), eine unveränderte als Stoppuhr.
+  - Blockdauer: Pausen im Zeitraum werden abgezogen. Haken gegen die Reihenfolge der Blöcke ergeben keine Blockdauer statt einer negativen. „Alle abhaken“ im Abschluss nimmt die Uhrzeit des Endes.
+  - Nach dem Speichern zurück zur Startseite mit „Workout gespeichert · 45:00“. Kein „Rückgängig“; korrigiert wird in der Bearbeiten-Ansicht (Teilschritt 3 erweitert sie für Workouts).
+- **Im Browser geprüft (Testkonto):** Fertig, Weiter trainieren (Uhr steht und läuft weiter), Hinweis „Nicht abgehakt“ mit „Alle abhaken“ (Zeile ohne Wert bleibt offen), Dauer 45:00 eingetippt, Tag Gestern, Name und Notiz, Speichern (Verlauf zeigt „Testtraining · 1 Übung · 45:00 · Gestern“, Haken-Uhrzeiten am Vortag); „Vergessen zu stoppen“ mit vorgestellter Uhr (Frage erst nach 3 Stunden, „So beenden“ beim letzten Haken, „Läuft noch“ verschiebt die Frage); Neustart nach Verlust des Datenbankzugangs im Abschluss (Name und Dauer bleiben); Verwerfen mit Rückfrage. Der Service Worker ließ sich im Browserfenster weder lokal noch bei der Online-Fassung 0.6.1 anmelden („unknown error when fetching the script“); das liegt am Browserfenster, am iPhone läuft 0.6.1.
+- **Danach:** Wechsel ins echte Konto, sobald Micha 0.7.0 am iPhone abgenommen hat (Zuschnitt Etappe B).
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
