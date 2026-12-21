@@ -30,7 +30,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.7.0 am iPhone geprüft (Micha, 20.12.2026): passt.** In 0.7.1 steht „Weiter trainieren“ als Knopf beim Hinweis auf offene Sätze statt oben in der Kopfzeile.
 - **Wechsel ins echte Konto (20.12.2026, Micha), Fassung 0.8.0:** Die App speichert in jedem angemeldeten Konto, im Testkonto steht oben „Testkonto“. Ab jetzt laufen Teilschritt 3 und das Abnahme-Training mit echten Daten. Claude schreibt weiter nur ins Testkonto.
 - **Micha ist am iPhone im echten Konto angemeldet (20.12.2026).**
-- **Nächster Schritt:** Etappe B, Teilschritt 3 (später, Micha) (fertige Workouts bearbeiten, Start aus dem Verlauf). Danach Wechsel ins echte Konto (`NUR_KONTO` auf `null`), dann Teilschritt 3. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Etappe B, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.9.0:** Fertige Workouts bearbeiten (gleiche Ansicht wie beim Trainieren, mit Speichern, Blöcke hinzufügen, Blockdauer, Dauer, Tag, Name, Notiz, Löschen) und Start aus dem Verlauf (letzte 7/30 Tage, Blöcke abwählbar, Starten oder Anpassen). Entscheidungen im Protokoll (Bau, Teilschritt 3).
+- **Nächster Schritt:** Prüfung von 0.9.0 am iPhone (Micha), danach Abnahme von Etappe B mit einem echten Training im echten Konto (Abnahme laut Fahrplan: ein Training komplett erfasst, Stoppuhr übersteht Sperre und Schließen, Schwelle für gesammeltes Abhaken passt). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -64,7 +65,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
-| **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritt 1 (0.6.1) und 2 (0.7.0) gebaut |
+| **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritte 1 bis 3 gebaut (0.9.0), Abnahme offen |
 | **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
 

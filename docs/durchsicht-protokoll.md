@@ -510,6 +510,21 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Nach der Prüfung am iPhone (Micha, 20.12.2026), Fassung 0.7.1:** „Weiter trainieren“ stand als Link oben in der Kopfzeile und war kaum zu finden. Jetzt ist es ein Knopf im Hinweis „Nicht abgehakt“ unter „Alle abhaken“; ohne offene Sätze steht er an derselben Stelle allein.
 - **Wechsel ins echte Konto, Fassung 0.8.0** (Micha, 20.12.2026, nach der Abnahme von 0.7.0): `NUR_KONTO` ist `null`, die App speichert in jedem angemeldeten Konto. Im Testkonto zeigt die Startseite weiter „Testkonto“ (`TESTKONTO` in `js/version.js`), damit die beiden Konten nicht verwechselt werden. Beim ersten Öffnen im echten Konto hebt die App dessen Schemaversion 1 auf 2 an und legt vorher selbst eine Kopie an (Abschnitt 13). Claude hat das echte Konto im Browser nicht geöffnet und nichts hineingeschrieben.
 
+### 21.12.2026, Etappe B, Teilschritt 3: Bearbeiten fertiger Workouts und Start aus dem Verlauf (Fassung 0.9.0)
+
+- **Bearbeiten mit „Speichern“** (Micha). Wie bei Grease the Groove: ändern, dann „Speichern“, „Abbrechen“ verwirft alles. Schützt ein fertiges Workout vor versehentlichen Tipps.
+- **Start aus dem Verlauf wie in der Skizze** (Micha): Workout antippen, Blöcke mit Häkchen abwählbar, dann „Starten“ (Uhr läuft sofort) oder „Anpassen“ (öffnet „Workout anlegen“ mit dem Aufbau).
+- **Beim Bearbeiten auch Blöcke hinzufügen** (Micha). Im Datenmodell, Abschnitt 8, ergänzt.
+- **Festgelegt ohne Rückfrage:**
+  - Bearbeiten nutzt dieselbe Ansicht wie das laufende Workout, ohne Uhr, mit Haken. Darunter Trainingsdauer, Tag, Name, Notiz, „Workout löschen“ mit Rückfrage. Offene Sätze werden beim Speichern verworfen; die Ansicht nennt sie vorher.
+  - Je Block ein Feld „Blockdauer“ mit Herkunft („aus den Haken“, „von Hand“, „keine“). Eine Änderung gilt als eingegeben, ein geleertes Feld entfernt die Blockdauer. Neu berechnet wird sie beim Bearbeiten nie (Datenmodell).
+  - Eine unveränderte Trainingsdauer behält ihre Herkunft (Stoppuhr), eine geänderte gilt als eingegeben.
+  - Start aus dem Verlauf: Liste „Wie ein früheres Workout“ unter den beiden Start-Knöpfen. Die Werte von damals werden offene Zeilen, Aufwärmsätze bleiben markiert, Blockdauern fallen weg, `je_seite` kommt aus der Übung. Ohne gewählten Block verschwinden „Anpassen“ und „Starten“.
+  - „Anpassen“ bei schon angelegtem Workout fragt „Ersetzen“ oder „Behalten“.
+  - Ist ein Workout angelegt, zeigt die Startseite neben dessen Karte weiter „Workout starten“. Vorher ersetzte die Karte den Knopf, dann war der Start aus dem Verlauf nicht erreichbar.
+  - Kein Suchfeld wie in der Skizze: Bei 7 bzw. 30 Tagen ist die Liste kurz. Kommt mit „Meine Workouts“ in Etappe C, falls nötig.
+- **Im Browser geprüft (Testkonto):** Bearbeiten öffnen und abbrechen; Liste 7 und 30 Tage; Workout wählen, Block ab- und wieder anwählen; „Starten“ (Werte von damals offen, Uhr ab 0:00); abschließen; Bearbeiten mit geändertem Wert, „+ Satz“ mit Haken, neuem Block, Blockdauer von Hand, Dauer, Tag Gestern, Speichern und erneut geöffnet (alles da); „Anpassen“ mit Rückfrage „Ersetzen“; Neustart mitten im Bearbeiten (Kopie und Name bleiben); Workout löschen mit Rückfrage.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

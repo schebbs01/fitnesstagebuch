@@ -22,12 +22,12 @@ export const laufendesWorkout = (eintraege) => eintraege.find((e) => e.art === "
  * „Starten“: Eintrag mit `status` laufend, `startzeit` jetzt. Spontan ohne Blöcke, nach „Workout anlegen“ mit den
  * Blöcken des Entwurfs; deren Zeilen sind alle offen. Läuft schon eins, Fehler (nur eins gleichzeitig).
  */
-export function planeWorkoutStart({ datum, bloecke = [] }, eintraege, { zeit, neueId }) {
+export function planeWorkoutStart({ datum, bloecke = [], vorlage_id = null }, eintraege, { zeit, neueId }) {
   if (laufendesWorkout(eintraege)) throw new Error("Es läuft schon ein Workout.");
   if (!datum) throw new Error("Bitte einen Tag angeben.");
   const offen = nummeriere(kopie(bloecke)).map((b) => ({ ...b, uebungen: nummeriere(b.uebungen || []).map((x) => ({
     ...x, durchgaenge: (x.durchgaenge || []).map((d) => ({ ...d, abgehakt_am: null })) })) }));
-  const e = { id: neueId(), art: "workout", status: "laufend", datum, startzeit: zeit, pausen: [], bloecke: offen, erstellt_am: zeit, geaendert_am: zeit };
+  const e = { id: neueId(), art: "workout", status: "laufend", datum, startzeit: zeit, pausen: [], bloecke: offen, erstellt_am: zeit, geaendert_am: zeit, ...(vorlage_id ? { vorlage_id } : {}) };
   return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
 }
 
@@ -448,35 +448,48 @@ export function planeAbschluss(e, { dauer_s = null, datum, name = "", notiz = ""
   const uhr = laufzeitSek(e);
   if (dauer_s != null && (!Number.isFinite(dauer_s) || dauer_s <= 0)) throw new Error("Bitte eine Dauer größer als 0 eintragen.");
   // Blöcke bereinigen, dann die Blockdauer auf den gemachten Sätzen berechnen.
-  let bloecke = nummeriere((e.bloecke || [])
-    .map((b) => ({ ...b, uebungen: nummeriere(b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.filter((d) => d.abgehakt_am) })).filter((x) => x.durchgaenge.length)) }))
-    .filter((b) => b.uebungen.length));
+  let bloecke = nurAbgehakt(e.bloecke);
   const dauern = blockdauern({ ...e, bloecke });
   bloecke = bloecke.map((b, i) => {
     const { dauer_s: _d, dauer_quelle: _q, ...rest } = b;
     return dauern[i] == null ? rest : { ...rest, dauer_s: dauern[i], dauer_quelle: "berechnet" };
   });
-  const tage = tageZwischen(e.datum, datum);
-  const v = (t) => umTageVerschoben(t, tage);
-  bloecke = bloecke.map((b) => ({ ...b, uebungen: b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.map((d) => ({ ...d, abgehakt_am: v(d.abgehakt_am) })) })) }));
-  const { name: _n, notiz: _no, ...rest } = e;
-  const n = String(name || "").trim(), no = String(notiz || "").trim();
   const eingegeben = dauer_s != null && dauer_s !== uhr;
   const fertig = {
-    ...rest,
+    ...mitNameNotiz(tagVerschoben({ ...e, bloecke }, datum), name, notiz),
     status: "fertig",
-    datum,
-    startzeit: v(e.startzeit),
-    endzeit: v(e.endzeit),
-    pausen: (e.pausen || []).map((p) => ({ beginn: v(p.beginn), ende: v(p.ende) })),
     dauer_s: eingegeben ? dauer_s : uhr,
     dauer_quelle: eingegeben ? "eingegeben" : "stoppuhr",
-    bloecke,
     geaendert_am: zeit,
-    ...(n ? { name: n } : {}),
-    ...(no ? { notiz: no } : {}),
   };
   return { schreiben: [{ sammlung: "eintraege", daten: fertig }], eintrag: fertig };
+}
+
+/** Workout auf einen anderen Kalendertag: Start, Ende, Pausen und Haken wandern um ganze Tage mit gleicher Uhrzeit. */
+export function tagVerschoben(e, datum) {
+  const tage = tageZwischen(e.datum, datum);
+  if (!tage) return { ...e, datum };
+  const v = (t) => umTageVerschoben(t, tage);
+  const neu = { ...e, datum,
+    bloecke: (e.bloecke || []).map((b) => ({ ...b, uebungen: b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.map((d) => ({ ...d, abgehakt_am: v(d.abgehakt_am) })) })) })) };
+  if (e.startzeit) neu.startzeit = v(e.startzeit);
+  if (e.endzeit) neu.endzeit = v(e.endzeit);
+  if (e.pausen) neu.pausen = e.pausen.map((p) => ({ beginn: v(p.beginn), ende: v(p.ende) }));
+  return neu;
+}
+
+/** Name und Notiz setzen (getrimmt); leer entfernt das Feld. */
+function mitNameNotiz(e, name, notiz) {
+  const { name: _n, notiz: _no, ...rest } = e;
+  const n = String(name || "").trim(), no = String(notiz || "").trim();
+  return { ...rest, ...(n ? { name: n } : {}), ...(no ? { notiz: no } : {}) };
+}
+
+/** Offene Zeilen verwerfen; Übungen und Blöcke ohne Zeile entfallen. */
+function nurAbgehakt(bloecke) {
+  return nummeriere((bloecke || [])
+    .map((b) => ({ ...b, uebungen: nummeriere(b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.filter((d) => d.abgehakt_am) })).filter((x) => x.durchgaenge.length)) }))
+    .filter((b) => b.uebungen.length));
 }
 
 /** „Alle abhaken“ im Abschluss: alle Blöcke, Uhrzeit = Ende des Workouts (sonst zählte die Zeit im Abschluss zum Block). */
@@ -487,4 +500,64 @@ export function alleAbhakenImAbschluss(e) {
     neu = r.eintrag; abgehakt += r.abgehakt; ohneWert += r.ohneWert;
   }
   return { eintrag: neu, abgehakt, ohneWert };
+}
+
+// ---------- Fertiges Workout bearbeiten (Abschnitt 8, Etappe B, Teilschritt 3) ----------
+
+/**
+ * Speichern in der Bearbeiten-Ansicht (Micha: erst mit „Speichern“). Offene Zeilen werden verworfen wie im Abschluss.
+ * Die Blockdauer wird nicht neu berechnet; von Hand gesetzte gilt als eingegeben, leer entfernt sie.
+ * @param {object} original  der gespeicherte Eintrag
+ * @param {object} kopie  die bearbeitete Kopie
+ * @param {{ dauer_s?: number|null, datum: string, name?: string, notiz?: string, blockdauer?: Object<string, number|null> }} a
+ *   `dauer_s` undefined: unverändert; `blockdauer`: nur die geänderten Blöcke
+ */
+export function planeBearbeitet(original, kopie, { dauer_s, datum, name = "", notiz = "", blockdauer = {} }, { zeit, heute }) {
+  if (!datum) throw new Error("Bitte einen Tag angeben.");
+  if (heute && datum > heute) throw new Error("Der Tag darf nicht in der Zukunft liegen.");
+  if (dauer_s !== undefined && dauer_s !== null && (!Number.isFinite(dauer_s) || dauer_s <= 0)) throw new Error("Bitte eine Dauer größer als 0 eintragen.");
+  const bloecke = nurAbgehakt(kopie.bloecke).map((b) => {
+    if (!(b.id in blockdauer)) return b;
+    const { dauer_s: _d, dauer_quelle: _q, ...rest } = b;
+    const s = blockdauer[b.id];
+    if (s != null && (!Number.isFinite(s) || s < 0)) throw new Error("Bitte die Blockdauer prüfen.");
+    return s == null ? rest : { ...rest, dauer_s: s, dauer_quelle: "eingegeben" };
+  });
+  let e = mitNameNotiz(tagVerschoben({ ...kopie, bloecke }, datum), name, notiz);
+  if (dauer_s !== undefined && dauer_s !== original.dauer_s) {
+    if (dauer_s == null) { const { dauer_s: _d, dauer_quelle: _q, ...rest } = e; e = rest; }
+    else e = { ...e, dauer_s, dauer_quelle: "eingegeben" };
+  }
+  e = { ...e, geaendert_am: zeit };
+  return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
+}
+
+// ---------- Start aus dem Verlauf (Abschnitt 8) ----------
+
+/** Fertige Workouts der letzten `tage` Tage (ohne Schnelleinträge und Grease the Groove), neueste zuerst. */
+export function workoutsZumStart(eintraege, heute, tage = 7) {
+  const d = new Date(heute + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - (tage - 1));
+  const ab = d.toISOString().slice(0, 10);
+  return eintraege
+    .filter((e) => e.art === "workout" && e.status === "fertig" && e.datum >= ab && e.datum <= heute)
+    .sort((a, b) => (b.datum + (b.startzeit || "")).localeCompare(a.datum + (a.startzeit || "")));
+}
+
+/**
+ * Aufbau eines alten Workouts als neuer Ausgangspunkt: die gewählten Blöcke mit neuen IDs, die Werte von damals als
+ * offene Zeilen (Aufwärmsätze bleiben markiert), ohne Blockdauer. `je_seite` kommt aus der Übung (`uebungMit`).
+ * Stammt es aus einer Vorlage, bleiben `vorlage_id` und `vorlage_block_id`.
+ * @returns {{ bloecke: object[], vorlage_id?: string }}
+ */
+export function aufbauAusWorkout(e, blockIds, neueId, uebungMit = () => null) {
+  const bloecke = (e.bloecke || []).filter((b) => blockIds.includes(b.id)).map((b) => {
+    const { id: _i, dauer_s: _d, dauer_quelle: _q, uebungen, ...rest } = b;
+    return { ...rest, id: neueId(), uebungen: uebungen.map((x) => ({
+      id: neueId(), position: x.position, uebung_id: x.uebung_id,
+      je_seite: uebungMit(x.uebung_id) ? !!uebungMit(x.uebung_id).je_seite : !!x.je_seite,
+      durchgaenge: x.durchgaenge.map((d) => ({ id: neueId(), werte: { ...d.werte }, aufwaermsatz: !!d.aufwaermsatz, abgehakt_am: null })),
+    })) };
+  });
+  return { bloecke: nummeriere(bloecke), ...(e.vorlage_id ? { vorlage_id: e.vorlage_id } : {}) };
 }

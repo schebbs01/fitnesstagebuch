@@ -219,7 +219,8 @@ Außerdem:
 ### Bearbeiten (Workout und Grease the Groove)
 
 - Ein fertiges Workout oder ein Grease-the-Groove-Tag öffnet sich aus der Verlaufsliste und aus „Zuletzt“ in derselben Ansicht wie das laufende Workout, ohne Stoppuhr.
-- Änderbar: Werte, Haken, Satzmenü „…“ (Aufwärmsatz, Löschen), Zeilen und Übungen hinzufügen, Blocknotiz, Dauer, Tag, Name, Notiz. Dazu „Löschen“ für den ganzen Eintrag.
+- Änderbar: Werte, Haken, Satzmenü „…“ (Aufwärmsatz, Löschen), Zeilen, Übungen und **Blöcke** hinzufügen (Blöcke ergänzt 21.12.2026, Micha: z. B. der vergessene Lauf am Ende), Blocknotiz, Dauer, Tag, Name, Notiz. Dazu „Löschen“ für den ganzen Eintrag.
+- **Gespeichert wird erst mit „Speichern“**, „Abbrechen“ verwirft alle Änderungen (Micha, 21.12.2026). Ein nachgetragener Haken bekommt die Uhrzeit von jetzt am Tag des Workouts.
 - Es gilt dieselbe Zählregel: Zeilen ohne Haken werden beim Speichern verworfen.
 - **Tag eines Grease-the-Groove-Tags** (ergänzt 28.11.2026): nicht in die Zukunft und nicht auf einen Tag, an dem schon ein Grease-the-Groove-Tag steht (ein Eintrag je Tag). Die `abgehakt_am` wandern wie beim Abschluss auf den neuen Tag, mit gleicher Uhrzeit. Wandert der Tag von heute weg oder auf heute, verfällt der Start auf dem Gerät.
 - **Die Blockdauer wird beim Bearbeiten nicht neu berechnet.** Sonst ergäbe ein Tage später gesetzter Haken eine Blockdauer von Tagen. Von Hand überschreiben geht.

@@ -38,6 +38,7 @@ const st = {
   schnell: null,              // offener Schnelleintrag (siehe „Schnelleintrag“)
   bearb: null,                // Bearbeiten-Ansicht: { entwurf, felder, menue, loeschFrage }
   gtgAndere: null,            // Feld „Andere Zahl“ auf der Karte: { wert }
+  start: null,                // Bildschirm „Workout starten“: gewähltes Workout aus dem Verlauf, abgewählte Blöcke
   workout: null,              // laufende Ansicht, nur Bedienzustand (siehe „Laufendes Workout“); das Workout selbst steht im Bestand
   fokus: null,                // Feld, das nach dem nächsten Zeichnen den Fokus bekommt
 };
@@ -74,7 +75,7 @@ let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dan
 function zustandZumMerken(nachholen) {
   return {
     ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
-    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout,
+    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start,
     kopieVorUmstellung, nachholen,
   };
 }
@@ -134,7 +135,7 @@ function setzeZustandFort(u) {
   const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
   wiederaufnahme = null;
   if (!z) return;
-  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout"]) if (z[k] !== undefined) st[k] = z[k];
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start"]) if (z[k] !== undefined) st[k] = z[k];
   if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
   nachzuholen = z.nachholen;
   const dateiFehlt = !!st.wh?.dateiFehlt;
@@ -296,7 +297,8 @@ function heuteKnoepfe() {
   if (ew) {
     const z = ew.bloecke.length;
     return `<button class="laeuft" data-a="wAnlegen" ${bereit ? "" : "disabled"}><span class="stack"><span class="eyebrow">Workout angelegt</span>
-      <b>${z} ${z === 1 ? "Block" : "Blöcke"}</b></span><span class="btn primary">Öffnen</span></button>${schnell}`;
+      <b>${z} ${z === 1 ? "Block" : "Blöcke"}</b></span><span class="btn primary">Öffnen</span></button>
+      <div class="row2">${schnell}<button class="btn big secondary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button></div>`;
   }
   return `${schnell}<button class="btn big primary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button>`;
 }
@@ -343,6 +345,7 @@ function oeffneEintrag(id) {
   if (st.herkunft === "verlauf") st.verlaufY = window.scrollY;
   st.gtgAndere = null;
   if (e.art === "schnelleintrag") oeffneSchnelleintrag(e);
+  else if (e.art === "workout" && e.status === "fertig") oeffneKorrektur(e);
   else oeffneBearbeiten(e);
 }
 
@@ -789,14 +792,19 @@ function entwurf() {
 }
 function merkeEntwurf(e) { const k = entwurfSchluessel(); if (k) ls.set(k, e ? JSON.stringify(e) : null); }
 const imEntwurf = () => !!st.workout?.entwurf;
-/** Was die Workout-Ansicht gerade bearbeitet: den Entwurf oder das laufende Workout. */
-const aktuelles = () => (imEntwurf() ? entwurf() : laufendes());
+// Fertiges Workout bearbeiten (Teilschritt 3): Die Ansicht arbeitet auf einer Kopie, gespeichert wird erst mit „Speichern“.
+const imKorrektur = () => !!st.workout?.korr;
+/** Was die Workout-Ansicht gerade bearbeitet: die Kopie eines fertigen Workouts, den Entwurf oder das laufende Workout. */
+const aktuelles = () => (imKorrektur() ? st.workout.korr.kopie : imEntwurf() ? entwurf() : laufendes());
+/** Uhrzeit für einen Haken: im laufenden Workout jetzt, beim Bearbeiten die Uhrzeit von jetzt am Tag des Workouts. */
+const hakenZeitJetzt = () => (imKorrektur() ? ein.hakenZeit(aktuelles().datum) : sp.jetzt());
 const neuerWorkoutZustand = () => ({ schritt: null, felder: {}, texte: {}, menue: null, frage: null, notizOffen: [], y: 0, springe: null });
 const wMg = (x) => wo.messgroessenVon(uebungMit(x.uebung_id), x);
 const UEBERNAHME_MS = 1200;
 let uebernahmeTimer = null;
 
 function schreibeWorkout(e) {
+  if (imKorrektur()) { st.workout.korr.kopie = e; return; }
   if (imEntwurf()) return merkeEntwurf(e);
   schreibe([{ sammlung: "eintraege", daten: { ...e, geaendert_am: sp.jetzt() } }]);
 }
@@ -858,7 +866,9 @@ function vStart() {
   ${vStartAnlegen(bereit)}
   <button class="btn big secondary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout spontan starten</button>
   <p class="small">Die Stoppuhr läuft sofort. Blöcke und Übungen kommen während des Trainings dazu.</p>
-  <div class="spacer"></div>`;
+  ${st.geladen.has("eintraege") ? vStartVerlauf(bereit) : ""}
+  <div class="spacer"></div>
+  ${st.geladen.has("eintraege") ? vStartAktionen(bereit) : ""}`;
 }
 
 function vStartAnlegen(bereit) {
@@ -878,6 +888,7 @@ function vWorkout() {
   if (s?.art === "format") return vWFormat();
   if (s?.art === "wahl") return vWWahl();
   if (s?.art === "plan") return vWPlan();
+  if (imKorrektur()) return vWKorrektur(e);
   if (imEntwurf()) return vWEntwurf(e);
   if (wo.istBeendet(e)) return vWAbschluss(e);
   const p = wo.istPausiert(e);
@@ -985,6 +996,160 @@ function speichereAbschluss() {
   melde(`Workout gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}`);
 }
 
+// ---------- Fertiges Workout bearbeiten (Etappe B, Teilschritt 3) ----------
+
+function oeffneKorrektur(e) {
+  const tag = e.datum === heute() ? "heute" : e.datum === gestern() ? "gestern" : "anders";
+  st.workout = { ...neuerWorkoutZustand(),
+    korr: { id: e.id, kopie: structuredClone(e), dauer_ziffern: null, blockdauer: {}, tag, datum: e.datum, name: e.name || "", notiz: e.notiz || "", frage: null } };
+  st.ansicht = "workout";
+  window.scrollTo(0, 0);
+}
+
+/** Blockdauer beim Bearbeiten: wird nicht neu berechnet, lässt sich aber von Hand setzen (Datenmodell, Abschnitt 9). */
+function vBlockdauer(b) {
+  const k = st.workout.korr;
+  const z = k.blockdauer[b.id] ?? ein.ziffernAusDauer(b.dauer_s);
+  const quelle = b.id in k.blockdauer ? "von Hand" : b.dauer_s == null ? "keine" : b.dauer_quelle === "eingegeben" ? "von Hand" : "aus den Haken";
+  return `<label class="blockdauer"><span class="lbl">Blockdauer <small>(${quelle})</small></span>
+    <input data-b="wKBlockdauer" data-id="${esc(b.id)}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(z))}"></label>`;
+}
+
+function vWKorrektur(e) {
+  const k = st.workout.korr;
+  const original = st.bestand.eintraege.find((x) => x.id === k.id);
+  const ziffern = k.dauer_ziffern ?? ein.ziffernAusDauer(e.dauer_s);
+  const tagChip = (v, l) => chip("wKTag", v, k.tag === v, l);
+  const offen = wo.offeneUebungen(e);
+  const loeschen = k.frage === "loeschen"
+    ? `<div class="hinweis"><span>Dieses Workout wirklich löschen? Alle Blöcke und Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wKLoeschen">Endgültig löschen</button><button class="btn secondary" data-a="wKFrageNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:flex-start" data-a="wKLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Workout löschen</button>`;
+  return `
+  <header class="bar"><button class="link" data-a="wKAbbrechen">Abbrechen</button><h2>Workout bearbeiten</h2><span></span></header>
+  ${schemaHinweis()}
+  ${original ? "" : `<div class="hinweis"><span>Dieses Workout gibt es nicht mehr (auf einem anderen Gerät gelöscht?). Speichern legt es wieder an.</span></div>`}
+  <p class="small">Änderungen gelten erst mit „Speichern“. Sätze ohne Haken werden beim Speichern verworfen.</p>
+  ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Keine Blöcke. Das Workout zählt nur mit seiner Trainingsdauer.</p>`}
+  <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
+  ${offen.length ? `<p class="small">Nicht abgehakt, wird verworfen: ${offen.map((o) => `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`).join(", ")}.</p>` : ""}
+  <label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
+    <input id="k-dauer" data-b="wKDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>
+  <p class="small">Nur Ziffern tippen: 4500 wird 45:00, 10500 wird 1:05:00.</p>
+  <div class="feld"><span class="lbl">Tag</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+    ${k.tag === "anders" ? `<input class="textin" type="date" id="k-datum" data-b="wKDatum" max="${heute()}" value="${esc(k.datum)}">` : ""}</div>
+  <input class="textin" id="k-name" data-b="wKName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
+  <textarea class="textin" id="k-notiz" data-b="wKNotiz" rows="2" placeholder="Notiz zum Workout (optional)">${esc(k.notiz)}</textarea>
+  ${loeschen}
+  <div class="spacer"></div>
+  <div class="actions"><button class="btn big primary" data-a="wKSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
+}
+
+const korrDatum = (k) => (k.tag === "heute" ? heute() : k.tag === "gestern" ? gestern() : k.datum);
+
+function speichereKorrektur() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const k = st.workout.korr;
+  const original = st.bestand.eintraege.find((x) => x.id === k.id) || k.kopie;
+  const sek = (z, wer) => {
+    const s = ein.dauerAusZiffern(z);
+    if (Number.isNaN(s)) throw new Error(`${wer}: bitte prüfen, z. B. 4500 für 45:00.`);
+    return s;
+  };
+  let plan;
+  try {
+    const dauer_s = k.dauer_ziffern == null ? undefined : sek(k.dauer_ziffern, "Trainingsdauer");
+    const blockdauer = Object.fromEntries(Object.entries(k.blockdauer).map(([id, z]) => [id, sek(z, "Blockdauer")]));
+    plan = wo.planeBearbeitet(original, k.kopie, { dauer_s, datum: korrDatum(k), name: k.name, notiz: k.notiz, blockdauer }, { zeit: sp.jetzt(), heute: heute() });
+  } catch (err) { return melde(err.message, { dauer: 6000 }); }
+  schreibe(plan.schreiben);
+  st.workout = null;
+  zurueck();
+  melde(plan.eintrag.datum !== original.datum ? `Gespeichert, jetzt am ${tagKurz(plan.eintrag.datum)}.` : "Gespeichert.");
+}
+
+// ---------- Start aus dem Verlauf (Etappe B, Teilschritt 3) ----------
+
+const neuerStart = () => ({ id: null, ab: [], tage: 7, frage: null });
+
+/** Kurzer Text zu einer Übung im Block: „Push-up: 3 × 20“. */
+function uebungKurz(x) {
+  const ws = x.durchgaenge.filter((d) => !d.aufwaermsatz).map((d) => d.werte);
+  return `${anzeigeName(uebungMit(x.uebung_id))}${ws.length ? ": " + wo.letztesMalText({ saetze: ws }, (w) => ein.werteText(w, x.je_seite)) : ""}`;
+}
+
+function vStartVerlauf(bereit) {
+  const s = st.start || (st.start = neuerStart());
+  const liste = wo.workoutsZumStart(st.bestand.eintraege, heute(), s.tage);
+  const zeilen = liste.map((e) => {
+    const an = s.id === e.id;
+    const titel = [verlauf.tagText(e.datum, heute(), gestern()), e.dauer_s != null ? ein.dauerText(e.dauer_s) : null, e.name].filter(Boolean).join(" · ");
+    const namen = [...new Set(e.bloecke.flatMap((b) => b.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id)))))].join(", ") || "ohne Übungen";
+    const detail = an ? `<div class="sblocks">${e.bloecke.map((b) => `<button class="sblock" data-a="sBlock" data-id="${esc(b.id)}" aria-pressed="${!s.ab.includes(b.id)}">
+        <span class="box" aria-hidden="true"></span><span><b>${esc(b.bezeichnung || wo.FORMAT_NAME[b.format])}</b>
+        <span class="sub">${b.uebungen.map((x) => esc(uebungKurz(x))).join(" · ")}</span></span></button>`).join("")}
+        <p class="small">Häkchen weg: Block kommt nicht mit.</p></div>` : "";
+    return `<button class="zeile swahl" data-a="sWahl" data-id="${esc(e.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(titel)}</b><span class="sub">${esc(namen)}</span></span>
+      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${detail}`;
+  }).join("");
+  return `<section class="sec"><div class="eyebrow">Wie ein früheres Workout · ${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</div>
+    <div class="zeilen">${zeilen || `<p class="small">Kein Workout in diesem Zeitraum.</p>`}</div>
+    ${s.tage === 7 ? `<button class="link" style="align-self:flex-start" data-a="sAelter">Ältere anzeigen</button>` : ""}</section>`;
+}
+
+function startGewaehlt() {
+  const s = st.start;
+  const e = s?.id && st.bestand.eintraege.find((x) => x.id === s.id);
+  if (!e) return null;
+  const ids = e.bloecke.map((b) => b.id).filter((id) => !s.ab.includes(id));
+  return ids.length ? { e, ids } : null;
+}
+
+function vStartAktionen(bereit) {
+  const g = startGewaehlt();
+  if (!g) return "";
+  const s = st.start;
+  if (s.frage === "ersetzen") return `<div class="hinweis"><span>Es gibt schon ein angelegtes Workout, das noch nicht gestartet ist. Durch den gewählten Aufbau ersetzen?</span>
+    <div class="zeilen"><button class="btn danger" data-a="sErsetzen">Ersetzen</button><button class="btn secondary" data-a="sFrageNein">Behalten</button></div></div>`;
+  return `<div class="actions"><div class="row2"><button class="btn big secondary" data-a="sAnpassen" ${bereit ? "" : "disabled"}>Anpassen</button>
+    <button class="btn big primary" data-a="sStarten" ${bereit ? "" : "disabled"}>Starten</button></div></div>`;
+}
+
+function aufbauGewaehlt() {
+  const g = startGewaehlt();
+  return g ? wo.aufbauAusWorkout(g.e, g.ids, sp.neueId, uebungMit) : null;
+}
+
+/** „Starten“: Stoppuhr läuft sofort, die Werte von damals sind offene Zeilen. */
+function starteAusVerlauf() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const a = aufbauGewaehlt();
+  if (!a) return melde("Bitte mindestens einen Block wählen.");
+  let plan;
+  try { plan = wo.planeWorkoutStart({ datum: heute(), bloecke: a.bloecke, vorlage_id: a.vorlage_id }, st.bestand.eintraege, zeitUndId()); } catch (e) { return melde(e.message); }
+  schreibe(plan.schreiben);
+  st.start = null;
+  st.workout = neuerWorkoutZustand();
+  st.ansicht = "workout";
+  window.scrollTo(0, 0);
+  melde("Workout gestartet.");
+}
+
+/** „Anpassen“: der Aufbau wird zum angelegten Workout, die Stoppuhr startet erst mit „Starten“. */
+function passeAusVerlaufAn(ersetzen = false) {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  if (laufendes()) return melde("Es läuft schon ein Workout.");
+  const a = aufbauGewaehlt();
+  if (!a) return melde("Bitte mindestens einen Block wählen.");
+  const ew = entwurf();
+  if (ew && ew.bloecke.length && !ersetzen) { st.start.frage = "ersetzen"; return; }
+  merkeEntwurf(a);
+  st.start = null;
+  st.workout = { ...neuerWorkoutZustand(), entwurf: true };
+  st.ansicht = "workout";
+  window.scrollTo(0, 0);
+}
+
 /** „Workout anlegen“: dieselben Blöcke wie im laufenden Workout, aber ohne Uhr und ohne Abhaken. */
 function vWEntwurf(e) {
   const verwerfen = st.workout.frage === "verwerfen"
@@ -1032,7 +1197,7 @@ function vWBlock(e, b) {
       const mg = wMg(x);
       let nr = 0;
       const d0 = x.durchgaenge[0];
-      const zeit = einmal && !plan && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
+      const zeit = einmal && !plan && !imKorrektur() && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
         ? `<button class="link" style="align-self:flex-start" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit seit Start übernehmen (<span data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>)</button>` : "";
       return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
         ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
@@ -1044,7 +1209,7 @@ function vWBlock(e, b) {
   const fuss = `<div class="wbfuss">${einmal ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
       ${notizOffen ? "" : `<button class="link" data-a="wNotizAuf" data-id="${esc(b.id)}">+ Notiz</button>`}</div>
     ${notizOffen ? `<textarea class="textin notiz" id="notiz-${esc(b.id)}" data-b="wText" data-k="notiz:${esc(b.id)}" rows="2" placeholder="${b.format === "frei" ? "Ablauf notieren, z. B. 3 Runden auf Zeit" : "Notiz zum Block"}">${esc(textWert("notiz"))}</textarea>` : ""}`;
-  return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}</article>`;
+  return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() ? vBlockdauer(b) : ""}</article>`;
 }
 
 function vWFormat() {
@@ -1176,7 +1341,7 @@ function starteEntwurf() {
   const ew = entwurf();
   if (!ew?.bloecke.length) return melde("Erst einen Block hinzufügen.");
   let plan;
-  try { plan = wo.planeWorkoutStart({ datum: heute(), bloecke: ew.bloecke }, st.bestand.eintraege, zeitUndId()); } catch (e) { return melde(e.message); }
+  try { plan = wo.planeWorkoutStart({ datum: heute(), bloecke: ew.bloecke, vorlage_id: ew.vorlage_id }, st.bestand.eintraege, zeitUndId()); } catch (e) { return melde(e.message); }
   schreibe(plan.schreiben);
   merkeEntwurf(null);
   st.workout = neuerWorkoutZustand();
@@ -1186,12 +1351,31 @@ function starteEntwurf() {
 }
 
 const workoutAktionen = {
-  workoutStartseite: () => { if (laufendes()) { if (!st.workout || imEntwurf()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; } else st.ansicht = "start"; },
+  workoutStartseite: () => { if (laufendes()) { if (!st.workout || imEntwurf() || imKorrektur()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; } else { st.start = neuerStart(); st.ansicht = "start"; } },
+  sWahl: (el) => { const s = st.start; if (s.id === el.dataset.id) { s.id = null; } else { s.id = el.dataset.id; s.ab = []; } s.frage = null; },
+  sBlock: (el) => { const s = st.start; s.ab = s.ab.includes(el.dataset.id) ? s.ab.filter((x) => x !== el.dataset.id) : [...s.ab, el.dataset.id]; },
+  sAelter: () => { st.start.tage = 30; },
+  sStarten: starteAusVerlauf,
+  sAnpassen: () => passeAusVerlaufAn(false),
+  sErsetzen: () => passeAusVerlaufAn(true),
+  sFrageNein: () => { st.start.frage = null; },
+  wKAbbrechen: () => { clearTimeout(uebernahmeTimer); st.workout = null; zurueck(); },
+  wKTag: (el) => { const k = st.workout.korr; k.tag = el.dataset.v; if (k.tag === "anders" && !k.datum) k.datum = heute(); },
+  wKSpeichern: speichereKorrektur,
+  wKLoeschFrage: () => { st.workout.korr.frage = "loeschen"; },
+  wKFrageNein: () => { st.workout.korr.frage = null; },
+  wKLoeschen: () => {
+    if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+    schreibe([{ sammlung: "eintraege", id: st.workout.korr.id, loeschen: true }]);
+    st.workout = null;
+    zurueck();
+    melde("Workout gelöscht.");
+  },
   workoutStarten: starteWorkout,
   wAnlegen: oeffneEntwurf,
   wEntwurfStarten: starteEntwurf,
   wEntwurfVerwerfen: () => { clearTimeout(uebernahmeTimer); merkeEntwurf(null); st.workout = null; st.ansicht = "start"; melde("Angelegtes Workout verworfen."); },
-  workoutFortsetzen: () => { if (!st.workout || imEntwurf()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
+  workoutFortsetzen: () => { if (!st.workout || imEntwurf() || imKorrektur()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
   wUebersicht: () => { st.workout.menue = null; st.workout.frage = null; st.ansicht = "heute"; },
   wPause: () => { aendereWorkout((e) => wo.pausieren(e, sp.jetzt())); },
   wWeiter: () => { aendereWorkout((e) => wo.weiter(e, sp.jetzt())); },
@@ -1217,7 +1401,7 @@ const workoutAktionen = {
   wHaken: (el) => {
     const fehler = zeilenFehler(el.dataset.id);
     if (fehler) return melde(fehler);
-    aendereWorkout((e) => wo.hakenUmschalten(e, el.dataset.id, sp.jetzt())); // echte Uhrzeit, auch nach Mitternacht
+    aendereWorkout((e) => wo.hakenUmschalten(e, el.dataset.id, hakenZeitJetzt())); // echte Uhrzeit, auch nach Mitternacht
   },
   wMenue: (el) => { st.workout.menue = st.workout.menue === el.dataset.id ? null : el.dataset.id; },
   wAufw: (el) => { aendereWorkout((e) => wo.aufwaermsatzUmschalten(e, el.dataset.id)); st.workout.menue = null; },
@@ -1227,7 +1411,7 @@ const workoutAktionen = {
   wAblauf: (el) => { aendereWorkout((e) => wo.ablaufSetzen(e, el.dataset.id, el.dataset.v)); },
   wAlle: (el) => {
     let r = null;
-    aendereWorkout((e) => (r = wo.alleAbhaken(e, el.dataset.id, sp.jetzt())).eintrag);
+    aendereWorkout((e) => (r = wo.alleAbhaken(e, el.dataset.id, hakenZeitJetzt())).eintrag);
     if (r?.ohneWert) melde(`${r.ohneWert} ${r.ohneWert === 1 ? "Satz ohne Wert bleibt" : "Sätze ohne Wert bleiben"} offen.`, { dauer: 5000 });
   },
   wZeitStart: (el) => {
@@ -1690,7 +1874,7 @@ function zeichne() {
   if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
   // Das laufende Workout ist weg (verworfen, oder auf einem anderen Weg gelöscht): zurück zur Startseite.
   if (st.ansicht === "workout" && imEntwurf() && !entwurf()) { st.ansicht = "start"; st.workout = null; }
-  if (st.ansicht === "workout" && !imEntwurf() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
+  if (st.ansicht === "workout" && !imEntwurf() && !imKorrektur() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
   // Läuft schon ein Workout (z. B. auf einem anderen Gerät gestartet), wird hier nichts mehr angelegt.
   if (st.ansicht === "workout" && imEntwurf() && st.geladen.has("eintraege") && laufendes()) st.workout = neuerWorkoutZustand();
   if (st.ansicht === "start" && st.geladen.has("eintraege") && laufendes()) st.ansicht = "workout";
@@ -2013,6 +2197,11 @@ document.addEventListener("input", (ev) => {
       return;
     }
     if (b === "wText") { w.texte[el.dataset.k] = el.value; planeUebernahme(); return; }
+    if (w.korr && b === "wKDauer") { const z = ein.nurZiffern(el.value); w.korr.dauer_ziffern = z; el.value = ein.ziffernAnzeige(z); return; }
+    if (w.korr && b === "wKBlockdauer") { const z = ein.nurZiffern(el.value); w.korr.blockdauer[el.dataset.id] = z; el.value = ein.ziffernAnzeige(z); return; }
+    if (w.korr && b === "wKDatum") { w.korr.datum = el.value; return; }
+    if (w.korr && b === "wKName") { w.korr.name = el.value; return; }
+    if (w.korr && b === "wKNotiz") { w.korr.notiz = el.value; return; }
     if (w.abschluss && b === "wAbDauer") { const z = ein.nurZiffern(el.value).slice(0, 6); w.abschluss.dauer_ziffern = z; el.value = ein.ziffernAnzeige(z); return; }
     if (w.abschluss && b === "wAbDatum") { w.abschluss.datum = el.value; return; }
     if (w.abschluss && b === "wAbName") { w.abschluss.name = el.value; return; }

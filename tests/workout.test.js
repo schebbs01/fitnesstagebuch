@@ -477,3 +477,71 @@ test("Alle abhaken im Abschluss: alle Blöcke, Uhrzeit des Endes, Zeilen ohne We
   assert.equal(r.ohneWert, 1);
   assert.equal(r.eintrag.bloecke[1].uebungen[0].durchgaenge[0].abgehakt_am, plus(T0, 900));
 });
+
+// ---------- Bearbeiten und Start aus dem Verlauf (Teilschritt 3) ----------
+
+function gespeichert() {
+  const e = w.beenden(trainiert(), plus(T0, 1800));
+  return w.planeAbschluss(e, { datum: "2026-12-20" }, { zeit: plus(T0, 1900), heute: "2026-12-20" }).eintrag;
+}
+
+test("Bearbeiten: Dauer nur bei Änderung eingegeben, Blockdauer nicht neu berechnet, von Hand eingegeben", () => {
+  const original = gespeichert();
+  const z = { zeit: plus(T0, 5000), heute: "2026-12-21" };
+  let kopie = structuredClone(original);
+  // Haken später nachgetragen: Blockdauer bleibt trotzdem
+  kopie = w.zeileHinzufuegen(kopie, kopie.bloecke[0].uebungen[0].id, ids());
+  const neu = kopie.bloecke[0].uebungen[0].durchgaenge[3];
+  kopie = w.hakenUmschalten(kopie, neu.id, plus(T0, 4000));
+  let f = w.planeBearbeitet(original, kopie, { datum: "2026-12-20" }, z).eintrag;
+  assert.equal(f.dauer_quelle, "stoppuhr");
+  assert.equal(f.dauer_s, 1800);
+  assert.equal(f.bloecke[0].uebungen[0].durchgaenge.length, 4);
+  assert.deepEqual(f.bloecke.map((b) => b.dauer_s), [180, 60]);
+  f = w.planeBearbeitet(original, kopie, { dauer_s: 2400, datum: "2026-12-20", blockdauer: { [kopie.bloecke[0].id]: 300, [kopie.bloecke[1].id]: null } }, z).eintrag;
+  assert.equal(f.dauer_s, 2400);
+  assert.equal(f.dauer_quelle, "eingegeben");
+  assert.deepEqual(f.bloecke.map((b) => [b.dauer_s, b.dauer_quelle]), [[300, "eingegeben"], [undefined, undefined]]);
+  assert.equal(f.status, "fertig");
+  ohneUndefined(f);
+});
+
+test("Bearbeiten: offene Zeilen verworfen, anderer Tag verschiebt alles, Name und Notiz", () => {
+  const original = gespeichert();
+  let kopie = structuredClone(original);
+  kopie = w.blockHinzufuegen(kopie, { format: "klassisch", uebung: pushup, zeilen: [{ wiederholungen: 10 }] }, ids()); // offen
+  const f = w.planeBearbeitet(original, kopie, { datum: "2026-12-19", name: "Abend", notiz: " müde " }, { zeit: plus(T0, 5000), heute: "2026-12-21" }).eintrag;
+  assert.equal(f.bloecke.length, 2);
+  assert.equal(f.datum, "2026-12-19");
+  assert.equal(f.startzeit, new Date(ms(T0) - 86400000).toISOString());
+  assert.equal(f.name, "Abend");
+  assert.equal(f.notiz, "müde");
+  assert.throws(() => w.planeBearbeitet(original, kopie, { datum: "2026-12-22" }, { zeit: T0, heute: "2026-12-21" }), /Zukunft/);
+});
+
+test("Start aus dem Verlauf: nur fertige Workouts der letzten 7 bzw. 30 Tage, neueste zuerst", () => {
+  const e = (id, datum, art = "workout", status = "fertig") => ({ id, art, status, datum, startzeit: datum + "T08:00:00.000Z", bloecke: [] });
+  const liste = [e("a", "2026-12-21"), e("b", "2026-12-15"), e("c", "2026-12-14"), e("d", "2026-11-22"), e("e", "2026-11-21"),
+    e("s", "2026-12-20", "schnelleintrag"), e("g", "2026-12-20", "gtg"), e("l", "2026-12-21", "workout", "laufend")];
+  assert.deepEqual(w.workoutsZumStart(liste, "2026-12-21").map((x) => x.id), ["a", "b"]);
+  assert.deepEqual(w.workoutsZumStart(liste, "2026-12-21", 30).map((x) => x.id), ["a", "b", "c", "d"]);
+});
+
+test("Aufbau aus einem alten Workout: gewählte Blöcke, neue IDs, Werte als offene Zeilen, ohne Blockdauer", () => {
+  const alt = gespeichert();
+  const neueId = ids();
+  const a = w.aufbauAusWorkout(alt, [alt.bloecke[0].id], () => "n" + neueId(), (id) => (id === "u-swing" ? swing : null));
+  assert.equal(a.bloecke.length, 1);
+  const b = a.bloecke[0];
+  assert.notEqual(b.id, alt.bloecke[0].id);
+  assert.equal(b.dauer_s, undefined);
+  assert.equal(b.position, 0);
+  assert.deepEqual(b.uebungen[0].durchgaenge.map((d) => [d.werte.wiederholungen, d.abgehakt_am]), [[10, null], [10, null], [10, null]]);
+  // daraus starten: Stoppuhr ab jetzt, alles offen
+  const e = w.planeWorkoutStart({ datum: "2026-12-21", bloecke: a.bloecke }, [], { zeit: plus(T0, 86400), neueId }).eintrag;
+  assert.equal(e.bloecke[0].uebungen[0].uebung_id, "u-swing");
+  assert.ok(w.hatOffeneZeilen(e.bloecke[0]));
+  ohneUndefined(e);
+  // aus einer Vorlage: Verweis bleibt
+  assert.equal(w.aufbauAusWorkout({ ...alt, vorlage_id: "v1" }, [], neueId).vorlage_id, "v1");
+});
