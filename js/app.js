@@ -1092,7 +1092,7 @@ function vStartVerlauf(bereit) {
     return `<button class="zeile swahl" data-a="sWahl" data-id="${esc(e.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(titel)}</b><span class="sub">${esc(namen)}</span></span>
       <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${detail}`;
   }).join("");
-  return `<section class="sec"><div class="eyebrow">Früheres Workout wiederholen · ${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</div>
+  return `<section class="sec"><div class="eyebrow">Workout wiederholen · ${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</div>
     <div class="zeilen">${zeilen || `<p class="small">Kein Workout in diesem Zeitraum.</p>`}</div>
     ${s.tage === 7 ? `<button class="link" style="align-self:flex-start" data-a="sAelter">Ältere anzeigen</button>` : ""}</section>`;
 }

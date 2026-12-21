@@ -523,7 +523,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
   - „Anpassen“ bei schon angelegtem Workout fragt „Ersetzen“ oder „Behalten“.
   - Ist ein Workout angelegt, zeigt die Startseite neben dessen Karte weiter „Workout starten“. Vorher ersetzte die Karte den Knopf, dann war der Start aus dem Verlauf nicht erreichbar.
   - Kein Suchfeld wie in der Skizze: Bei 7 bzw. 30 Tagen ist die Liste kurz. Kommt mit „Meine Workouts“ in Etappe C, falls nötig.
-- **Beschriftung nach der Prüfung am iPhone (Micha, 21.12.2026), Fassung 0.9.1:** „Leeres Workout spontan starten“ heißt „Leeres Workout starten“, die Liste „Wie ein früheres Workout“ heißt „Früheres Workout wiederholen“ (Michas Vorschlag „Frühere Workouts“, ergänzt um das Wozu). Kürzer und eindeutiger.
+- **Beschriftung nach der Prüfung am iPhone (Micha, 21.12.2026), Fassung 0.9.1:** „Leeres Workout spontan starten“ heißt „Leeres Workout starten“, die Liste „Wie ein früheres Workout“ heißt „Workout wiederholen“ (Micha, 0.9.2). Kürzer und eindeutiger.
 - **Im Browser geprüft (Testkonto):** Bearbeiten öffnen und abbrechen; Liste 7 und 30 Tage; Workout wählen, Block ab- und wieder anwählen; „Starten“ (Werte von damals offen, Uhr ab 0:00); abschließen; Bearbeiten mit geändertem Wert, „+ Satz“ mit Haken, neuem Block, Blockdauer von Hand, Dauer, Tag Gestern, Speichern und erneut geöffnet (alles da); „Anpassen“ mit Rückfrage „Ersetzen“; Neustart mitten im Bearbeiten (Kopie und Name bleiben); Workout löschen mit Rückfrage.
 
 ## Parkplatz
