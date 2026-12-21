@@ -165,9 +165,9 @@ Regeln:
 | Weg | Was passiert | Stoppuhr |
 |---|---|---|
 | **Spontan starten** | leeres Workout, Blöcke kommen während des Trainings dazu | läuft sofort |
-| **Workout anlegen** | Blöcke vorher eintragen, dann „Starten“ oder „Für später speichern“ (wird eine Vorlage, Abschnitt 11) | erst mit „Starten“ |
+| **Workout anlegen** | Blöcke vorher eintragen, dann „Starten“ oder „Für später speichern“ (wird eine Vorlage, Abschnitt 11; der Knopf heißt „Speichern“, Micha 21.12.2026) | erst mit „Starten“ |
 | **Aus „Meine Workouts“ starten** | Aufbau aus der Vorlage, Werte vom letzten Durchlauf, Blöcke abwählbar, vorher „Anpassen“ möglich | erst mit „Starten“ |
-| **Aus dem Verlauf starten** | ein Workout der letzten 7 Tage („Ältere anzeigen“: 30 Tage) als Ausgangspunkt, die Werte von damals werden zu offenen Zeilen. Schnelleinträge und Grease-the-Groove-Tage erscheinen dort nicht. Stammt es aus einer Vorlage, werden `vorlage_id` und `vorlage_block_id` übernommen. | erst mit „Starten“ |
+| **Aus dem Verlauf starten** | ein Workout der letzten 7 Tage („Ältere anzeigen“: 30 Tage) als Ausgangspunkt, so wie es war: die Werte von damals werden zu offenen Zeilen. Schnelleinträge und Grease-the-Groove-Tage erscheinen dort nicht. Stammt es aus einer Vorlage, werden `vorlage_id` und `vorlage_block_id` übernommen; es zählt als Durchlauf der Vorlage (Regel für die Frage nach dem Abschluss in Abschnitt 11). | erst mit „Starten“ |
 | **Schnelleintrag** | eine Übung mit Werten, ohne Stoppuhr | keine |
 | **Grease the Groove** | Tageszähler für eine Übung, ein Tipp je Satz | keine |
 
@@ -314,20 +314,22 @@ Die Vorlage legt den **Aufbau** fest (Blöcke, Übungen, Zeilen). `je_seite` wir
 
 Eine Vorlage entsteht **nur auf ausdrückliche Wahl.** Ein Name allein speichert nichts.
 
-- **„Für später speichern“** beim Anlegen. „Starten“ beim Anlegen speichert keine Vorlage.
+- **„Für später speichern“** beim Anlegen, in der App beschriftet mit **„Speichern“** (Micha, 21.12.2026). „Starten“ beim Anlegen speichert keine Vorlage. Den Knopf gibt es nur in einem frisch angelegten Workout, nicht nach „Anpassen“ (aus einer Vorlage oder aus dem Verlauf). Der Name aus „Workout anlegen“ wird der Name der Vorlage.
 - **Frage nach dem Abschluss: „Als Vorlage speichern?“** Gefragt wird nur, wenn das Workout spontan war (nicht aus einer Vorlage, dazu zählt auch ein Start aus dem Verlauf ohne Vorlage) **oder** der Aufbau von der Vorlage abweicht. Nicht bei Schnelleintrag und Grease the Groove.
-  - Bei „Ja“ und Workout aus einer Vorlage: Auswahl „Vorlage aktualisieren“ oder „Neue Vorlage anlegen“. Sonst direkt eine neue Vorlage.
+  - Die Frage erscheint als eigener Bildschirm nach „Speichern“ im Abschluss, wie in der Skizze (Micha, 21.12.2026). Antworten: „Vorlage aktualisieren“ und „Neue Vorlage anlegen“ bei einem Workout aus einer Vorlage, sonst „Als Vorlage speichern“; dazu immer „Nein“.
+  - **Start aus dem Verlauf eines Workouts aus einer Vorlage** (Micha, 21.12.2026): Es wird so wiederholt, wie es war, und bleibt mit der Vorlage verbunden. Weniger Blöcke, Übungen oder Zeilen als in der Vorlage zählen dann **nicht** als Abweichung, nur Hinzugefügtes und geändertes Format oder geänderter Ablauf. Gefragt wird dann nur „Neue Vorlage anlegen“ oder „Nein“, kein „Vorlage aktualisieren“: Sonst würde die Vorlage durch die Wiederholung eines kurzen Tages kleiner. Die Vorlage selbst ändert ein Start aus „Meine Workouts“.
   - **Gespeichert wird der Aufbau, wie er geplant war,** also mit den offenen Zeilen. Abgehakte Zeilen bringen ihre Werte mit, offene ihre Werte bzw. Platzhalter. Sonst würde aus 3 × 10 nach einem schwachen Tag eine Vorlage mit 2 Sätzen.
   - „Vorlage aktualisieren“ setzt `werte_geaendert_am` **nicht**. Blöcke mit `vorlage_block_id` behalten ihre ID, neue Blöcke bekommen eine neue.
   - Nach „Neue Vorlage anlegen“ verweist das Workout auf die neue Vorlage (`vorlage_id`, `vorlage_block_id`). So zählt es als ihr erster Durchlauf.
-- **In der Verwaltung:** neu anlegen, ändern, löschen.
+- **In der Verwaltung:** neu anlegen, ändern, löschen. Löschen kommt schon in Etappe C (Micha, 21.12.2026), Ändern in Etappe D.
 
 **Was als Abweichung zählt:** Block, Übung oder Zeile hinzugefügt oder gelöscht, Format oder Ablauf geändert. Verglichen wird über `vorlage_block_id`. Nicht als Abweichung zählen: geänderte Werte, beim Start abgewählte Blöcke (`abgewaehlt` am Eintrag) und nicht abgehakte Zeilen.
 
 ### Starten
 
-- Blöcke lassen sich vor dem Start abwählen. **„Anpassen“** ändert nur das heutige Workout, nie die Vorlage. Dort gibt es keine Speicherfunktion, „Workout löschen“ heißt dort „Abbrechen“. Die Stoppuhr startet erst mit „Starten“.
+- Blöcke lassen sich vor dem Start abwählen. Das Workout trägt den Namen der Vorlage, im Abschluss änderbar. **„Anpassen“** ändert nur das heutige Workout, nie die Vorlage. Dort gibt es keine Speicherfunktion, „Workout löschen“ heißt dort „Abbrechen“. Die Stoppuhr startet erst mit „Starten“.
 - Das Workout merkt sich `vorlage_id`, jeder Block seine `vorlage_block_id`, der Eintrag die abgewählten Blöcke in `abgewaehlt`.
+- **Tagesform:** Wer heute weniger Sätze schafft, lässt sie einfach offen. Offene Zeilen zählen nicht und sind keine Abweichung; beim nächsten Start stehen sie als gekennzeichnete leere Zeile da. Eine Zeile beim Anpassen zu löschen ist dagegen eine Abweichung, dann kommt die Frage.
 
 **Werte beim Start**, je Block der Vorlage:
 
@@ -335,7 +337,7 @@ Eine Vorlage entsteht **nur auf ausdrückliche Wahl.** Ein Name allein speichert
 2. Gibt es keinen, oder wurde die Vorlage danach in der Verwaltung geändert (`werte_geaendert_am` liegt nach der `endzeit` dieses Eintrags): **Werte aus der Vorlage.**
 3. Sonst **Werte vom letzten Durchlauf.** Die Übungen werden über `uebung_id` zugeordnet, steht dieselbe Übung zweimal im Block, über die Position. Zeile für Zeile:
    - wurde beim letzten Mal gemacht → offene Zeile mit diesen Werten;
-   - wurde beim letzten Mal nicht gemacht → leere offene Zeile mit `platzhalter` aus der Vorlage und `zuletzt_offen` = ja.
+   - wurde beim letzten Mal nicht gemacht → leere offene Zeile mit `platzhalter` aus der Vorlage und `zuletzt_offen` = ja. Ein Tipp auf den Haken übernimmt den Platzhalter, „Alle abhaken“ ebenso (21.12.2026).
    - Die Zahl der Zeilen bestimmt immer die Vorlage.
 
 Beispiel: Vorlage 3 × 10 Get-ups, gemacht 10 und 8 → der nächste Start zeigt 10, 8 und eine gekennzeichnete leere Zeile mit Platzhalter 10.
@@ -500,7 +502,7 @@ Jede Etappe ist am iPhone ausprobierbar und wird dort abgenommen, bevor die näc
 |---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, `meta` und Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen anlegen, umbenennen, einer anderen Trainingsart zuordnen, Messgrößen ergänzen und abwählen, „je Seite“ ändern solange die Übung keine Einträge hat, Übungen und Trainingsarten ohne Verweise löschen (inkl. zweite Übung einer eigenständigen Trainingsart); Kern der Bearbeiten-Ansicht (Satzzeilen, Haken, Satzmenü); Schnelleintrag; Grease the Groove; einfache Startseite mit „Zuletzt“; Verlaufsliste mit Bearbeiten und Löschen. Läuft im **Testkonto**. | Schnelleintrag in 2 Tipps; vorbefüllte Felder werden beim Antippen markiert; offline erfasst kommt an; Export und Wiederherstellen ergeben denselben Bestand; eine Schemaänderung legt eine Kopie an. |
 | **B Training erfassen** | „Workout anlegen“ ohne „Für später speichern“ (vorgezogen, Micha 20.12.2026), laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, drei Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, „Alle abhaken“, Blockdauer, Abschluss, Bearbeiten fertiger Workouts, **Start aus dem Verlauf**. Danach **echte Nutzung im echten Konto.** | Ein echtes Training komplett erfasst; Stoppuhr übersteht Sperre und Schließen; Schwelle für gesammeltes Abhaken passt. |
-| **C Vorlagen** | „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf mit Kennzeichnung, Frage nach dem Abschluss. | Zwei Durchläufe derselben Vorlage; Frage erscheint nur bei spontanem oder geändertem Workout. |
+| **C Vorlagen** | „Für später speichern“, „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf mit Kennzeichnung, Frage nach dem Abschluss, Vorlage löschen (vorgezogen aus D). | Zwei Durchläufe derselben Vorlage; Frage erscheint nur bei spontanem oder geändertem Workout. |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung (Übungen, Trainingsarten, Vorlagen) mit Lösch- und Archivregeln, je Seite nachträglich ändern. | Summen stimmen mit eigener Erwartung überein (je Seite, Aufwärmsatz, archiviert). |
 
 **Zu Beginn von Etappe A:** die 8 Testeinträge im echten Konto in der Firebase-Konsole löschen (Micha). **Zu Beginn von Etappe B:** Wechsel ins echte Konto.

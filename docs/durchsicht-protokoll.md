@@ -530,6 +530,27 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 
 - **Etappe C beginnt, bevor Etappe B mit einem echten Training abgenommen ist** (Micha). Grund: etwa eine Woche kein Training möglich. Die Teile von B sind einzeln am iPhone geprüft; offen ist nur, was sich erst im echten Training zeigt (Blockdauern, lange Sperre). Die Abnahme wird nachgeholt, Fehler daraus haben Vorrang vor Etappe C. Ausnahme von der Spielregel „Eine Etappe nach der anderen“.
 
+### 21.12.2026, Etappe C: Zuschnitt und offene Fragen
+
+- **Drei Teilschritte** (Micha), jeder einzeln am iPhone geprüft: **1** Vorlage anlegen und daraus starten („Speichern“ in „Workout anlegen“, Liste „Meine Workouts“ auf „Workout starten“, Blöcke abwählen, „Anpassen“, Werte zunächst aus der Vorlage, „Vorlage löschen“). **2** Werte vom letzten Durchlauf mit gekennzeichneten leeren Zeilen. **3** Frage nach dem Abschluss. Grund für die Reihenfolge: Käme „Speichern“ vor der Liste, verschwände ein geplantes Workout im echten Konto in einer Vorlage, die sich nirgends öffnen lässt.
+- **Knopf „Speichern“ statt „Für später speichern“** (Micha). Kürzer; daneben steht „Starten“, der Unterschied ist klar.
+- **Vorlage löschen vorgezogen aus D** (Micha), mit der Archivregel: Verweisen Einträge auf die Vorlage, wird sie archiviert, sonst gelöscht. Ändern bleibt in D. Grund wie beim Löschen von Übungen in Etappe A: Eine versehentlich gespeicherte Vorlage stünde sonst bis D im echten Konto.
+- **Frage nach dem Abschluss als eigener Bildschirm nach „Speichern“** (Micha, wie in der Skizze). Die Antwort „Nein“ braucht es, weil die App von sich aus fragt und das Workout dann schon gespeichert ist.
+- **„Workout wiederholen“ wiederholt den Tag, so wie er war** (Micha, Variante A). Stammt das Workout aus einer Vorlage, bleibt die Verbindung: Die Werte zählen als Durchlauf der Vorlage. Lücke im Datenmodell, die Claude gefunden hat: Ein fertiges Workout hat nur die gemachten Sätze. Ohne Sonderregel hätte die Wiederholung als „Satz gelöscht“ gegolten, und „Vorlage aktualisieren“ hätte 3 × 10 auf 2 Sätze verkleinert. Deshalb zählt bei einer Wiederholung aus dem Verlauf nur Hinzugefügtes oder ein geändertes Format bzw. ein geänderter Ablauf als Abweichung, und angeboten wird nur „Neue Vorlage anlegen“. Verworfen: Variante B (Wiederholung zählt als spontan), weil dann die Frage nach jeder Wiederholung käme und die Werte nicht in die Vorlage einflössen.
+- **Tagesform** (Frage von Micha): „Anpassen“ ändert nur das heutige Workout. Für weniger Sätze als geplant ist der bessere Weg, sie offen zu lassen: Das ist keine Abweichung, es kommt keine Frage, und beim nächsten Mal steht der Satz gekennzeichnet da.
+- **Festgelegt ohne Rückfrage, Micha nicht widersprochen:** Ein Workout aus einer Vorlage trägt deren Namen, eine neue Vorlage den Namen des Workouts. „Speichern“ nur in einem frisch angelegten Workout, nicht nach „Anpassen“. Haken und „Alle abhaken“ übernehmen den Platzhalter.
+- **Keine neue Schemaversion:** Alle Felder (`vorlagen`, `abgewaehlt`, `vorlage_block_id`, `platzhalter`, `zuletzt_offen`, `werte_geaendert_am`) stehen schon im Datenmodell.
+
+### 21.12.2026, Etappe C, Teilschritt 1: Vorlage anlegen und daraus starten (Fassung 0.10.0)
+
+- **Festgelegt ohne Rückfrage:**
+  - „Meine Workouts“ steht auf „Workout starten“ zwischen „Leeres Workout starten“ und „Workout wiederholen“ und funktioniert wie diese Liste: wählen, Blöcke mit Häkchen abwählen, dann „Anpassen“ oder „Starten“. Ohne Namen zeigt eine Vorlage ihre Übungen als Titel. Kein Suchfeld (wie in B).
+  - „Anpassen“ öffnet „Workout anpassen“ mit dem Hinweis, dass die Vorlage bleibt, wie sie ist. Gilt auch für „Anpassen“ aus dem Verlauf (dann ohne Vorlagenhinweis). Das Gerät merkt sich am Entwurf `angepasst`, damit dort kein „Speichern“ erscheint.
+  - „Speichern“ übernimmt vorher getippte Werte, legt die Vorlage an, löscht den Entwurf und kehrt zu „Workout starten“ zurück („… unter ‚Meine Workouts‘ gespeichert“).
+  - Vorlage löschen im neuen Reiter „Vorlagen“ der Verwaltung, jede Zeile mit „Löschen“ und Rückfrage. Die Rückfrage nennt die Zahl der Workouts aus der Vorlage. Auch ein laufendes Workout zählt als Verweis. Archivierte Vorlagen erscheinen nirgends; „Wieder einblenden“ kommt bei Bedarf in D.
+  - „Zuletzt gemacht“ zählt nur fertige Workouts aus der Vorlage. Noch nie gemachte stehen oben, die neueste zuerst.
+- **Im Browser geprüft (Testkonto):** Workout anlegen mit Name, zwei Blöcken und frisch getipptem Wert, „Speichern“ (Wert kommt mit); Vorlage wählen, Block abwählen, „Anpassen“ (kein „Speichern“), „Starten“ (Eintrag mit `vorlage_id`, `vorlage_block_id`, `abgewaehlt`, Name, 3 offene Zeilen); Abschluss mit vorbefülltem Namen; Sortierung (noch nie gemacht oben, dann „zuletzt Heute“); „Anpassen“ aus dem Verlauf ohne „Speichern“; Löschen einer Vorlage mit Workout (archiviert) und ohne (gelöscht); vier Reiter bei 375 Pixel Breite.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

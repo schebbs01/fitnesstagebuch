@@ -22,12 +22,14 @@ export const laufendesWorkout = (eintraege) => eintraege.find((e) => e.art === "
  * „Starten“: Eintrag mit `status` laufend, `startzeit` jetzt. Spontan ohne Blöcke, nach „Workout anlegen“ mit den
  * Blöcken des Entwurfs; deren Zeilen sind alle offen. Läuft schon eins, Fehler (nur eins gleichzeitig).
  */
-export function planeWorkoutStart({ datum, bloecke = [], vorlage_id = null }, eintraege, { zeit, neueId }) {
+export function planeWorkoutStart({ datum, bloecke = [], vorlage_id = null, abgewaehlt = null, name = "" }, eintraege, { zeit, neueId }) {
   if (laufendesWorkout(eintraege)) throw new Error("Es läuft schon ein Workout.");
   if (!datum) throw new Error("Bitte einen Tag angeben.");
   const offen = nummeriere(kopie(bloecke)).map((b) => ({ ...b, uebungen: nummeriere(b.uebungen || []).map((x) => ({
     ...x, durchgaenge: (x.durchgaenge || []).map((d) => ({ ...d, abgehakt_am: null })) })) }));
   const e = { id: neueId(), art: "workout", status: "laufend", datum, startzeit: zeit, pausen: [], bloecke: offen, erstellt_am: zeit, geaendert_am: zeit, ...(vorlage_id ? { vorlage_id } : {}) };
+  if (vorlage_id && Array.isArray(abgewaehlt)) e.abgewaehlt = [...abgewaehlt]; // Abschnitt 11: nur für die Frage nach dem Abschluss
+  if (String(name || "").trim()) e.name = String(name).trim();
   return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e };
 }
 

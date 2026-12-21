@@ -1,6 +1,6 @@
 # Projektstatus Fitness-Tagebuch
 
-Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
+Stand: 21.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 
 ## Kurzstand
 
@@ -33,7 +33,9 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Etappe B, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.9.0:** Fertige Workouts bearbeiten (gleiche Ansicht wie beim Trainieren, mit Speichern, Blöcke hinzufügen, Blockdauer, Dauer, Tag, Name, Notiz, Löschen) und Start aus dem Verlauf (letzte 7/30 Tage, Blöcke abwählbar, Starten oder Anpassen). Entscheidungen im Protokoll (Bau, Teilschritt 3).
 - **0.9.0 am iPhone geprüft (Micha, 21.12.2026): passt.** In 0.9.1 kürzere Beschriftung auf „Workout starten“: „Leeres Workout starten“, „Workout wiederholen“ (0.9.2).
 - **Etappe C beginnt vor der Abnahme von Etappe B (Micha, 21.12.2026):** Micha kann etwa eine Woche nicht trainieren. Die Abnahme von B mit einem echten Training (ein Training komplett erfasst, Stoppuhr übersteht Sperre und Schließen, Schwelle für gesammeltes Abhaken passt) wird nachgeholt. Fehler daraus haben Vorrang vor Etappe C.
-- **Nächster Schritt:** Etappe C (Vorlagen), Zuschnitt und offene Fragen mit Micha klären. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Zuschnitt Etappe C (21.12.2026, Micha):** drei Teilschritte: 1 Vorlage anlegen und daraus starten, mit „Vorlage löschen“ (vorgezogen aus D); 2 Werte vom letzten Durchlauf mit gekennzeichneten leeren Zeilen; 3 Frage nach dem Abschluss. Knopf „Speichern“ statt „Für später speichern“. „Workout wiederholen“ wiederholt den Tag, wie er war, und bleibt mit der Vorlage verbunden (Variante A). Begründungen im Protokoll (Bau, „Etappe C: Zuschnitt“).
+- **Etappe C, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.10.0:** „Workout anlegen“ mit Name und „Speichern“; Liste „Meine Workouts“ auf „Workout starten“ (noch nie gemachte oben, dann nach „zuletzt gemacht“), Blöcke abwählbar, „Anpassen“ (Ansicht „Workout anpassen“ ohne „Speichern“) und „Starten“; Werte vorerst aus der Vorlage; Workout trägt den Namen der Vorlage; Reiter „Vorlagen“ in der Verwaltung mit „Löschen“ (archiviert, wenn Workouts daraus stammen). Am iPhone zu prüfen.
+- **Nächster Schritt:** Prüfung von 0.10.0 am iPhone, dann Teilschritt 2 (Werte vom letzten Durchlauf). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -68,7 +70,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
 | **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritte 1 bis 3 gebaut (0.9.0), Abnahme offen |
-| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss | echtes Konto | offen |
+| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | läuft (seit 21.12.2026), Teilschritt 1 gebaut (0.10.0) |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
 
 Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A als automatische Tests mit.
