@@ -551,6 +551,13 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
   - „Zuletzt gemacht“ zählt nur fertige Workouts aus der Vorlage. Noch nie gemachte stehen oben, die neueste zuerst.
 - **Im Browser geprüft (Testkonto):** Workout anlegen mit Name, zwei Blöcken und frisch getipptem Wert, „Speichern“ (Wert kommt mit); Vorlage wählen, Block abwählen, „Anpassen“ (kein „Speichern“), „Starten“ (Eintrag mit `vorlage_id`, `vorlage_block_id`, `abgewaehlt`, Name, 3 offene Zeilen); Abschluss mit vorbefülltem Namen; Sortierung (noch nie gemacht oben, dann „zuletzt Heute“); „Anpassen“ aus dem Verlauf ohne „Speichern“; Löschen einer Vorlage mit Workout (archiviert) und ohne (gelöscht); vier Reiter bei 375 Pixel Breite.
 
+### 21.12.2026, Etappe C, Teilschritt 1: nach der Prüfung am iPhone (Fassung 0.10.1)
+
+- **„Meine Workouts“ als eigener Knopf** (Micha): Die Liste auf „Workout starten“ war zu wenig erkennbar. Jetzt steht der Knopf „Meine Workouts (Zahl)“ zwischen „Workout anlegen“ und „Leeres Workout starten“ und öffnet einen eigenen Bildschirm mit der Liste, dort wählen, Blöcke abwählen, „Anpassen“ oder „Starten“. Nach „Speichern“ in „Workout anlegen“ landet man dort.
+- **Rückfragen scrollen ins Bild** (Micha): „Workout verwerfen?“ im Abschluss erschien unterhalb des sichtbaren Bereichs, die Knöpfe waren erst nach Scrollen erreichbar. Jede neu erscheinende Rückfrage bzw. jeder Hinweis nach einem Tipp wird jetzt ganz ins Bild geholt, mit Abstand zu den Knöpfen am unteren Rand. Gilt für alle Rückfragen der App.
+- **Workouts ohne Übungen fehlen bei „Workout wiederholen“:** Micha konnte sein Test-Workout dort nicht starten. Es war ohne Haken gespeichert, also nur mit Dauer und ohne Blöcke; es gab nichts zu wiederholen. Solche Workouts erscheinen dort nicht mehr.
+- Die Erklärtexte unter Knöpfen und Aktionen sind bleibend, nicht nur für den Bau. Sie klingen nach Spickzettel. Eigene Runde vorgemerkt (Parkplatz).
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
@@ -568,3 +575,4 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Auswertung am PC** (aus Bereich 7): Mit der Spiegelung in Firebase grundsätzlich möglich, erst nach Version 0.
 - **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
 - **Einmalige Übernahme der 87 Läufe aus Garmin:** nach Version 0 entscheiden, wenn die Auswertung steht. Vorher zieht Micha einen frischen Export aus Garmin.
+- **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.

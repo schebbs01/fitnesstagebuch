@@ -536,13 +536,16 @@ export function planeBearbeitet(original, kopie, { dauer_s, datum, name = "", no
 
 // ---------- Start aus dem Verlauf (Abschnitt 8) ----------
 
-/** Fertige Workouts der letzten `tage` Tage (ohne Schnelleinträge und Grease the Groove), neueste zuerst. */
+/**
+ * Fertige Workouts der letzten `tage` Tage (ohne Schnelleinträge und Grease the Groove), neueste zuerst.
+ * Workouts ohne Blöcke (nichts abgehakt, nur die Dauer gespeichert) fehlen: Daran gibt es nichts zu wiederholen.
+ */
 export function workoutsZumStart(eintraege, heute, tage = 7) {
   const d = new Date(heute + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() - (tage - 1));
   const ab = d.toISOString().slice(0, 10);
   return eintraege
-    .filter((e) => e.art === "workout" && e.status === "fertig" && e.datum >= ab && e.datum <= heute)
+    .filter((e) => e.art === "workout" && e.status === "fertig" && e.datum >= ab && e.datum <= heute && (e.bloecke || []).length > 0)
     .sort((a, b) => (b.datum + (b.startzeit || "")).localeCompare(a.datum + (a.startzeit || "")));
 }
 

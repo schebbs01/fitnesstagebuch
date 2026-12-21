@@ -866,9 +866,10 @@ function vStart() {
   <header class="bar"><button class="link" data-a="heute">Abbrechen</button><h2>Workout starten</h2><span></span></header>
   ${schemaHinweis()}
   ${vStartAnlegen(bereit)}
+  <button class="btn big secondary" data-a="meineOeffnen" ${st.geladen.has("vorlagen") ? "" : "disabled"}>Meine Workouts${meineAnzahl() ? ` (${meineAnzahl()})` : ""}</button>
   <button class="btn big secondary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout starten</button>
   <p class="small">Die Stoppuhr läuft sofort. Blöcke und Übungen kommen während des Trainings dazu.</p>
-  ${st.geladen.has("eintraege") ? vStartVorlagen() + vStartVerlauf(bereit) : ""}
+  ${st.geladen.has("eintraege") ? vStartVerlauf(bereit) : ""}
   <div class="spacer"></div>
   ${st.geladen.has("eintraege") ? vStartAktionen(bereit) : ""}`;
 }
@@ -1093,9 +1094,24 @@ function vStartBloecke(bloecke, kurz) {
     <p class="small">Häkchen weg: Block kommt nicht mit.</p></div>`;
 }
 
-/** „Meine Workouts“ (Abschnitt 11): noch nie gemachte oben, dann nach „zuletzt gemacht“. */
-function vStartVorlagen() {
-  const s = st.start || (st.start = neuerStart());
+const meineAnzahl = () => st.bestand.vorlagen.filter((v) => !v.archiviert).length;
+
+/**
+ * Bildschirm „Meine Workouts“ (Abschnitt 11), eigener Knopf auf „Workout starten“ (Micha, 21.12.2026):
+ * noch nie gemachte oben, dann nach „zuletzt gemacht“; wählen, Blöcke abwählen, „Anpassen“ oder „Starten“.
+ */
+function vMeine() {
+  const bereit = darfSchreiben() && st.geladen.has("eintraege") && st.geladen.has("uebungen");
+  return `
+  <header class="bar"><button class="link" data-a="meineZurueck">‹ Zurück</button><h2>Meine Workouts</h2><span></span></header>
+  ${schemaHinweis()}
+  ${st.geladen.has("eintraege") && st.geladen.has("uebungen") ? vMeineListe() : `<p class="small">Lädt …</p>`}
+  <div class="spacer"></div>
+  ${st.geladen.has("eintraege") ? vStartAktionen(bereit) : ""}`;
+}
+
+function vMeineListe() {
+  const s = st.start?.art === "vorlage" ? st.start : (st.start = { ...neuerStart(), art: "vorlage" });
   if (!st.geladen.has("vorlagen")) return "";
   const liste = vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege);
   const zeilen = liste.map(({ vorlage: v, zuletzt }) => {
@@ -1105,8 +1121,7 @@ function vStartVorlagen() {
     return `<button class="zeile swahl" data-a="sWahl" data-art="vorlage" data-id="${esc(v.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
       <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(v.bloecke, vorlageUebungKurz) : ""}`;
   }).join("");
-  return `<section class="sec"><div class="eyebrow">Meine Workouts</div>
-    <div class="zeilen">${zeilen || `<p class="small">Noch keine gespeicherten Workouts. „Workout anlegen“ und dann „Speichern“ legt eins hier ab.</p>`}</div></section>`;
+  return `<div class="zeilen">${zeilen || `<p class="small">Noch keine gespeicherten Workouts. „Workout anlegen“ und dann „Speichern“ legt eins hier ab.</p>`}</div>`;
 }
 
 /** Kurzer Text zu einer Übung im Block: „Push-up: 3 × 20“. */
@@ -1405,8 +1420,8 @@ function speichereEntwurf() {
   schreibe(plan.schreiben);
   merkeEntwurf(null);
   st.workout = null;
-  st.start = neuerStart();
-  st.ansicht = "start";
+  st.start = { ...neuerStart(), art: "vorlage" };
+  st.ansicht = "meine";
   window.scrollTo(0, 0);
   melde(`„${vorlageTitel(plan.vorlage)}“ unter „Meine Workouts“ gespeichert.`);
 }
@@ -1417,6 +1432,8 @@ const workoutAktionen = {
   sBlock: (el) => { const s = st.start; s.ab = s.ab.includes(el.dataset.id) ? s.ab.filter((x) => x !== el.dataset.id) : [...s.ab, el.dataset.id]; },
   sAelter: () => { st.start.tage = 30; },
   sStarten: starteAusVerlauf,
+  meineOeffnen: () => { st.start = { ...neuerStart(), art: "vorlage" }; st.ansicht = "meine"; },
+  meineZurueck: () => { st.start = neuerStart(); st.ansicht = "start"; },
   sAnpassen: () => passeAusVerlaufAn(false),
   sErsetzen: () => passeAusVerlaufAn(true),
   sFrageNein: () => { st.start.frage = null; },
@@ -1959,8 +1976,8 @@ function zeichne() {
   if (st.ansicht === "workout" && !imEntwurf() && !imKorrektur() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
   // Läuft schon ein Workout (z. B. auf einem anderen Gerät gestartet), wird hier nichts mehr angelegt.
   if (st.ansicht === "workout" && imEntwurf() && st.geladen.has("eintraege") && laufendes()) st.workout = neuerWorkoutZustand();
-  if (st.ansicht === "start" && st.geladen.has("eintraege") && laufendes()) st.ansicht = "workout";
-  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, workout: vWorkout };
+  if ((st.ansicht === "start" || st.ansicht === "meine") && st.geladen.has("eintraege") && laufendes()) st.ansicht = "workout";
+  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, meine: vMeine, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
@@ -2239,6 +2256,7 @@ document.addEventListener("click", (ev) => {
   // Getippte Werte im Workout zuerst übernehmen, damit jeder Knopf (Haken, + Satz …) auf dem getippten Stand arbeitet.
   uebernehmeGetipptes();
   const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage, ansichtVorher = st.ansicht, schrittVorher = st.workout?.schritt;
+  const hinweiseVorher = new Set([...document.querySelectorAll(".hinweis")].map((x) => x.textContent));
   const r = f(el);
   if (r instanceof Promise || r === true) return;
   // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
@@ -2250,6 +2268,11 @@ document.addEventListener("click", (ev) => {
   else if (springe) { st.workout.springe = null; document.getElementById("blk-" + springe)?.scrollIntoView({ block: "center" }); }
   else if (st.ansicht === "workout" && ansichtVorher === "workout" && schrittVorher && !st.workout?.schritt) window.scrollTo(0, st.workout?.y || 0);
   else if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher || st.workout?.schritt !== schrittVorher) window.scrollTo(0, 0);
+  else {
+    // Eine neue Rückfrage (z. B. „Workout verwerfen?“) ganz ins Bild holen, samt ihren Knöpfen (Micha, 21.12.2026).
+    const neu = [...document.querySelectorAll(".hinweis")].find((x) => !hinweiseVorher.has(x.textContent));
+    if (neu) neu.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
 });
 
 // Eingaben in Formularfeldern: Wert merken, abhängige Teile erneuern, das Feld selbst nicht neu zeichnen.

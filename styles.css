@@ -70,6 +70,8 @@ h2 { font-size: 24px; }
 .karte { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .hinweis { border-radius: var(--r); padding: 12px 14px; background: var(--warn-soft); color: var(--ink); display: flex; flex-direction: column; gap: 8px; }
 .hinweis b { color: var(--warn); }
+/* Abstand beim Hereinscrollen: die Knöpfe unten am Rand (.actions) dürfen eine Rückfrage nicht verdecken. */
+.hinweis { scroll-margin-top: 16px; scroll-margin-bottom: 130px; }
 .backup { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0; flex-wrap: wrap; }
 .backup .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--done); flex: none; }
 .backup.offen .dot { background: var(--muted); }

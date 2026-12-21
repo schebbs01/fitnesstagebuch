@@ -519,10 +519,11 @@ test("Bearbeiten: offene Zeilen verworfen, anderer Tag verschiebt alles, Name un
   assert.throws(() => w.planeBearbeitet(original, kopie, { datum: "2026-12-22" }, { zeit: T0, heute: "2026-12-21" }), /Zukunft/);
 });
 
-test("Start aus dem Verlauf: nur fertige Workouts der letzten 7 bzw. 30 Tage, neueste zuerst", () => {
-  const e = (id, datum, art = "workout", status = "fertig") => ({ id, art, status, datum, startzeit: datum + "T08:00:00.000Z", bloecke: [] });
+test("Start aus dem Verlauf: nur fertige Workouts mit Blöcken der letzten 7 bzw. 30 Tage, neueste zuerst", () => {
+  const e = (id, datum, art = "workout", status = "fertig") => ({ id, art, status, datum, startzeit: datum + "T08:00:00.000Z", bloecke: [{ id: "b-" + id }] });
+  const ohne = { ...e("o", "2026-12-21"), bloecke: [] }; // nichts abgehakt, nur Dauer: nichts zu wiederholen
   const liste = [e("a", "2026-12-21"), e("b", "2026-12-15"), e("c", "2026-12-14"), e("d", "2026-11-22"), e("e", "2026-11-21"),
-    e("s", "2026-12-20", "schnelleintrag"), e("g", "2026-12-20", "gtg"), e("l", "2026-12-21", "workout", "laufend")];
+    e("s", "2026-12-20", "schnelleintrag"), e("g", "2026-12-20", "gtg"), e("l", "2026-12-21", "workout", "laufend"), ohne];
   assert.deepEqual(w.workoutsZumStart(liste, "2026-12-21").map((x) => x.id), ["a", "b"]);
   assert.deepEqual(w.workoutsZumStart(liste, "2026-12-21", 30).map((x) => x.id), ["a", "b", "c", "d"]);
 });
