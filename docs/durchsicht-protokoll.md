@@ -526,6 +526,10 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Beschriftung nach der Prüfung am iPhone (Micha, 21.12.2026), Fassung 0.9.1:** „Leeres Workout spontan starten“ heißt „Leeres Workout starten“, die Liste „Wie ein früheres Workout“ heißt „Workout wiederholen“ (Micha, 0.9.2). Kürzer und eindeutiger.
 - **Im Browser geprüft (Testkonto):** Bearbeiten öffnen und abbrechen; Liste 7 und 30 Tage; Workout wählen, Block ab- und wieder anwählen; „Starten“ (Werte von damals offen, Uhr ab 0:00); abschließen; Bearbeiten mit geändertem Wert, „+ Satz“ mit Haken, neuem Block, Blockdauer von Hand, Dauer, Tag Gestern, Speichern und erneut geöffnet (alles da); „Anpassen“ mit Rückfrage „Ersetzen“; Neustart mitten im Bearbeiten (Kopie und Name bleiben); Workout löschen mit Rückfrage.
 
+### 21.12.2026, Etappe C vor der Abnahme von Etappe B
+
+- **Etappe C beginnt, bevor Etappe B mit einem echten Training abgenommen ist** (Micha). Grund: etwa eine Woche kein Training möglich. Die Teile von B sind einzeln am iPhone geprüft; offen ist nur, was sich erst im echten Training zeigt (Blockdauern, lange Sperre). Die Abnahme wird nachgeholt, Fehler daraus haben Vorrang vor Etappe C. Ausnahme von der Spielregel „Eine Etappe nach der anderen“.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

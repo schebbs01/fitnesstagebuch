@@ -32,7 +32,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Micha ist am iPhone im echten Konto angemeldet (20.12.2026).**
 - **Etappe B, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.9.0:** Fertige Workouts bearbeiten (gleiche Ansicht wie beim Trainieren, mit Speichern, Blöcke hinzufügen, Blockdauer, Dauer, Tag, Name, Notiz, Löschen) und Start aus dem Verlauf (letzte 7/30 Tage, Blöcke abwählbar, Starten oder Anpassen). Entscheidungen im Protokoll (Bau, Teilschritt 3).
 - **0.9.0 am iPhone geprüft (Micha, 21.12.2026): passt.** In 0.9.1 kürzere Beschriftung auf „Workout starten“: „Leeres Workout starten“, „Workout wiederholen“ (0.9.2).
-- **Nächster Schritt:** Abnahme von Etappe B mit einem echten Training im echten Konto (Abnahme laut Fahrplan: ein Training komplett erfasst, Stoppuhr übersteht Sperre und Schließen, Schwelle für gesammeltes Abhaken passt). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Etappe C beginnt vor der Abnahme von Etappe B (Micha, 21.12.2026):** Micha kann etwa eine Woche nicht trainieren. Die Abnahme von B mit einem echten Training (ein Training komplett erfasst, Stoppuhr übersteht Sperre und Schließen, Schwelle für gesammeltes Abhaken passt) wird nachgeholt. Fehler daraus haben Vorrang vor Etappe C.
+- **Nächster Schritt:** Etappe C (Vorlagen), Zuschnitt und offene Fragen mit Micha klären. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
