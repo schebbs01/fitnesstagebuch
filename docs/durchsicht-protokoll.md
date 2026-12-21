@@ -557,6 +557,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Rückfragen scrollen ins Bild** (Micha): „Workout verwerfen?“ im Abschluss erschien unterhalb des sichtbaren Bereichs, die Knöpfe waren erst nach Scrollen erreichbar. Jede neu erscheinende Rückfrage bzw. jeder Hinweis nach einem Tipp wird jetzt ganz ins Bild geholt, mit Abstand zu den Knöpfen am unteren Rand. Gilt für alle Rückfragen der App.
 - **Workouts ohne Übungen fehlen bei „Workout wiederholen“:** Micha konnte sein Test-Workout dort nicht starten. Es war ohne Haken gespeichert, also nur mit Dauer und ohne Blöcke; es gab nichts zu wiederholen. Solche Workouts erscheinen dort nicht mehr.
 - Die Erklärtexte unter Knöpfen und Aktionen sind bleibend, nicht nur für den Bau. Sie klingen nach Spickzettel. Eigene Runde vorgemerkt (Parkplatz).
+- **Abstand zum Home-Balken, Fassung 0.10.2** (Micha): „Workout verwerfen“ stand im Abschluss am unteren Rand, wo das iPhone seinen Home-Balken zeigt. Ansichten ohne feste Knopfleiste unten bekommen dort jetzt Abstand (28 Pixel plus die Höhe des Home-Balkens).
 
 ## Parkplatz
 

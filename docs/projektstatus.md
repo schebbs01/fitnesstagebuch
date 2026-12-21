@@ -36,7 +36,8 @@ Stand: 21.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Zuschnitt Etappe C (21.12.2026, Micha):** drei Teilschritte: 1 Vorlage anlegen und daraus starten, mit „Vorlage löschen“ (vorgezogen aus D); 2 Werte vom letzten Durchlauf mit gekennzeichneten leeren Zeilen; 3 Frage nach dem Abschluss. Knopf „Speichern“ statt „Für später speichern“. „Workout wiederholen“ wiederholt den Tag, wie er war, und bleibt mit der Vorlage verbunden (Variante A). Begründungen im Protokoll (Bau, „Etappe C: Zuschnitt“).
 - **Etappe C, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.10.0:** „Workout anlegen“ mit Name und „Speichern“; Liste „Meine Workouts“ auf „Workout starten“ (noch nie gemachte oben, dann nach „zuletzt gemacht“), Blöcke abwählbar, „Anpassen“ (Ansicht „Workout anpassen“ ohne „Speichern“) und „Starten“; Werte vorerst aus der Vorlage; Workout trägt den Namen der Vorlage; Reiter „Vorlagen“ in der Verwaltung mit „Löschen“ (archiviert, wenn Workouts daraus stammen). Am iPhone zu prüfen.
 - **0.10.0 am iPhone geprüft (Micha, 21.12.2026):** Rest in Ordnung. Umgesetzt in **Fassung 0.10.1:** eigener Knopf „Meine Workouts“ mit eigenem Bildschirm (zwischen „Workout anlegen“ und „Leeres Workout starten“), Rückfragen scrollen ganz ins Bild, Workouts ohne Übungen fehlen bei „Workout wiederholen“. Erklärtexte bekommen eine eigene Runde (Aufgeschoben).
-- **Nächster Schritt:** Prüfung von 0.10.1 am iPhone, dann Teilschritt 2 (Werte vom letzten Durchlauf). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **0.10.1 am iPhone geprüft (Micha, 21.12.2026): passt.** In 0.10.2 Abstand unter „Workout verwerfen“ zum Home-Balken.
+- **Nächster Schritt:** Teilschritt 2 (Werte vom letzten Durchlauf). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
