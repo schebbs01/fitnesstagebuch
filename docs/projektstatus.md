@@ -31,7 +31,8 @@ Stand: 20.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Wechsel ins echte Konto (20.12.2026, Micha), Fassung 0.8.0:** Die App speichert in jedem angemeldeten Konto, im Testkonto steht oben „Testkonto“. Ab jetzt laufen Teilschritt 3 und das Abnahme-Training mit echten Daten. Claude schreibt weiter nur ins Testkonto.
 - **Micha ist am iPhone im echten Konto angemeldet (20.12.2026).**
 - **Etappe B, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.9.0:** Fertige Workouts bearbeiten (gleiche Ansicht wie beim Trainieren, mit Speichern, Blöcke hinzufügen, Blockdauer, Dauer, Tag, Name, Notiz, Löschen) und Start aus dem Verlauf (letzte 7/30 Tage, Blöcke abwählbar, Starten oder Anpassen). Entscheidungen im Protokoll (Bau, Teilschritt 3).
-- **Nächster Schritt:** Prüfung von 0.9.0 am iPhone (Micha), danach Abnahme von Etappe B mit einem echten Training im echten Konto (Abnahme laut Fahrplan: ein Training komplett erfasst, Stoppuhr übersteht Sperre und Schließen, Schwelle für gesammeltes Abhaken passt). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **0.9.0 am iPhone geprüft (Micha, 21.12.2026): passt.** In 0.9.1 kürzere Beschriftung auf „Workout starten“: „Leeres Workout starten“, „Früheres Workout wiederholen“.
+- **Nächster Schritt:** Abnahme von Etappe B mit einem echten Training im echten Konto (Abnahme laut Fahrplan: ein Training komplett erfasst, Stoppuhr übersteht Sperre und Schließen, Schwelle für gesammeltes Abhaken passt). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
