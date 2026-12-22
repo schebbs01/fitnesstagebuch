@@ -643,7 +643,17 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Im Browser geprüft (Testkonto, 375 Pixel):** Seite für Übungen mit Gewicht, Wiederholungen, Dauer und für einen Lauf, archivierte Übung; Öffnen, Abbrechen und Löschen aus dem Verlauf der Übung führen dorthin zurück; Meldung bei Grease the Groove, Schnelleintrag und Workout; Rückgängig. Testeinträge danach entfernt.
 - **Garmin:** Der neue Export enthält 90 Läufe und wirkt vollständig. Dieser Export schreibt Zahlen mit Komma, der vorige mit Punkt; die Übernahme muss beides lesen. Einige Einträge sind kürzer als 1 km.
 
+### 22.12.2026, Läufe aus Garmin (Fassung 0.18.0)
+
+- **0.17.0 am iPhone geprüft (Micha): funktioniert.** Der Verlauf je Übung gefällt noch nicht, siehe Parkplatz „Auswertung mit Balken“.
+- **Läufe unter 1 km bleiben weg** (Micha): 5 von 90, übrig bleiben 85.
+- **Über die Datei, nicht über die Garmin-Schnittstelle:** Für eine einmalige Übernahme braucht es keinen Schlüssel, und Micha übernimmt selbst ins echte Konto.
+- **Abweichung vom Anhang des Datenmodells, ohne Rückfrage festgelegt:** keine Felder `quelle`, `externe_id`, `zusatzdaten`. Die ID aus dem Startzeitpunkt leistet dasselbe, die Datenstruktur bleibt unverändert.
+- **Im Browser geprüft (Testkonto, 60 erfundene Läufe):** Vorschau, einzelne Läufe zu- und abwählen, Übernahme mit Kopie, zweiter Durchgang ohne neue Läufe, falsche Datei, Vorauswahl im Schnelleintrag unverändert, danach alles über „Wiederherstellen“ zurückgenommen.
+
 ## Parkplatz
+
+- **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
 
 - **Angefangene Runde einfacher** (22.12.2026, Micha: später): Wer angefangene Runden ohnehin nachträglich bearbeiten kann, braucht kein eigenes Feld beim Ergebniseintrag. Beim Umbau beachten: „Einzelne Runden ändern“ muss dann auch eine angefangene Runde anlegen können.
 
@@ -667,6 +677,6 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **App für andere Nutzer öffnen** (aus Bereich 7): technisch durch Konten und getrennte Daten vorbereitet. Nötig wären Registrierung, Passwort vergessen, Konto löschen, erster Start ohne Daten sowie Impressum, Datenschutzerklärung, Auftragsverarbeitung und rechtliche Klärung zu Gesundheitsdaten. Dann ein eigenes Google-Konto als Projektinhaber.
 - **Auswertung am PC** (aus Bereich 7): Mit der Spiegelung in Firebase grundsätzlich möglich, erst nach Version 0.
 - **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. *(Überholt am 22.12.2026, siehe oben:)* Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
-- **Einmalige Übernahme der Läufe aus Garmin:** vorgezogen, frischer Export mit 90 Läufen liegt seit 22.12.2026 vor (siehe „Bau“, Fassung 0.17.0).
+- *Erledigt mit 0.18.0:* **Einmalige Übernahme der Läufe aus Garmin:** vorgezogen, frischer Export mit 90 Läufen liegt seit 22.12.2026 vor (siehe „Bau“, Fassung 0.17.0).
 - **Vorschau unter „Meine Workouts“ und „Workout wiederholen“** (22.12.2026, Micha, in der Runde zu Optik und Layout): Alle Sätze einer Übung in einer Textzeile („12 kg · 10 Wdh je Seite, 12 kg · 8 Wdh je Seite, ○“) sind schon bei einer Übung unübersichtlich, bei mehreren reicht das nicht. Andere Darstellung finden, z. B. je Übung eine eigene Zeile mit Name und Satzzahl, gleiches Gewicht nur einmal genannt.
 - **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.

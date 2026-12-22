@@ -48,7 +48,9 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Formate EMOM, AMRAP, For Time, Intervall, Pyramide gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.16.0,** Schemaversion 3 (Protokoll, Bau). Micha hat sie am iPhone im Testkonto geprüft, alle funktionieren.
 - **Fassung 0.16.1 (22.12.2026):** „Zurück“ beim Anlegen eines Blocks, Pyramide mit einem Feld je Stufe. Am iPhone zu prüfen.
 - **Bestwerte, Meldung bei neuen Bestwerten und Verlauf je Übung gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.17.0** (Datenmodell, Abschnitt 12; Protokoll, Bau). Am iPhone zu prüfen.
-- **Nächster Schritt:** Übernahme der Läufe aus Garmin. Der vollständige Export (90 Läufe) liegt seit 22.12.2026 in OneDrive unter `03_Exporte` („Garmin Activities Laufen.csv“). Zuerst Ablauf mit Micha klären. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **0.17.0 am iPhone geprüft (Micha, 22.12.2026): funktioniert,** der Verlauf je Übung soll übersichtlicher werden.
+- **Läufe aus Garmin übernehmen gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.18.0** (Datenmodell, Abschnitt 13; Protokoll, Bau). Am iPhone zu prüfen, dann übernimmt Micha die 85 Läufe selbst ins echte Konto.
+- **Nächster Schritt:** Verlauf je Übung als Balken nach dem Vorbild von Apple Health, Vorschlag mit Micha klären (Protokoll, Parkplatz). Danach Optik und Erklärtexte. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -217,7 +219,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | App für andere Nutzer öffnen | technisch vorbereitet; erst bei konkretem Bedarf, mit Rechtsklärung |
 | „Alle Daten löschen“ / Konto löschen | erst bei Öffnung für andere Nutzer |
 | Auswertung am PC | nach Version 0; durch die Spiegelung möglich |
-| Einmalige Übernahme der 90 Läufe aus Garmin | vorgezogen, siehe „Plan bis zum Jahreswechsel“; Export liegt nie im Repository (öffentlich) |
+| Einmalige Übernahme der Läufe aus Garmin | gebaut (22.12.2026, Fassung 0.18.0); Export liegt nie im Repository (öffentlich) |
 | Puls und andere Uhrwerte aus Garmin | geparkt; erst wenn der Puls in der App konkret fehlt. Später über die Uhrzeiten der Einträge auch rückwirkend zuordenbar |
 | CSV/Markdown-Export zum Lesen | Version 1 |
 | Intervall-Timer mit Ton und Ansage der nächsten Übung | später |

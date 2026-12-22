@@ -16,6 +16,7 @@ import * as vl from "./vorlage.js";
 import * as fo from "./format.js";
 import * as aw from "./auswertung.js";
 import * as bw from "./bestwerte.js";
+import * as ga from "./garmin.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -31,7 +32,7 @@ const st = {
   spiegel: {},                // je Sammlung: { offeneIds, offen }
   geladen: new Set(),         // Sammlungen, deren erster Stand da ist
   schema: { status: "pruefe", text: "" }, // pruefe | ok | wartet_netz | umstellung | zu_neu | fehler
-  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf | auswertung | uebung | start | workout
+  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf | auswertung | uebung | garmin | start | workout
   herkunft: "heute",          // wohin Schnelleintrag und Bearbeiten zurückkehren: heute | verlauf | uebung
   verlaufY: 0,                // Scrollstand der Verlaufsliste, damit man nach dem Bearbeiten an derselben Stelle landet
   ue: null,                   // Seite einer Übung: { id, y (Scrollstand), auswY (Scrollstand der Auswertung) }
@@ -40,6 +41,7 @@ const st = {
   dauerhaft: true,
   abmeldenFragen: false,
   wh: null,                   // Wiederherstellen: { phase, kopien, quelle, fehler, kopieAngelegt }
+  gi: null,                   // Läufe aus Garmin: { phase, name, gelesen, uebung_id, trotzdem, fehler, kopieAngelegt }
   schnell: null,              // offener Schnelleintrag (siehe „Schnelleintrag“)
   bearb: null,                // Bearbeiten-Ansicht: { entwurf, felder, menue, loeschFrage }
   gtgAndere: null,            // Feld „Andere Zahl“ auf der Karte: { wert }
@@ -80,7 +82,7 @@ let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dan
 function zustandZumMerken(nachholen) {
   return {
     ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
-    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start, ausw: st.ausw, ue: st.ue,
+    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start, ausw: st.ausw, ue: st.ue, gi: st.gi,
     kopieVorUmstellung, nachholen,
   };
 }
@@ -140,11 +142,13 @@ function setzeZustandFort(u) {
   const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
   wiederaufnahme = null;
   if (!z) return;
-  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw", "ue"]) if (z[k] !== undefined) st[k] = z[k];
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw", "ue", "gi"]) if (z[k] !== undefined) st[k] = z[k];
   if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
   nachzuholen = z.nachholen;
   const dateiFehlt = !!st.wh?.dateiFehlt;
   if (st.wh) delete st.wh.dateiFehlt;
+  // Neustart mitten in der Übernahme: „Erneut versuchen“ anbieten statt „Wird übernommen …“ stehen zu lassen.
+  if (st.gi?.phase === "laeuft") st.gi = { ...st.gi, phase: "fehler", fehler: "Die App wurde unterbrochen." };
   if (st.wh?.phase === "quelle") ladeKopien();
   melde(neu.neustartMeldung({ dateiFehlt }), { dauer: 7000 });
   if (st.ansicht === "verlauf") requestAnimationFrame(() => window.scrollTo(0, st.verlaufY || 0));
@@ -2048,6 +2052,7 @@ function vReiterSicherung() {
       </dl>
       <button class="btn secondary" data-a="export" ${alleGeladen ? "" : "disabled"}>JSON herunterladen</button>
       <button class="btn secondary" data-a="whStart" ${kontoErlaubt(st.nutzer.email) ? "" : "disabled"}>Wiederherstellen</button>
+      <button class="btn secondary" data-a="giStart" ${alleGeladen && darfSchreiben() ? "" : "disabled"}>Läufe aus Garmin übernehmen</button>
     </div>
     ${abmelden}
   </section>
@@ -2431,6 +2436,101 @@ function vWiederherstellen() {
   <div class="actions"><button class="btn big primary" data-a="whLos">Erneut versuchen</button></div>`;
 }
 
+// ---------- Läufe aus Garmin übernehmen (Datenmodell, Abschnitt 13) ----------
+
+const laufText = (l) => ein.werteText({ distanz_m: l.distanz_m, dauer_s: l.dauer_s });
+const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+
+function vGarmin() {
+  const gi = st.gi;
+  const kopf = `<header class="bar"><button class="link" data-a="giAbbrechen" ${gi.phase === "laeuft" ? "disabled" : ""}>Abbrechen</button><h2>Läufe aus Garmin</h2><span></span></header>`;
+  const ohneNetz = navigator.onLine ? "" : `<div class="hinweis"><b>Kein Internet</b><span>Die Übernahme braucht Netz.</span></div>`;
+  if (gi.phase === "laeuft") return `${kopf}<div class="hinweis"><b>Wird übernommen …</b><span>Erst eine Kopie des jetzigen Stands, dann die Läufe. Bitte die App offen lassen.</span></div>`;
+  if (gi.phase === "fehler") return `${kopf}
+    <div class="hinweis" role="alert"><b>Nicht abgeschlossen</b><span>${esc(gi.fehler)}</span><span>Du kannst es gefahrlos noch einmal versuchen, kein Lauf entsteht doppelt.</span></div>
+    <div class="actions"><button class="btn big primary" data-a="giLos">Erneut versuchen</button></div>`;
+  const ziele = ga.zielUebungen(st.bestand);
+  if (!ziele.length) return `${kopf}<div class="hinweis"><b>Keine passende Übung</b><span>Lege zuerst unter „Verwalten“ eine Trainingsart „Laufen“ mit Distanz und Dauer an.</span></div>`;
+  const datei = (text, art) => `<label class="btn big ${art}" for="gi-datei">${text}</label><input id="gi-datei" type="file" accept=".csv,text/csv,text/plain,application/vnd.ms-excel" hidden>`;
+  if (gi.phase === "datei") return `${kopf}
+    <p class="small">Wähle den CSV-Export aus Garmin Connect. Danach siehst du eine Vorschau.</p>${datei("Datei wählen", "primary")}`;
+
+  const { gelesen } = gi, u = ziele.find((x) => x.id === gi.uebung_id);
+  const lage = u ? ga.lageDerLaeufe(gelesen.laeufe, u, st.bestand) : [];
+  const da = lage.filter((l) => l.lage === "da").length, selbst = lage.filter((l) => l.lage === "selbst");
+  const plan = lage.filter((l) => l.lage === "neu" || gi.trotzdem.includes(l.id));
+  const km = ein.distanzText(plan.reduce((s, l) => s + l.distanz_m, 0)) || "0 km";
+  const zeile = (name, n) => (n ? `<dt>${name}</dt><dd>${n}</dd>` : "");
+  return `${kopf}
+  <div class="feld"><span class="lbl">Eintragen unter</span><div class="chips">${ziele.map((x) => chip("giUebung", x.id, x.id === gi.uebung_id, esc(anzeigeName(x)))).join("")}</div></div>
+  ${u ? `<section class="sec"><div class="eyebrow">Vorschau</div><div class="karte"><dl class="angaben">
+    <dt>Werden übernommen</dt><dd><b>${mehrzahl(plan.length, "Lauf", "Läufe")}</b></dd>
+    ${plan.length ? `<dt>Strecke</dt><dd>${esc(km)}</dd><dt>Zeitraum</dt><dd>${esc(tagKurz(plan.at(-1).datum))} bis ${esc(tagKurz(plan[0].datum))}</dd>` : ""}
+    ${zeile("Schon übernommen", da)}${zeile("Kürzer als 1 km, bleiben weg", gelesen.zuKurz)}${zeile("Keine Läufe, bleiben weg", gelesen.andere)}${zeile("Nicht lesbar", gelesen.unlesbar)}
+  </dl></div></section>
+  ${selbst.length ? `<section class="sec"><div class="eyebrow">An diesen Tagen steht schon ein eigener Eintrag</div><div class="zeilen">${selbst.map((l) => { const an = gi.trotzdem.includes(l.id); return `<button class="zeile" data-a="giTrotzdem" data-id="${esc(l.id)}">
+    <span class="stack"><b>${esc(laufText(l))}</b><span class="sub">${esc(tagKurz(l.datum))} · ${an ? "wird übernommen" : "bleibt weg"}</span></span><span class="go">${an ? "Weglassen" : "Trotzdem übernehmen"}</span></button>`; }).join("")}</div></section>` : ""}
+  ${plan.length ? `<details class="alle"><summary>Alle Läufe ansehen</summary><ul>${plan.map((l) => `<li><span>${esc(tagKurz(l.datum))}</span><span>${esc(laufText(l))}</span></li>`).join("")}</ul></details>
+    <p class="small">Vorher legt die App eine Kopie an. Sie steht danach unter „Wiederherstellen“.</p>` : ""}` : `<p class="small">Wähle, unter welcher Übung die Läufe stehen sollen.</p>`}
+  ${ohneNetz}
+  <div class="spacer"></div>
+  <div class="actions">${plan.length ? `<button class="btn big primary" data-a="giLos" ${navigator.onLine && darfSchreiben() ? "" : "disabled"}>${mehrzahl(plan.length, "Lauf", "Läufe")} übernehmen</button>` : ""}${datei("Andere Datei wählen", "secondary")}</div>`;
+}
+
+async function beiGarminDatei(ev) {
+  const datei = ev.target.files && ev.target.files[0];
+  if (!datei) return;
+  try {
+    dateiLesen = datei.text();
+    const gelesen = ga.liesGarmin(await dateiLesen);
+    if (!st.gi) return; // inzwischen abgebrochen
+    const ziele = ga.zielUebungen(st.bestand);
+    // Vorauswahl nur, wenn sie eindeutig ist. Sonst wählt Micha.
+    const laufen = ziele.filter((x) => stamm.vergleichsName(anzeigeName(x)) === "laufen");
+    const vor = laufen.length === 1 ? laufen[0] : ziele.length === 1 ? ziele[0] : null;
+    st.gi = { ...st.gi, phase: "vorschau", gelesen, uebung_id: st.gi.uebung_id || vor?.id || null, trotzdem: [] };
+  } catch (e) {
+    melde(e.message, { dauer: 7000 });
+  } finally {
+    dateiLesen = null;
+  }
+  zeichne();
+}
+
+/** Kopie anlegen, dann die Läufe schreiben. Geplant wird nach dem Stand auf dem Server, damit nichts doppelt entsteht. */
+async function uebernehmeLaeufe() {
+  const gi = st.gi, uid = st.nutzer.uid, konto = st.nutzer.email;
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  gi.phase = "laeuft";
+  zeichne();
+  try {
+    if (!navigator.onLine) throw new Error("Kein Internet. Die Übernahme braucht Netz.");
+    if (offenInsgesamt()) throw new Error("Es gibt noch ungesicherte Änderungen. Bitte kurz warten und noch einmal versuchen.");
+    const bestand = await sp.leseBestandVomServer(uid);
+    const u = ga.zielUebungen(bestand).find((x) => x.id === gi.uebung_id);
+    if (!u) throw new Error("Die gewählte Übung gibt es nicht mehr.");
+    const neue = ga.planeUebernahme(gi.gelesen.laeufe, u, bestand, gi.trotzdem, zeitUndId());
+    if (neue.length) {
+      if (!gi.kopieAngelegt) {
+        await sp.legeKopieAn(uid, { konto, schemaVersion: SCHEMA_VERSION, bestand, anlass: "vor Übernahme aus Garmin" });
+        gi.kopieAngelegt = true; // bei „Erneut versuchen“ keine zweite Kopie
+      }
+      await sp.fuehreAus(uid, Object.fromEntries(SAMMLUNGEN.map((s) => [s, { schreiben: s === "eintraege" ? neue : [], loeschen: [] }])));
+    }
+    st.gi = null;
+    st.ansicht = "verlauf";
+    st.verlaufY = 0;
+    zeichne();
+    window.scrollTo(0, 0);
+    melde(neue.length ? `${mehrzahl(neue.length, "Lauf", "Läufe")} übernommen.` : "Alle Läufe waren schon übernommen.", { dauer: 6000 });
+  } catch (e) {
+    if (beiBeendet(e)) return;
+    gi.phase = "fehler";
+    gi.fehler = sp.fehlerText(e);
+    zeichne();
+  }
+}
+
 function zeichne() {
   const app = $("app");
   if (st.nutzer === undefined) { app.innerHTML = `<p class="small">Lädt …</p>`; return; }
@@ -2443,6 +2543,7 @@ function zeichne() {
   }
   if (st.ansicht === "schnell" && !st.schnell) st.ansicht = "heute";
   if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
+  if (st.ansicht === "garmin" && !st.gi) st.ansicht = "heute";
   if (st.ansicht === "uebung" && !st.ue) st.ansicht = "auswertung";
   if (st.ansicht === "auswertung" && !st.ausw) st.ansicht = "heute";
   if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
@@ -2455,10 +2556,12 @@ function zeichne() {
   // Nach dem Abschluss steht noch eine Antwort aus: „Als Vorlage speichern?“ kommt vor der Startseite.
   if (st.ansicht === "heute" && offeneVFrage()) st.ansicht = "vorlagenfrage";
   if (st.ansicht === "vorlagenfrage" && !offeneVFrage()) st.ansicht = "heute";
-  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, auswertung: vAuswertung, uebung: vUebung, start: vStart, meine: vMeine, workout: vWorkout };
+  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, auswertung: vAuswertung, uebung: vUebung, garmin: vGarmin, start: vStart, meine: vMeine, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
+  const garminDatei = $("gi-datei");
+  if (garminDatei) garminDatei.onchange = beiGarminDatei;
   if (st.fokus) { const el = $(st.fokus); st.fokus = null; if (el) el.focus(); }
 }
 
@@ -2600,6 +2703,11 @@ const aktionen = {
     await sp.abmelden();
     melde("Abgemeldet.");
   },
+  giStart: () => { st.gi = { phase: "datei", gelesen: null, uebung_id: null, trotzdem: [], fehler: "", kopieAngelegt: false }; st.ansicht = "garmin"; },
+  giAbbrechen: () => { st.gi = null; st.ansicht = "verwalten"; },
+  giUebung: (el) => { st.gi.uebung_id = el.dataset.v; st.gi.trotzdem = []; },
+  giTrotzdem: (el) => { const l = st.gi.trotzdem, id = el.dataset.id; st.gi.trotzdem = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; },
+  giLos: () => { uebernehmeLaeufe(); return true; },
   whStart: () => { st.wh = { phase: "quelle", kopien: null, quelle: null, kopieAngelegt: false }; st.ansicht = "wiederherstellen"; ladeKopien(); },
   whAbbrechen: () => { st.wh = null; st.ansicht = "verwalten"; },
   whZurueck: () => { st.wh.phase = "quelle"; st.wh.quelle = null; },
@@ -2880,6 +2988,7 @@ sp.beobachteKonto((u) => {
   st.verlaufY = 0;
   st.reiter = "uebungen";
   st.form = null;
+  st.gi = null;
   st.wh = null;
   st.schnell = null;
   st.bearb = null;

@@ -280,6 +280,11 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .summen b { font-family: var(--display); font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 3px; }
 .ausz .link { flex-basis: 100%; min-height: 44px; margin: -6px 0; font-size: 14px; text-align: right; }
 
+/* Läufe aus Garmin: Liste der Vorschau */
+.alle summary { color: var(--accent); font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.alle ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.alle li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+
 /* Bestwerte und Verlauf je Übung */
 .bestw { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 10px 14px; }
 .bestw + .bestw { border-top: 1px solid var(--line); }

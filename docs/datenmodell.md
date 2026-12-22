@@ -471,6 +471,17 @@ Notausgang für Anbieterwechsel und Archiv in OneDrive, nach Belieben, ohne Erin
 - Wiederholbar mit gleichem Ergebnis. Bricht der Vorgang ab, meldet die App das und bietet „Erneut versuchen“.
 - Zurück kommen alle Trainingsdaten und Einstellungen, keine Gerätestatistik.
 
+### Läufe aus Garmin übernehmen (ergänzt 22.12.2026)
+
+- **Weg:** Verwaltung, Reiter „Sicherung“, „Läufe aus Garmin übernehmen“. Quelle ist der CSV-Export aus Garmin Connect (deutsch, Zahlen mit Komma oder Punkt). Nur mit Netz.
+- **Nur Läufe ab 1 km** (Micha), mit Tag, Distanz und Dauer (Spalte „Zeit“). Kein Puls, kein Titel. Kürzere Läufe, andere Aktivitäten und unlesbare Zeilen zählt die Vorschau auf.
+- **Ergebnis:** je Lauf ein gewöhnlicher Schnelleintrag unter der gewählten Übung (mit Distanz und Dauer, nicht je Seite), danach normal änderbar.
+- **Wiederholbar:** Die ID entsteht aus dem Startzeitpunkt (`garmin-JJJJMMTT-HHMMSS`). Vorhandene Läufe werden übersprungen, nie überschrieben. Ein gelöschter Lauf gilt bei erneuter Übernahme wieder als neu.
+- **Tage mit eigenem Eintrag** derselben Trainingsart bleiben weg, einzeln umschaltbar.
+- **Vorher Vollkopie** mit Anlass „vor Übernahme aus Garmin“. Sie zählt zu den drei aufbewahrten Kopien.
+- `erstellt_am` und `abgehakt_am` tragen das Ende des Laufs, nur `geaendert_am` den Zeitpunkt der Übernahme. Sonst stünden alte Läufe als „zuletzt“ im Schnelleintrag.
+- **Kein neues Feld, Schemaversion bleibt 3.** Die ID zeigt die Herkunft und den Startzeitpunkt, das reicht auch für ein späteres Zuordnen des Pulses.
+
 ### Löschen
 
 - **Einträge** (und ihre Blöcke, Übungen im Block, Durchgänge) werden mit Rückfrage endgültig gelöscht.
@@ -585,5 +596,5 @@ EMOM, AMRAP, For Time, Intervall und Pyramide sind seit 22.12.2026 eingebaut (Ab
 - **Freie Messgrößen:** nach Version 0 prüfen, ob überhaupt nötig.
 - **Schlagworte** (erster Fall „Kettlebell“), wirken rückwirkend über die Übungs-ID.
 - **Ungleiche Seiten** (`links`/`rechts` im Durchgang).
-- **Garmin:** einmalige Übernahme der 87 Läufe nach Version 0 entscheiden. Puls und andere Uhrwerte geparkt. Ein Import bekäme `quelle`, `externe_id` und `zusatzdaten`. Kein manuelles Zuordnen.
+- **Garmin:** Übernahme der Läufe ist eingebaut (Abschnitt 13). Puls und andere Uhrwerte geparkt.
 - **Block-Vorlagen, Übungen zusammenführen, Verlauf filtern, Grease the Groove mit mehreren Übungen, Start/Ende/Pausen einzeln korrigieren, Auswertung am PC, Öffnung für andere Nutzer.** Einzelheiten im Projektstatus unter „Aufgeschoben“.
