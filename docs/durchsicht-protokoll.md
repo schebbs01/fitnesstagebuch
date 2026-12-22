@@ -577,6 +577,13 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Fehler behoben (schon vor 0.12.0 da):** Stand die App auf „Workout starten“, während auf einem anderen Gerät ein Workout begann, brach das Zeichnen der Seite einmal ab.
 - **Im Browser geprüft (Testkonto):** Satz ergänzt (Frage, Neuladen, „Vorlage aktualisieren“, nächster Start mit 4 Zeilen); unverändert mit offenen Sätzen (keine Frage); „Workout wiederholen“ kürzer (keine Frage) und länger (nur „Neue Vorlage anlegen“); spontan mit eigenem Namen („Als Vorlage speichern“). „Neue Vorlage anlegen“ aus einer Vorlage und abgewählte Blöcke beim Aktualisieren nur durch automatische Tests.
 
+### 22.12.2026, Etappe D: Zuschnitt
+
+- **Beginn vor der Abnahme von Etappe B** (Micha): Er kann weiter nicht trainieren. Etappe D ändert am Erfassen kaum etwas, und Summen lassen sich mit Testdaten nachrechnen. Risiko: Fällt beim echten Training etwas am Erfassen auf, wird es danach geändert; Fehler daraus haben Vorrang.
+- **Drei Teilschritte** (Micha): **1** Auswertung (Wochenüberblick, Summentabelle Monat und Jahr), zuerst, weil sie nur liest. **2** Vorlagen in der Verwaltung ändern und neu anlegen. **3** Archivieren und „je Seite“ nachträglich ändern, zuletzt, weil es als Einziges gespeicherte Einträge verändert; davor legt die App eine Kopie an.
+- **„Übungszeit“** (Micha) für die Dauer im Satz (Plank, Lauf), im Unterschied zur „Trainingsdauer“.
+- **Erklärtexte und Vorschau der Workouts nach Etappe D** (Micha): Dann stehen alle Bildschirme, und sie werden nur einmal überarbeitet.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

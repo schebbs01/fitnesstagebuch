@@ -371,7 +371,7 @@ Leistung je Trainingsart = Summe über alle ihre Übungen, auch archivierte.
 | Dauer | Woher | Bezeichnung in der Oberfläche |
 |---|---|---|
 | Trainingsdauer | `dauer_s` am Eintrag | „Trainingsdauer“ |
-| Dauer im Satz | `werte.dauer_s` im Durchgang (Lauf, Plank) | eigene Bezeichnung, nicht „Dauer“. Vorschlag „Übungszeit“, in Etappe D festlegen. |
+| Dauer im Satz | `werte.dauer_s` im Durchgang (Lauf, Plank) | „Übungszeit“ (Micha, 22.12.2026) |
 
 Die Blockdauer dient in Version 0 nur der Anzeige.
 
@@ -517,7 +517,7 @@ Jede Etappe ist am iPhone ausprobierbar und wird dort abgenommen, bevor die näc
 1. **Zahl der automatischen Kopien:** drei (festgelegt 27.11.2026).
 2. **Umstellung ohne Netz:** Die App wartet auf Netz. Stört nicht (Micha, 28.11.2026, Abnahme Etappe A).
 3. **Schwelle für gesammeltes Abhaken:** Vorschlag 10 Sekunden, in Etappe B prüfen.
-4. **Bezeichnung „Dauer im Satz“** in der Auswertung: Vorschlag „Übungszeit“, in Etappe D festlegen.
+4. **Bezeichnung „Dauer im Satz“** in der Auswertung: „Übungszeit“ (Micha, 22.12.2026).
 5. **Frage nach dem Abschluss:** Passt die Regel, oder fehlt die Frage in Fällen, in denen sie gebraucht wird? Beim Benutzen von Etappe C prüfen.
 6. **„Alle abhaken“:** Reicht es, damit das Nachtragen nicht nervt?
 7. **Ort des Schalters für Grease the Groove:** bleibt im Schnelleintrag (Micha, 28.11.2026, Abnahme Etappe A).

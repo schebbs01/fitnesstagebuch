@@ -41,7 +41,8 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.11.0 am iPhone geprüft (Micha, 22.12.2026, im Testkonto):** Rückfrage zu Punkt 6 der Prüfliste („10, ○, ○“ statt drei Werten). Kein Fehler: Es war nur ein Satz abgehakt, die Prüfliste sagte nicht, dass auch Satz 1 und 2 abzuhaken sind. Die Vorschau ist unübersichtlich, auf dem Parkplatz für die Runde zu Optik und Layout.
 - **Etappe C, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.12.0:** Nach dem Speichern fragt die App bei spontanem oder geändertem Workout „Als Vorlage speichern?“ (Protokoll, Bau, Teilschritt 3). Damit ist Etappe C vollständig gebaut.
 - **0.12.0 am iPhone geprüft (Micha, 22.12.2026, im Testkonto): Prüfliste passt.** Rückfrage zu Punkt 3 war ein Missverständnis der Prüfliste, der Bildschirm ist richtig. Etappe C ist damit am iPhone geprüft.
-- **Nächster Schritt:** Etappe B mit einem echten Training im echten Konto abnehmen, am besten gestartet aus „Meine Workouts“. Danach Etappe D. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Etappe D beginnt vor der Abnahme von Etappe B (Micha, 22.12.2026):** Micha kann weiter nicht trainieren. Die Abnahme von B wird nachgeholt, Fehler daraus haben Vorrang. Zuschnitt in drei Teilschritten: 1 Auswertung, 2 Vorlagen in der Verwaltung ändern und anlegen, 3 Archivieren und „je Seite“ nachträglich ändern (Protokoll, Bau, „Etappe D: Zuschnitt“).
+- **Nächster Schritt:** Etappe D, Teilschritt 1 (Wochenüberblick und Auswertung). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -76,8 +77,8 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
 | **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritte 1 bis 3 gebaut (0.9.0), Abnahme offen |
-| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | läuft (seit 21.12.2026), Teilschritt 1 gebaut (0.10.0) |
-| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | offen |
+| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.12.0) |
+| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | Zuschnitt entschieden (22.12.2026), beginnt mit Teilschritt 1 |
 
 Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A als automatische Tests mit.
 
@@ -173,7 +174,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 - Schwelle für gesammeltes Abhaken (Vorschlag 10 Sekunden)? Etappe B.
 - Reicht „Alle abhaken“, damit das Nachtragen nicht nervt? Stand 07.11.: bisher nicht gebraucht.
 - Passt die Regel, wann nach dem Abschluss nach einer Vorlage gefragt wird? Etappe C.
-- Bezeichnung für „Dauer im Satz“ in der Auswertung (Vorschlag „Übungszeit“)? Etappe D.
+- Bezeichnung für „Dauer im Satz“ in der Auswertung? „Übungszeit“ (Micha, 22.12.2026).
 - Grenzwerte der Stoppuhr (3 Stunden, 1 Stunde) nach den ersten Wochen prüfen.
 
 ## Aufgeschoben
