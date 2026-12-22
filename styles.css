@@ -278,6 +278,14 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .ausz .nm small { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
 .summen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; margin-left: auto; font-size: 13px; color: var(--muted); }
 .summen b { font-family: var(--display); font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 3px; }
+.ausz .link { flex-basis: 100%; min-height: 44px; margin: -6px 0; font-size: 14px; text-align: right; }
+
+/* Bestwerte und Verlauf je Übung */
+.bestw { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 10px 14px; }
+.bestw + .bestw { border-top: 1px solid var(--line); }
+.bestw b { font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.bestw .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.zeile .marke { align-self: flex-start; margin-top: 4px; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--done); background: var(--done-soft); }
 .zeile.archiv { background: none; }
 .zeile.archiv b { color: var(--muted); }
 .zeile.archiv .link { flex: none; font-size: 14px; }

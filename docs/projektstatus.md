@@ -47,7 +47,8 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Etappe D, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.15.0:** Übungen und eigenständige Trainingsarten archivieren und wieder einblenden, „je Seite“ nachträglich ändern. Damit ist Etappe D fertig gebaut. Am iPhone geprüft (Micha, 22.12.2026).
 - **Formate EMOM, AMRAP, For Time, Intervall, Pyramide gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.16.0,** Schemaversion 3 (Protokoll, Bau). Micha hat sie am iPhone im Testkonto geprüft, alle funktionieren.
 - **Fassung 0.16.1 (22.12.2026):** „Zurück“ beim Anlegen eines Blocks, Pyramide mit einem Feld je Stufe. Am iPhone zu prüfen.
-- **Nächster Schritt:** Übernahme der Läufe aus Garmin (Export liegt seit 22.12.2026 in OneDrive unter `03_Exporte`), danach Bestwerte und Verlauf je Übung. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Bestwerte, Meldung bei neuen Bestwerten und Verlauf je Übung gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.17.0** (Datenmodell, Abschnitt 12; Protokoll, Bau). Am iPhone zu prüfen.
+- **Nächster Schritt:** Übernahme der Läufe aus Garmin. Der vollständige Export (90 Läufe) liegt seit 22.12.2026 in OneDrive unter `03_Exporte` („Garmin Activities Laufen.csv“). Zuerst Ablauf mit Micha klären. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -201,7 +202,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | Thema | Wann wieder anschauen |
 |---|---|
 | Formate EMOM, AMRAP, For Time, Intervall, Pyramide | vorgezogen, siehe „Plan bis zum Jahreswechsel“ |
-| Bestwerte (mit Hinweis auf neue), Verlauf je Übung | vorgezogen, siehe „Plan bis zum Jahreswechsel“ |
+| Bestwerte (mit Hinweis auf neue), Verlauf je Übung | gebaut (22.12.2026, Fassung 0.17.0) |
 | Zeitraumvergleich, Vergleich gleicher Workouts, Aufteilung der Dauer nach Format | wenn Daten aus mehreren Monaten da sind; wirkt rückwirkend |
 | Freie Messgrößen | nach Version 0 prüfen, ob überhaupt nötig |
 | Schlagworte (z. B. „alle Kettlebell-Übungen“) | wenn die Auswertung danach fragt; wirkt rückwirkend |
@@ -216,7 +217,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | App für andere Nutzer öffnen | technisch vorbereitet; erst bei konkretem Bedarf, mit Rechtsklärung |
 | „Alle Daten löschen“ / Konto löschen | erst bei Öffnung für andere Nutzer |
 | Auswertung am PC | nach Version 0; durch die Spiegelung möglich |
-| Einmalige Übernahme der 87 Läufe aus Garmin | vorgezogen, siehe „Plan bis zum Jahreswechsel“; Export liegt nie im Repository (öffentlich) |
+| Einmalige Übernahme der 90 Läufe aus Garmin | vorgezogen, siehe „Plan bis zum Jahreswechsel“; Export liegt nie im Repository (öffentlich) |
 | Puls und andere Uhrwerte aus Garmin | geparkt; erst wenn der Puls in der App konkret fehlt. Später über die Uhrzeiten der Einträge auch rückwirkend zuordenbar |
 | CSV/Markdown-Export zum Lesen | Version 1 |
 | Intervall-Timer mit Ton und Ansage der nächsten Übung | später |

@@ -1,6 +1,6 @@
 // Fassung der App. Muss mit VERSION in sw.js übereinstimmen (ein automatischer Test prüft das).
 // Bei jeder Veröffentlichung erhöhen, sonst lädt das iPhone die neue Fassung nicht.
-export const APP_VERSION = "0.16.1";
+export const APP_VERSION = "0.17.0";
 
 // Etappe A und Etappe B bis Teilschritt 2 liefen nur im Testkonto. Seit Fassung 0.8.0 (20.12.2026, Micha nach der
 // Abnahme von Teilschritt 2) speichert die App in jedem angemeldeten Konto. Ein Wert hier sperrt wieder alle anderen.

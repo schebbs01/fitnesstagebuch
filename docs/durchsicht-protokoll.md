@@ -633,7 +633,19 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Angefangene Runde:** Im leeren Feld steht „–“ statt einer blassen 0, die wie ein eingetragener Wert aussah. Eingetragene Werte zählen in den Summen mit.
 - **Weniger Wiederholungen in einer früheren Runde:** über „Einzelne Runden ändern“, kein eigener Weg beim Eintragen.
 
+### 22.12.2026, Bestwerte und Verlauf je Übung (Fassung 0.17.0)
+
+- **Einzelne Sätze statt Tagessummen** (Micha): Bei Grease the Groove zählt der beste Satz des Tages, die Summe nur in der Statistik. Kein Schalter „in einem Satz“ im Schnelleintrag, vorgeschlagen und verworfen: Tagessummen laufen über Grease the Groove. Ein Schnelleintrag gilt deshalb als ein Satz.
+- **Festgelegt ohne Rückfrage:**
+  - Mindestdistanz für das Tempo fest 1 km, kein neues Feld an der Übung. Damit bleibt es bei Schemaversion 3.
+  - Längste Dauer beim Laufen wird gezeigt, aber nicht gemeldet.
+  - Vergleich von Strecke und Tempo so genau wie die Anzeige, sonst hieße es „5,01 km (bisher 5,01 km)“.
+- **Im Browser geprüft (Testkonto, 375 Pixel):** Seite für Übungen mit Gewicht, Wiederholungen, Dauer und für einen Lauf, archivierte Übung; Öffnen, Abbrechen und Löschen aus dem Verlauf der Übung führen dorthin zurück; Meldung bei Grease the Groove, Schnelleintrag und Workout; Rückgängig. Testeinträge danach entfernt.
+- **Garmin:** Der neue Export enthält 90 Läufe und wirkt vollständig. Dieser Export schreibt Zahlen mit Komma, der vorige mit Punkt; die Übernahme muss beides lesen. Einige Einträge sind kürzer als 1 km.
+
 ## Parkplatz
+
+- **Angefangene Runde einfacher** (22.12.2026, Micha: später): Wer angefangene Runden ohnehin nachträglich bearbeiten kann, braucht kein eigenes Feld beim Ergebniseintrag. Beim Umbau beachten: „Einzelne Runden ändern“ muss dann auch eine angefangene Runde anlegen können.
 
 - **„Abhaken“ als Haken** statt als Wort (22.12.2026, Micha): für die Optik-Runde.
 - **Puls aus Garmin zu den Einträgen holen** (22.12.2026, Micha: später). Garmin bietet seit Herbst 2026 doch eine Schnittstelle für Privatanwender ([Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/)), nur lesend, Schlüssel höchstens ein Jahr gültig. Michas Wunsch: Schlüssel in der App eingeben, die App holt und ergänzt den Puls. Hindernis: Garmin lehnt Anfragen von fremden Webseiten ab (Test ohne Schlüssel am 22.12.2026, Antwort 403), die App bräuchte deshalb einen kleinen Vermittlungsdienst. Übungen und Gewichte kommen nie aus Garmin.
@@ -644,7 +656,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **„Abbrechen“ in der Kopfzeile besser erkennbar machen** (22.12.2026, Micha, in der Runde zu Optik und Layout): Es ist manchmal schwer zu erkennen, und beim Scrollen verschwindet die Kopfzeile ganz.
 - **Timer in der App** (22.12.2026, Micha): Bildschirm anlassen und piepen, solange die App offen ist. Nach den Formaten am iPhone ausprobieren (Ton neben Musik und bei Stummschaltung). Native App verworfen: kostenlos nur 7 Tage gültig, kein Mac, Oberfläche neu.
 - **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
-- **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
+- *Erledigt mit 0.17.0:* **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
 - **Schlagworte** (aus Bereich 1): erster Anwendungsfall „Kettlebell“ für Kettlebell-Übungen innerhalb von Krafttraining. Später einbauen, wirkt rückwirkend.
 - **Runde zu Optik und Layout nach Etappe B** (28.11.2026, Micha): eigener Durchgang, wenn ein paar Wochen echte Trainings erfasst sind. Bis dahin gilt das Aussehen der Skizze v5. Beobachtungen hier sammeln. Ausnahme: Was die Eingabe schneller oder langsamer macht, wird beim Bau des jeweiligen Bildschirms besprochen. Dazu gehören die beiden folgenden Punkte.
 - **Optik** (aus Bereich 2, in der Runde zu Optik und Layout): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
@@ -655,6 +667,6 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **App für andere Nutzer öffnen** (aus Bereich 7): technisch durch Konten und getrennte Daten vorbereitet. Nötig wären Registrierung, Passwort vergessen, Konto löschen, erster Start ohne Daten sowie Impressum, Datenschutzerklärung, Auftragsverarbeitung und rechtliche Klärung zu Gesundheitsdaten. Dann ein eigenes Google-Konto als Projektinhaber.
 - **Auswertung am PC** (aus Bereich 7): Mit der Spiegelung in Firebase grundsätzlich möglich, erst nach Version 0.
 - **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. *(Überholt am 22.12.2026, siehe oben:)* Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
-- **Einmalige Übernahme der 87 Läufe aus Garmin:** nach Version 0 entscheiden, wenn die Auswertung steht. Vorher zieht Micha einen frischen Export aus Garmin.
+- **Einmalige Übernahme der Läufe aus Garmin:** vorgezogen, frischer Export mit 90 Läufen liegt seit 22.12.2026 vor (siehe „Bau“, Fassung 0.17.0).
 - **Vorschau unter „Meine Workouts“ und „Workout wiederholen“** (22.12.2026, Micha, in der Runde zu Optik und Layout): Alle Sätze einer Übung in einer Textzeile („12 kg · 10 Wdh je Seite, 12 kg · 8 Wdh je Seite, ○“) sind schon bei einer Übung unübersichtlich, bei mehreren reicht das nicht. Andere Darstellung finden, z. B. je Übung eine eigene Zeile mit Name und Satzzahl, gleiches Gewicht nur einmal genannt.
 - **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.

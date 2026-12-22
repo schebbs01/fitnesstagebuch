@@ -33,7 +33,7 @@ Stand: 26.11.2026. Grundlage für den Bau von Version 0. Beschreibt, was die App
 1. **Wie viel habe ich trainiert?** Trainingsdauer je Zeitraum.
 2. **Wie viel bin ich gelaufen?** Kilometer, Dauer, Tempo (Trainingsart Laufen).
 3. **Wie viele Wiederholungen?** Je Übung und je Trainingsart.
-4. **Was sind meine Bestwerte?** Version 1.
+4. **Was sind meine Bestwerte?** Je Übung (Abschnitt 12).
 5. **Mache ich Fortschritte?** Version 1. Die eigentliche Frage. Sie setzt voraus, dass über Monate regelmäßig erfasst wird. Deshalb bleibt schnelles Eintragen der Maßstab für alles.
 
 Version 0 beantwortet die Fragen 1 bis 3 (Abschnitt 12). Nicht gefragt und deshalb nicht geplant: Volumen (Wdh × Gewicht), Diagramme.
@@ -322,7 +322,7 @@ Jede Blockdauer ist von Hand überschreibbar, dann `dauer_quelle` = `eingegeben`
 - **Offene Zeilen gibt es nur in laufenden Workouts** und während des Bearbeitens. In einem fertigen Eintrag hat jeder Durchgang ein `abgehakt_am`.
 - **Keine 0 als Wert** für nicht gemachte Sätze. Eine offene Zeile mit Platzhalter ist leer. Ein Tipp auf den Haken übernimmt den Platzhalter.
 - **Satzmenü „…“** an jeder Zeile: „Als Aufwärmsatz markieren/aufheben“ und „Löschen“. Beim Anlegen, im laufenden Workout und beim Bearbeiten.
-- **Aufwärmsätze zählen nicht** in Summen und Höchstgewicht (später auch nicht in Bestwerten). Ein separates Warm-up als eigene Übung zählt normal.
+- **Aufwärmsätze zählen nicht** in Summen, Höchstgewicht und Bestwerten. Ein separates Warm-up als eigene Übung zählt normal.
 - **`je_seite`:** Wiederholungen und Dauer stehen pro Seite. Die Summen zählen beide Seiten (× 2), die Anzeige zeigt „10 je Seite“ bzw. „0:30 je Seite“. Gewicht und Distanz sind nicht betroffen.
 
 ## 11. Vorlagen („Meine Workouts“)
@@ -430,6 +430,15 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - Das Tempo rechnet nur mit Durchgängen, die Distanz **und** Dauer haben (ergänzt 22.12.2026). Ein Lauf ohne Zeit machte es sonst zu schnell.
 - Abgewählte Messgrößen einer Übung zählen auch in der Summenzeile der Trainingsart nicht mit, damit die sichtbaren Zeilen die Summe ergeben (ergänzt 22.12.2026).
 - Archivierte Übungen stehen grau mit „archiviert“, damit die Summe der Trainingsart zu den sichtbaren Zeilen passt.
+
+### Bestwerte und Verlauf je Übung (ergänzt 22.12.2026, vorgezogen aus Version 1)
+
+- **Weg:** In der Summentabelle trägt jede Übung „Bestwerte und Verlauf“, eine eigenständige Trainingsart an ihrer Zeile. Oben stehen die Bestwerte, darunter alle Einträge mit der Übung, neueste zuerst, mit „Bearbeiten“.
+- **Bestwerte** mit Datum, nur für die Messgrößen der Übung: Höchstgewicht, meiste Wiederholungen je Gewicht (ohne Messgröße Gewicht: meiste Wiederholungen), weiteste Strecke, schnellstes Tempo ab 1 km (fest im Code), längste Dauer. Sie werden berechnet und nie gespeichert.
+- **Ein Bestwert gehört zu einem einzelnen Satz, nie zu einer Tagessumme** (Micha). Grease the Groove mit 10 × 10 und 1 × 25: 125 in der Statistik, 25 als Bestwert. Ein Schnelleintrag gilt als ein Satz.
+- **Nicht gezählt:** Aufwärmsätze, angefangene Runden, laufende Workouts. Bei Gleichstand gilt der erste Tag.
+- **`je_seite`:** gezeigt wird der eingetragene Wert, verglichen wird über beide Seiten. Das ist nur wichtig, wenn `je_seite` nachträglich „nur für neue Einträge“ geändert wurde.
+- **Meldung „Neuer Bestwert“** beim Speichern von Workout, Schnelleintrag und Grease-the-Groove-Satz, mit dem bisherigen Wert, höchstens drei und „N weitere“. Keine Meldung beim ersten Eintrag einer Übung, beim ersten Mal mit einem Gewicht (außer es ist ein neues Höchstgewicht), bei Gleichstand und beim nachträglichen Bearbeiten. Bei Übungen mit Distanz wird die längste Dauer nicht gemeldet, sonst wäre langsameres Laufen ein Bestwert.
 
 ## 13. Sicherung, Export, Wiederherstellen, Löschen
 
@@ -566,8 +575,8 @@ EMOM, AMRAP, For Time, Intervall und Pyramide sind seit 22.12.2026 eingebaut (Ab
 
 ### Auswertung (Version 1)
 
-- **Bestwerte** je Übung ohne Aufwärmsätze, mit Datum: Höchstgewicht, bester Satz je Gewicht, längste Distanz, längste Dauer, bestes Tempo ab einer Mindestdistanz (`tempo_mindestdistanz_m` an der Übung, Voreinstellung 1 km). Neue Bestwerte sichtbar machen.
-- **Verlauf je Übung, Vergleich gleicher Workouts** (über `vorlage_id` und `vorlage_block_id`), **Zeitraumvergleich.**
+- Bestwerte und Verlauf je Übung sind seit 22.12.2026 eingebaut (Abschnitt 12). Offen: Mindestdistanz für das Tempo je Übung (`tempo_mindestdistanz_m`), falls 1 km nicht passt.
+- **Vergleich gleicher Workouts** (über `vorlage_id` und `vorlage_block_id`), **Zeitraumvergleich.**
 - **Aufteilung der Trainingsdauer nach Format** mit „übriger Zeit“ = Trainingsdauer − Summe der Blockdauern.
 - CSV/Markdown-Export nur zum Lesen.
 

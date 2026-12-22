@@ -15,6 +15,7 @@ import * as wo from "./workout.js";
 import * as vl from "./vorlage.js";
 import * as fo from "./format.js";
 import * as aw from "./auswertung.js";
+import * as bw from "./bestwerte.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -30,9 +31,10 @@ const st = {
   spiegel: {},                // je Sammlung: { offeneIds, offen }
   geladen: new Set(),         // Sammlungen, deren erster Stand da ist
   schema: { status: "pruefe", text: "" }, // pruefe | ok | wartet_netz | umstellung | zu_neu | fehler
-  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf | start | workout
-  herkunft: "heute",          // wohin Schnelleintrag und Bearbeiten zurückkehren: heute | verlauf
+  ansicht: "heute",           // heute | verwalten | wiederherstellen | formular | schnell | bearbeiten | verlauf | auswertung | uebung | start | workout
+  herkunft: "heute",          // wohin Schnelleintrag und Bearbeiten zurückkehren: heute | verlauf | uebung
   verlaufY: 0,                // Scrollstand der Verlaufsliste, damit man nach dem Bearbeiten an derselben Stelle landet
+  ue: null,                   // Seite einer Übung: { id, y (Scrollstand), auswY (Scrollstand der Auswertung) }
   reiter: "uebungen",         // Verwalten: uebungen | trainingsarten | vorlagen | sicherung
   form: null,                 // offenes Formular für Übung oder Trainingsart (siehe „Formulare“)
   dauerhaft: true,
@@ -78,7 +80,7 @@ let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dan
 function zustandZumMerken(nachholen) {
   return {
     ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
-    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start, ausw: st.ausw,
+    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start, ausw: st.ausw, ue: st.ue,
     kopieVorUmstellung, nachholen,
   };
 }
@@ -138,7 +140,7 @@ function setzeZustandFort(u) {
   const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
   wiederaufnahme = null;
   if (!z) return;
-  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw"]) if (z[k] !== undefined) st[k] = z[k];
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw", "ue"]) if (z[k] !== undefined) st[k] = z[k];
   if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
   nachzuholen = z.nachholen;
   const dateiFehlt = !!st.wh?.dateiFehlt;
@@ -364,15 +366,37 @@ function vAuswertung() {
   if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p>`;
   const z = st.ausw, bl = aw.blaettern(z.art, z.monat, heute(), st.bestand.eintraege);
   const t = aw.summentabelle(st.bestand, bl.zeitraum), td = aw.trainingsdauerTeile(t.dauer_s);
-  const zeile = (name, s, klasse, archiviert) => `<div class="ausz ${klasse}${archiviert ? " archiviert" : ""}"><span class="nm">${esc(name)}${archiviert ? " <small>archiviert</small>" : ""}</span>${summenText(s)}</div>`;
+  const zeile = (name, s, klasse, archiviert, id) => `<div class="ausz ${klasse}${archiviert ? " archiviert" : ""}"><span class="nm">${esc(name)}${archiviert ? " <small>archiviert</small>" : ""}</span>${summenText(s)}${id ? `<button class="link" data-a="uebungOeffnen" data-id="${esc(id)}" aria-label="Bestwerte und Verlauf: ${esc(name)}">Bestwerte und Verlauf</button>` : ""}</div>`;
   const nav = (r, text) => `<button data-a="auswBlaettern" data-v="${esc(r.ziel || "")}" ${r.ziel ? "" : "disabled"}>${text}</button>`;
   return `${kopf}
   <div class="tabs"><button data-a="auswArt" data-v="monat" aria-pressed="${z.art === "monat"}">Monat</button><button data-a="auswArt" data-v="jahr" aria-pressed="${z.art === "jahr"}">Jahr</button></div>
   <div class="blaettern">${nav(bl.zurueck, `‹ ${esc(bl.zurueck.text)}`)}<b>${esc(bl.titel)}</b>${nav(bl.weiter, `${esc(bl.weiter.text)} ›`)}</div>
   <p class="trainiert">Trainiert: <b>${td.zahl} ${td.einheit}</b> · <b>${t.anzahl}</b> ${t.anzahl === 1 ? "Eintrag" : "Einträge"}</p>
-  ${t.gruppen.map((g) => `<section class="ausw">${zeile(g.name, g.summe, "kopf", g.archiviert)}${g.uebungen.map((u) => zeile(u.name, u, "sub", u.archiviert)).join("")}</section>`).join("")
+  ${t.gruppen.map((g) => `<section class="ausw">${zeile(g.name, g.summe, "kopf", g.archiviert, g.uebung_id)}${g.uebungen.map((u) => zeile(u.name, u, "sub", u.archiviert, u.id)).join("")}</section>`).join("")
     || `<p class="small">In diesem Zeitraum gibt es keine Sätze.</p>`}
   ${t.gruppen.length ? `<p class="small">Ohne Aufwärmsätze. „Je Seite“ zählt beide Seiten.</p>` : ""}
+  <div class="spacer"></div>`;
+}
+
+/** Seite einer Übung: Bestwerte und darunter jeder Eintrag mit ihr (Datenmodell, Abschnitt 12). */
+function vUebung() {
+  const u = uebungMit(st.ue.id);
+  const kopf = `<header class="bar"><button class="link" data-a="uebungZurueck">‹ Zurück</button><h2>${esc(anzeigeName(u))}</h2><span></span></header>`;
+  if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p>`;
+  if (!u) return `${kopf}<p class="small">Diese Übung gibt es nicht mehr.</p>`;
+  const tag = (d) => verlauf.tagText(d, heute(), gestern());
+  const best = bw.bestwerte(u, st.bestand.eintraege).map((b) => {
+    const t = bw.bestwertText(b);
+    return `<div class="bestw"><span class="nm">${esc(t.name)}</span><b>${esc(t.wert)}</b><span class="sub">${esc([t.zusatz, tag(b.datum)].filter(Boolean).join(" · "))}</span></div>`;
+  }).join("");
+  const zeilen = bw.verlaufJeUebung(u, st.bestand.eintraege).map((z) => {
+    const wo_ = z.eintrag.art === "gtg" ? "Grease the Groove" : z.eintrag.art === "workout" ? z.eintrag.name || "Workout" : "";
+    const sub = [tag(z.eintrag.datum), wo_, z.summe ? `zusammen ${ein.zahlText(z.summe)} Wdh` : "", z.tempo ? `${z.tempo} min/km` : ""].filter(Boolean).join(" · ");
+    return `<button class="zeile" data-a="eintragOeffnen" data-id="${esc(z.eintrag.id)}"><span class="stack"><b>${esc(z.text)}</b><span class="sub">${esc(sub)}</span>${z.bestwert ? `<span class="marke">Bestwert</span>` : ""}</span><span class="go">Bearbeiten</span></button>`;
+  }).join("");
+  return `${kopf}
+  ${best ? `<section class="sec"><div class="eyebrow">Bestwerte</div><div class="ausw">${best}</div></section>` : ""}
+  <section class="sec"><div class="eyebrow">Verlauf</div><div class="zeilen">${zeilen || `<p class="small">Noch keine Sätze.</p>`}</div></section>
   <div class="spacer"></div>`;
 }
 
@@ -392,7 +416,8 @@ function vVerlauf() {
 function oeffneEintrag(id) {
   const e = st.bestand.eintraege.find((x) => x.id === id);
   if (!e) return melde("Den Eintrag gibt es nicht mehr.");
-  st.herkunft = st.ansicht === "verlauf" ? "verlauf" : "heute";
+  st.herkunft = ["verlauf", "uebung"].includes(st.ansicht) ? st.ansicht : "heute";
+  if (st.herkunft === "uebung") st.ue.y = window.scrollY;
   if (st.herkunft === "verlauf") st.verlaufY = window.scrollY;
   st.gtgAndere = null;
   if (e.art === "schnelleintrag") oeffneSchnelleintrag(e);
@@ -482,15 +507,22 @@ function gtgSatz(wiederholungen, gewicht_kg) {
   try {
     plan = ein.planeGtgSatz({ uebung: g.uebung, tag, wiederholungen, gewicht_kg }, st.bestand.eintraege, zeitUndId());
   } catch (e) { return melde(e.message, { dauer: 6000 }); }
+  const best = bestwertMeldung(plan.eintrag);
   schreibe(plan.schreiben);
   st.gtgAndere = null;
   zeichne();
-  melde(`Satz ${plan.nummer} gespeichert · ${wiederholungen} Wdh`, { dauer: 6000, knopf: "Rückgängig", aktion: () => {
+  melde(`Satz ${plan.nummer} gespeichert · ${wiederholungen} Wdh${best}`, { dauer: best ? 10000 : 6000, knopf: "Rückgängig", aktion: () => {
     if (!darfSchreiben()) return;
     schreibe(ein.planeGtgSatzRueckgaengig(plan.eintrag.id, plan.durchgang.id, st.bestand.eintraege, { zeit: sp.jetzt() }).schreiben);
     zeichne();
     melde(`Satz ${plan.nummer} entfernt.`);
   } });
+}
+
+/** Zusatz zur Meldung nach dem Speichern, wenn der Eintrag einen Bestwert bringt. Vor `schreibe` aufrufen. */
+function bestwertMeldung(eintrag) {
+  const t = bw.meldungText(bw.neueBestwerte(eintrag, st.bestand.eintraege, st.bestand.uebungen), nameVon);
+  return t ? `. ${t}` : "";
 }
 
 // ---------- Schnelleintrag (Datenmodell, Abschnitt 8) ----------
@@ -654,11 +686,12 @@ function speichereSchnell() {
   try {
     plan = ein.planeSchnelleintrag({ uebung: u, werte: p.werte, datum: p.datum, notiz: s.notiz }, zeitUndId());
   } catch (e) { return melde(e.message, { dauer: 6000 }); }
+  const best = bestwertMeldung(plan.eintrag);
   schreibe(plan.schreiben);
   st.schnell = null;
   zurueck();
   const id = plan.eintrag.id;
-  melde(`${anzeigeName(u)} gespeichert: ${ein.werteText(p.werte, u.je_seite)}`, { dauer: 8000, knopf: "Rückgängig", aktion: () => {
+  melde(`${anzeigeName(u)} gespeichert: ${ein.werteText(p.werte, u.je_seite)}${best}`, { dauer: best ? 10000 : 8000, knopf: "Rückgängig", aktion: () => {
     if (!darfSchreiben()) return;
     schreibe([{ sammlung: "eintraege", id, loeschen: true }]);
     zeichne();
@@ -1067,6 +1100,7 @@ function speichereAbschluss() {
   catch (err) { return melde(err.message, { dauer: 5000 }); }
   // Vor dem Verwerfen der offenen Sätze merken: Eine Vorlage bekommt den geplanten Aufbau (Datenmodell, Abschnitt 11).
   const frage = vl.vorlagenFrage(e, st.bestand.vorlagen);
+  const best = bestwertMeldung(plan.eintrag);
   schreibe(plan.schreiben);
   merkeVFrage(frage ? { eintrag_id: e.id, bloecke: e.bloecke, name: vl.freierName(plan.eintrag.name || frage.vorlage?.name, st.bestand.vorlagen),
     ...(e.vorlage_id ? { vorlage_id: e.vorlage_id } : {}), ...(Array.isArray(e.abgewaehlt) ? { abgewaehlt: e.abgewaehlt } : {}) } : null);
@@ -1074,7 +1108,7 @@ function speichereAbschluss() {
   st.workout = null;
   st.ansicht = "heute"; // steht die Frage an, zeigt `zeichne` sie statt der Startseite
   window.scrollTo(0, 0);
-  melde(`Workout gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}`);
+  melde(`Workout gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}${best}`, { dauer: best ? 10000 : 3500 });
 }
 
 // ---------- Frage „Als Vorlage speichern?“ (Etappe C, Teilschritt 3) ----------
@@ -2409,6 +2443,7 @@ function zeichne() {
   }
   if (st.ansicht === "schnell" && !st.schnell) st.ansicht = "heute";
   if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
+  if (st.ansicht === "uebung" && !st.ue) st.ansicht = "auswertung";
   if (st.ansicht === "auswertung" && !st.ausw) st.ansicht = "heute";
   if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
   // Das laufende Workout ist weg (verworfen, oder auf einem anderen Weg gelöscht): zurück zur Startseite.
@@ -2420,7 +2455,7 @@ function zeichne() {
   // Nach dem Abschluss steht noch eine Antwort aus: „Als Vorlage speichern?“ kommt vor der Startseite.
   if (st.ansicht === "heute" && offeneVFrage()) st.ansicht = "vorlagenfrage";
   if (st.ansicht === "vorlagenfrage" && !offeneVFrage()) st.ansicht = "heute";
-  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, auswertung: vAuswertung, start: vStart, meine: vMeine, workout: vWorkout };
+  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, auswertung: vAuswertung, uebung: vUebung, start: vStart, meine: vMeine, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
@@ -2552,6 +2587,8 @@ const aktionen = {
   heute: () => { st.ansicht = "heute"; st.abmeldenFragen = false; },
   verwalten: () => { st.ansicht = "verwalten"; },
   auswertung: () => { st.ausw = { art: "monat", monat: heute().slice(0, 7) }; st.ansicht = "auswertung"; window.scrollTo(0, 0); },
+  uebungOeffnen: (el) => { st.ue = { id: el.dataset.id, y: 0, auswY: window.scrollY }; st.ansicht = "uebung"; },
+  uebungZurueck: () => { st.ansicht = "auswertung"; },
   auswArt: (el) => { st.ausw.art = el.dataset.v; },
   auswBlaettern: (el) => { if (el.dataset.v) st.ausw.monat = el.dataset.v; },
   schemaErneut: () => { pruefeSchema(); },
@@ -2703,6 +2740,8 @@ document.addEventListener("click", (ev) => {
   const springe = st.ansicht === "workout" && st.workout?.springe;
   // Zurück in die Verlaufsliste: an dieselbe Stelle wie vorher. Sonst beim Wechsel der Ansicht nach oben.
   if (st.ansicht === "verlauf" && ansichtVorher !== "verlauf") window.scrollTo(0, st.verlaufY || 0);
+  else if (st.ansicht === "uebung" && ansichtVorher !== "uebung") window.scrollTo(0, st.ue.y || 0);
+  else if (st.ansicht === "auswertung" && ansichtVorher === "uebung") window.scrollTo(0, st.ue.auswY || 0);
   else if (springe) { st.workout.springe = null; document.getElementById("blk-" + springe)?.scrollIntoView({ block: "center" }); }
   else if (st.ansicht === "workout" && ansichtVorher === "workout" && schrittVorher && !st.workout?.schritt) window.scrollTo(0, st.workout?.y || 0);
   else if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher || st.workout?.schritt !== schrittVorher) window.scrollTo(0, 0);

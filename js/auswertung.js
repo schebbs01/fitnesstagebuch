@@ -81,7 +81,7 @@ export function wochenueberblick(bestand, heute) {
 /**
  * Summentabelle für einen Monat („2026-12“) oder ein Jahr („2026“). Trainingsarten und Übungen nach Namen, archivierte
  * Übungen zuletzt. `einzeln`: eigenständige Trainingsart, eine Zeile mit den Werten ihrer versteckten Übung.
- * @returns {{ anzahl: number, dauer_s: number, gruppen: { name: string, einzeln: boolean, summe: object, uebungen: object[] }[] }}
+ * @returns {{ anzahl: number, dauer_s: number, gruppen: { name: string, einzeln: boolean, uebung_id: string|null, summe: object, uebungen: object[] }[] }}
  */
 export function summentabelle(bestand, zeitraum) {
   const es = bestand.eintraege.filter((e) => e.status === "fertig" && String(e.datum || "").startsWith(zeitraum + "-"));
@@ -94,7 +94,7 @@ export function summentabelle(bestand, zeitraum) {
     const summe = leer();
     for (const u of uebungen) addiere(summe, u);
     const einzeln = !!versteckt && uebungen.length === 1;
-    return { name: ta.name, einzeln, archiviert: einzeln && uebungen[0].archiviert, summe: { ...summe, hoechstgewicht: einzeln ? uebungen[0].hoechstgewicht : null }, uebungen: einzeln ? [] : uebungen, leer: !uebungen.length };
+    return { name: ta.name, einzeln, uebung_id: einzeln ? uebungen[0].id : null, archiviert: einzeln && uebungen[0].archiviert, summe: { ...summe, hoechstgewicht: einzeln ? uebungen[0].hoechstgewicht : null }, uebungen: einzeln ? [] : uebungen, leer: !uebungen.length };
   }).filter((g) => !g.leer).map(({ leer: _l, ...g }) => g);
   return { anzahl: es.length, dauer_s: trainingsdauer(es), gruppen };
 }
