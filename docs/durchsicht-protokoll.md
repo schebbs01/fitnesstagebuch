@@ -559,6 +559,13 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - Die Erklärtexte unter Knöpfen und Aktionen sind bleibend, nicht nur für den Bau. Sie klingen nach Spickzettel. Eigene Runde vorgemerkt (Parkplatz).
 - **Abstand zum Home-Balken, Fassung 0.10.2** (Micha): „Workout verwerfen“ stand im Abschluss am unteren Rand, wo das iPhone seinen Home-Balken zeigt. Ansichten ohne feste Knopfleiste unten bekommen dort jetzt Abstand (28 Pixel plus die Höhe des Home-Balkens).
 
+### 22.12.2026, Etappe C, Teilschritt 2: Werte vom letzten Durchlauf (Fassung 0.11.0)
+
+- **Zuordnung der Reihe nach** (Lücke im Datenmodell, ohne Rückfrage festgelegt): Ein fertiges Workout enthält nur die gemachten Sätze. Wer Satz 2 von 3 auslässt, sieht beim nächsten Start die dritte Zeile leer. Aufwärmsätze werden getrennt zugeordnet, sonst rutschte nach einem ausgelassenen Aufwärmsatz ein Arbeitssatz an dessen Stelle. Verworfen: an jedem Satz die Zeile der Vorlage mitspeichern (neues Feld für einen seltenen Fall).
+- **Zeichen „○“** neben der Satznummer für „beim letzten Mal nicht gemacht“, wie in der Skizze, dazu ein gestrichelter Rahmen und der Vorschlag blass im leeren Feld. Vorschlag, von Micha am iPhone zu bestätigen.
+- **Haken mit teilweise getippten Werten:** Getipptes geht vor, die übrigen Felder kommen aus dem Vorschlag (nur Wiederholungen getippt, Gewicht bleibt der blasse Wert). „+ Satz“ nach einer leeren Zeile trägt deren Vorschlag als Wert.
+- **„Meine Workouts“ zeigt beim Wählen die Werte, mit denen der Start beginnt,** „○“ für einen leeren Satz, z. B. „10 Wdh, 8 Wdh, ○“.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

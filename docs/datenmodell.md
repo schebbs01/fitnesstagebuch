@@ -339,6 +339,8 @@ Eine Vorlage entsteht **nur auf ausdrückliche Wahl.** Ein Name allein speichert
    - wurde beim letzten Mal gemacht → offene Zeile mit diesen Werten;
    - wurde beim letzten Mal nicht gemacht → leere offene Zeile mit `platzhalter` aus der Vorlage und `zuletzt_offen` = ja. Ein Tipp auf den Haken übernimmt den Platzhalter, „Alle abhaken“ ebenso (21.12.2026).
    - Die Zahl der Zeilen bestimmt immer die Vorlage.
+   - Zugeordnet wird der Reihe nach, Aufwärmsätze und übrige Sätze getrennt (ergänzt 22.12.2026). Ein fertiger Eintrag enthält nur die gemachten Sätze. Welcher Satz ausgelassen wurde, steht dort nicht; leer sind deshalb immer die letzten Zeilen.
+   - Der Haken übernimmt je Messgröße den getippten Wert, sonst den Platzhalter. Danach entfallen `platzhalter` und `zuletzt_offen`.
 
 Beispiel: Vorlage 3 × 10 Get-ups, gemacht 10 und 8 → der nächste Start zeigt 10, 8 und eine gekennzeichnete leere Zeile mit Platzhalter 10.
 

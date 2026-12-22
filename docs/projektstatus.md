@@ -1,6 +1,6 @@
 # Projektstatus Fitness-Tagebuch
 
-Stand: 21.12.2026. Wird bei jedem größeren Schritt aktualisiert.
+Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 
 ## Kurzstand
 
@@ -37,7 +37,8 @@ Stand: 21.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Etappe C, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (21.12.2026), Fassung 0.10.0:** „Workout anlegen“ mit Name und „Speichern“; Liste „Meine Workouts“ auf „Workout starten“ (noch nie gemachte oben, dann nach „zuletzt gemacht“), Blöcke abwählbar, „Anpassen“ (Ansicht „Workout anpassen“ ohne „Speichern“) und „Starten“; Werte vorerst aus der Vorlage; Workout trägt den Namen der Vorlage; Reiter „Vorlagen“ in der Verwaltung mit „Löschen“ (archiviert, wenn Workouts daraus stammen). Am iPhone zu prüfen.
 - **0.10.0 am iPhone geprüft (Micha, 21.12.2026):** Rest in Ordnung. Umgesetzt in **Fassung 0.10.1:** eigener Knopf „Meine Workouts“ mit eigenem Bildschirm (zwischen „Workout anlegen“ und „Leeres Workout starten“), Rückfragen scrollen ganz ins Bild, Workouts ohne Übungen fehlen bei „Workout wiederholen“. Erklärtexte bekommen eine eigene Runde (Aufgeschoben).
 - **0.10.1 am iPhone geprüft (Micha, 21.12.2026): passt.** In 0.10.2 Abstand unter „Workout verwerfen“ zum Home-Balken.
-- **Nächster Schritt:** Teilschritt 2 (Werte vom letzten Durchlauf). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Etappe C, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.11.0:** Start aus „Meine Workouts“ mit den Werten vom letzten Durchlauf je Block. Beim letzten Mal nicht gemachte Sätze stehen als leere Zeile mit „○“ und blassem Vorschlag da; der Haken und „Alle abhaken“ übernehmen ihn (Protokoll, Bau, Teilschritt 2). Am iPhone zu prüfen, auch das Zeichen „○“.
+- **Nächster Schritt:** nach der Prüfung am iPhone Teilschritt 3 (Frage nach dem Abschluss). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 

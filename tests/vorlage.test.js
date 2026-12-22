@@ -118,3 +118,96 @@ test("Vorlage löschen: ohne Verweise gelöscht, mit Verweisen archiviert", () =
   assert.equal(arch.schreiben[0].daten.archiviert, true);
   assert.equal(arch.schreiben[0].daten.geaendert_am, T0);
 });
+
+// ---------- Werte vom letzten Durchlauf (Teilschritt 2) ----------
+
+const T = (tag, uhr = "10:00") => `2026-12-${tag}T${uhr}:00.000Z`;
+
+/** Vorlage mit einem Block Klassisch: Swings, Zeilen mit den gegebenen Wiederholungen. */
+function vorlageSwing(wdh = [10, 10, 10], warm = []) {
+  return { id: "v1", archiviert: false, erstellt_am: T(1), bloecke: [{ id: "vb1", position: 0, format: "klassisch", ablauf: "nacheinander",
+    uebungen: [{ id: "vx", position: 0, uebung_id: "u-swing", zeilen: wdh.map((n, i) => ({ id: "z" + i, werte: { gewicht_kg: 16, wiederholungen: n }, aufwaermsatz: warm.includes(i) })) }] }] };
+}
+/** Fertiger Durchlauf am `tag` mit den gemachten Sätzen: [Gewicht, Wdh, Aufwärmsatz?]. */
+function durchlauf(tag, saetze, blockId = "vb1", extra = {}) {
+  return { id: "e" + tag, art: "workout", status: "fertig", datum: `2026-12-${tag}`, startzeit: T(tag, "09:00"), endzeit: T(tag), vorlage_id: "v1",
+    bloecke: [{ id: "b" + tag, position: 0, format: "klassisch", vorlage_block_id: blockId, uebungen: [{ id: "x", position: 0, uebung_id: "u-swing", je_seite: false,
+      durchgaenge: saetze.map(([kg, n, wa], i) => ({ id: "d" + i, werte: { gewicht_kg: kg, wiederholungen: n }, aufwaermsatz: !!wa, abgehakt_am: T(tag) })) }] }], ...extra };
+}
+const start = (t, ein, blockIds = t.bloecke.map((b) => b.id)) => v.aufbauAusVorlage(t, blockIds, ids("n"), uebungMit, ein);
+const zeilen = (a) => a.bloecke[0].uebungen[0].durchgaenge;
+const wdh = (a) => zeilen(a).map((d) => d.werte.wiederholungen ?? null);
+
+test("Letzter Durchlauf: 3 × 10 geplant, 10 und 8 gemacht → 10, 8 und leere Zeile mit Platzhalter 10", () => {
+  const a = start(vorlageSwing(), [durchlauf(15, [[18, 10], [18, 8]])]);
+  assert.deepEqual(zeilen(a).map((d) => d.werte), [{ gewicht_kg: 18, wiederholungen: 10 }, { gewicht_kg: 18, wiederholungen: 8 }, {}]);
+  assert.deepEqual(zeilen(a).map((d) => !!d.zuletzt_offen), [false, false, true]);
+  assert.deepEqual(zeilen(a)[2].platzhalter, { gewicht_kg: 16, wiederholungen: 10 });
+  assert.equal("platzhalter" in zeilen(a)[0], false);
+  assert.ok(zeilen(a).every((d) => d.abgehakt_am === null));
+  ohneUndefined(a);
+});
+
+test("Letzter Durchlauf: der jüngste fertige zählt; mehr Sätze als in der Vorlage kommen nicht dazu", () => {
+  const ein = [durchlauf(15, [[16, 9], [16, 9], [16, 9]]), durchlauf(18, [[16, 12], [16, 11], [16, 10], [16, 9]]), durchlauf(12, [[16, 1]]),
+    durchlauf(20, [[16, 99]], "vb1", { status: "laufend" })];
+  assert.deepEqual(wdh(start(vorlageSwing(), ein)), [12, 11, 10]);
+});
+
+test("Letzter Durchlauf je Block: ein zuletzt abgewählter Block nimmt seinen letzten echten Durchlauf", () => {
+  const t = vorlageSwing();
+  t.bloecke.push({ ...structuredClone(t.bloecke[0]), id: "vb2", position: 1 });
+  const a = start(t, [durchlauf(15, [[16, 7], [16, 7], [16, 7]], "vb2"), durchlauf(18, [[16, 12], [16, 12], [16, 12]])]);
+  assert.deepEqual(a.bloecke.map((b) => b.uebungen[0].durchgaenge[0].werte.wiederholungen), [12, 7]);
+});
+
+test("In der Verwaltung geändert: einmal die Werte aus der Vorlage, nach dem nächsten Durchlauf wieder dessen Werte", () => {
+  const t = { ...vorlageSwing([20, 20]), werte_geaendert_am: T(16) };
+  assert.deepEqual(wdh(start(t, [durchlauf(15, [[16, 5], [16, 5]])])), [20, 20]);
+  assert.deepEqual(wdh(start(t, [durchlauf(15, [[16, 5], [16, 5]]), durchlauf(17, [[16, 6], [16, 6]])])), [6, 6]);
+});
+
+test("Aufwärmsätze werden getrennt zugeordnet: ein ausgelassener Aufwärmsatz verschiebt die Arbeitssätze nicht", () => {
+  const a = start(vorlageSwing([5, 10, 10], [0]), [durchlauf(15, [[20, 11], [20, 9]])]);
+  assert.deepEqual(wdh(a), [null, 11, 9]);
+  assert.deepEqual(zeilen(a).map((d) => [d.aufwaermsatz, !!d.zuletzt_offen]), [[true, true], [false, false], [false, false]]);
+});
+
+test("Dieselbe Übung zweimal im Block: über die Reihenfolge; eine gar nicht gemachte Übung ist ganz offen", () => {
+  const t = vorlageSwing([10]);
+  const x = t.bloecke[0].uebungen[0];
+  t.bloecke[0].uebungen = [x, { ...x, id: "vx2" }, { ...x, id: "vx3", uebung_id: "u-getup" }];
+  const e = durchlauf(15, [[16, 11]]);
+  e.bloecke[0].uebungen.push({ ...structuredClone(e.bloecke[0].uebungen[0]), id: "x2" });
+  e.bloecke[0].uebungen[1].durchgaenge[0].werte.wiederholungen = 6;
+  const us = start(t, [e]).bloecke[0].uebungen;
+  assert.deepEqual(us.map((u) => u.durchgaenge[0].werte.wiederholungen ?? null), [11, 6, null]);
+  assert.equal(us[2].durchgaenge[0].zuletzt_offen, true);
+});
+
+test("Haken übernimmt den Platzhalter und entfernt die Kennzeichnung; Getipptes geht vor", () => {
+  const a = start(vorlageSwing(), [durchlauf(15, [[18, 10]])]);
+  let e = w.planeWorkoutStart({ datum: "2026-12-21", ...a }, [], { zeit: T0, neueId: ids("w") }).eintrag;
+  const [, z2, z3] = e.bloecke[0].uebungen[0].durchgaenge;
+  assert.ok(z2.zuletzt_offen && z2.platzhalter, "der Start behält Platzhalter und Kennzeichen");
+  e = w.hakenUmschalten(e, z2.id, T(21));
+  e = w.werteSetzen(e, { [z3.id]: { wiederholungen: 6 } }, () => ["gewicht_kg", "wiederholungen"]);
+  e = w.hakenUmschalten(e, z3.id, T(21));
+  const d = e.bloecke[0].uebungen[0].durchgaenge;
+  assert.deepEqual(d[1], { id: z2.id, werte: { gewicht_kg: 16, wiederholungen: 10 }, aufwaermsatz: false, abgehakt_am: T(21) });
+  assert.deepEqual(d[2].werte, { gewicht_kg: 16, wiederholungen: 6 });
+  assert.equal("zuletzt_offen" in d[2], false);
+});
+
+test("„Alle abhaken“ übernimmt Platzhalter; „+ Satz“ nach einer leeren Zeile trägt deren Vorschlag", () => {
+  const a = start(vorlageSwing(), [durchlauf(15, [[18, 10]])]);
+  const e = w.planeWorkoutStart({ datum: "2026-12-21", ...a }, [], { zeit: T0, neueId: ids("w") }).eintrag;
+  const r = w.alleAbhaken(e, e.bloecke[0].id, T(21));
+  assert.equal(r.abgehakt, 3);
+  assert.equal(r.ohneWert, 0);
+  assert.deepEqual(r.eintrag.bloecke[0].uebungen[0].durchgaenge.map((d) => d.werte.wiederholungen), [10, 10, 10]);
+  assert.ok(r.eintrag.bloecke[0].uebungen[0].durchgaenge.every((d) => !("platzhalter" in d) && !("zuletzt_offen" in d)));
+  const plus = w.zeileHinzufuegen(e, e.bloecke[0].uebungen[0].id, ids("p"));
+  assert.deepEqual(plus.bloecke[0].uebungen[0].durchgaenge[3].werte, { gewicht_kg: 16, wiederholungen: 10 });
+  ohneUndefined(r.eintrag);
+});

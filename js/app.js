@@ -696,13 +696,16 @@ const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-di
 function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false }) {
   const f = felder[d.id] || ein.felderAusWerten(d.werte);
   const offen = !d.abgehakt_am;
+  // Beim letzten Durchlauf der Vorlage nicht gemacht: leeres Feld, Wert der Vorlage grau, Zeichen „○“ (Abschnitt 10).
+  const zuletztOffen = offen && !!d.zuletzt_offen;
+  const grau = offen && d.platzhalter ? ein.felderAusWerten(d.platzhalter) : null;
   const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld"><span class="lbl">${esc(stamm.MESSGROESSE_NAME[k])}</span><span class="in">
-      <input data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, f))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
+      <input data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${esc((grau && feldWert(k, grau)) || e.platzhalter)}" value="${esc(feldWert(k, f))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
   const menueHtml = menue === d.id
     ? `<div class="satzmenue"><button class="btn secondary" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>
         <button class="btn danger" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">Satz löschen</button></div>` : "";
-  return `<div class="satz${offen ? " offen" : ""}">
-    <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}</span>
+  return `<div class="satz${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
+    <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zuletztOffen ? `<span class="zeichen" role="img" aria-label="Beim letzten Mal nicht gemacht" title="Beim letzten Mal nicht gemacht">○</span>` : ""}</span>
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
     ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>`}
     <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">…</button>
@@ -1082,8 +1085,9 @@ function vorlageTitel(v) {
 }
 /** Übungen einer Vorlage in einer Zeile (nur, wenn die Vorlage einen Namen hat; sonst ist das schon der Titel). */
 const vorlageUebungen = (v) => [...new Set(v.bloecke.flatMap((b) => b.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id)))))].join(", ");
-/** Übung einer Vorlage kurz: „Push-up: 3 × 20“; `je_seite` kommt aus der Übung. */
-const vorlageUebungKurz = (x) => uebungKurz({ uebung_id: x.uebung_id, je_seite: !!uebungMit(x.uebung_id)?.je_seite, durchgaenge: x.zeilen || [] });
+/** Blöcke einer Vorlage mit den Werten, mit denen der Start tatsächlich beginnt; `id` bleibt die des Vorlagen-Blocks. */
+const vorlageBloecke = (v) => vl.aufbauAusVorlage(v, v.bloecke.map((b) => b.id), sp.neueId, uebungMit, st.bestand.eintraege).bloecke
+  .map((b) => ({ ...b, id: b.vorlage_block_id }));
 
 /** Blöcke zum Abwählen, wenn ein Workout oder eine Vorlage gewählt ist. */
 function vStartBloecke(bloecke, kurz) {
@@ -1119,15 +1123,15 @@ function vMeineListe() {
     const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : "noch nie gemacht";
     const sub = [v.name ? vorlageUebungen(v) : null, wann].filter(Boolean).join(" · ");
     return `<button class="zeile swahl" data-a="sWahl" data-art="vorlage" data-id="${esc(v.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
-      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(v.bloecke, vorlageUebungKurz) : ""}`;
+      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(vorlageBloecke(v), uebungKurz) : ""}`;
   }).join("");
   return `<div class="zeilen">${zeilen || `<p class="small">Noch keine gespeicherten Workouts. „Workout anlegen“ und dann „Speichern“ legt eins hier ab.</p>`}</div>`;
 }
 
-/** Kurzer Text zu einer Übung im Block: „Push-up: 3 × 20“. */
+/** Kurzer Text zu einer Übung im Block: „Push-up: 3 × 20“; „○“ steht für einen beim letzten Mal nicht gemachten Satz. */
 function uebungKurz(x) {
-  const ws = x.durchgaenge.filter((d) => !d.aufwaermsatz).map((d) => d.werte);
-  return `${anzeigeName(uebungMit(x.uebung_id))}${ws.length ? ": " + wo.letztesMalText({ saetze: ws }, (w) => ein.werteText(w, x.je_seite)) : ""}`;
+  const ws = x.durchgaenge.filter((d) => !d.aufwaermsatz).map((d) => (d.zuletzt_offen ? { zuletzt_offen: true } : d.werte));
+  return `${anzeigeName(uebungMit(x.uebung_id))}${ws.length ? ": " + wo.letztesMalText({ saetze: ws }, (w) => (w.zuletzt_offen ? "○" : ein.werteText(w, x.je_seite))) : ""}`;
 }
 
 function vStartVerlauf(bereit) {
@@ -1167,7 +1171,7 @@ function vStartAktionen(bereit) {
 function aufbauGewaehlt() {
   const g = startGewaehlt();
   if (!g) return null;
-  return st.start.art === "vorlage" ? vl.aufbauAusVorlage(g.e, g.ids, sp.neueId, uebungMit) : wo.aufbauAusWorkout(g.e, g.ids, sp.neueId, uebungMit);
+  return st.start.art === "vorlage" ? vl.aufbauAusVorlage(g.e, g.ids, sp.neueId, uebungMit, st.bestand.eintraege) : wo.aufbauAusWorkout(g.e, g.ids, sp.neueId, uebungMit);
 }
 
 /** „Starten“ aus „Meine Workouts“ oder dem Verlauf: Stoppuhr läuft sofort, alle Zeilen sind offen. */

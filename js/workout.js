@@ -179,10 +179,22 @@ function mitZeile(e, zeileId, f) {
   return neu;
 }
 
+/**
+ * Werte, die ein Haken übernimmt: die eingetragenen, Lücken aus dem grauen `platzhalter` (Abschnitt 10; nur an
+ * Zeilen, die beim letzten Durchlauf der Vorlage nicht gemacht wurden).
+ */
+export const wirksameWerte = (d) => ({ ...(d?.platzhalter || {}), ...(d?.werte || {}) });
+
+/** Zeile abgehakt: Werte samt Platzhalter übernehmen; `platzhalter` und `zuletzt_offen` gibt es nur an offenen Zeilen. */
+function abgehakteZeile(d, zeit) {
+  const { platzhalter: _p, zuletzt_offen: _z, ...rest } = d;
+  return { ...rest, werte: wirksameWerte(d), abgehakt_am: zeit };
+}
+
 /** Werte der Zeile, von der eine neue Zeile ausgeht: letzte Zeile ohne Aufwärmsatz, sonst die letzte. */
 function vorlageFuerNeueZeile(x) {
   const ds = x.durchgaenge || [];
-  return ([...ds].reverse().find((d) => !d.aufwaermsatz) || ds[ds.length - 1])?.werte || {};
+  return wirksameWerte([...ds].reverse().find((d) => !d.aufwaermsatz) || ds[ds.length - 1]);
 }
 
 /** „+ Satz“ (Klassisch) bzw. „+ Durchgang“ (Frei): offene Zeile mit den Werten der letzten Zeile dieser Übung. */
@@ -273,10 +285,10 @@ export const OHNE_WERT = "Erst einen Wert eintragen, dann abhaken.";
  * Uhrzeit (`zeit`, immer die echte Uhrzeit). Eine Zeile ohne Wert lässt sich nicht abhaken (keine 0, Abschnitt 10).
  */
 export function hakenUmschalten(e, zeileId, zeit) {
-  return mitZeile(e, zeileId, (d) => {
+  return mitZeile(e, zeileId, (d, x) => {
     if (d.abgehakt_am) { d.abgehakt_am = null; return; }
-    if (!hatWert(d.werte)) throw new Error(OHNE_WERT);
-    d.abgehakt_am = zeit;
+    if (!hatWert(wirksameWerte(d))) throw new Error(OHNE_WERT);
+    x.durchgaenge[x.durchgaenge.indexOf(d)] = abgehakteZeile(d, zeit);
   });
 }
 
@@ -288,9 +300,9 @@ export function alleAbhaken(e, blockId, zeit) {
   let abgehakt = 0, ohneWert = 0;
   const neu = mitBlock(e, blockId, (b) => ({ ...b, uebungen: b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.map((d) => {
     if (d.abgehakt_am) return d;
-    if (!hatWert(d.werte)) { ohneWert++; return d; }
+    if (!hatWert(wirksameWerte(d))) { ohneWert++; return d; }
     abgehakt++;
-    return { ...d, abgehakt_am: zeit };
+    return abgehakteZeile(d, zeit);
   }) })) }));
   return { eintrag: neu, abgehakt, ohneWert };
 }

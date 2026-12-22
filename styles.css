@@ -179,6 +179,10 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .satzfeld .lbl { font-size: 10px; }
 .satzfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 24px; min-height: 44px; padding: 0; }
 .satz.offen input { color: var(--muted); }
+/* Beim letzten Durchlauf der Vorlage nicht gemacht: gestrichelt, Vorschlag blasser als ein eingetragener Wert. */
+.satz .zeichen { margin-left: 3px; font-size: 16px; color: var(--accent); }
+.satz.zuletztoffen .in { border-style: dashed; }
+.satz.zuletztoffen input::placeholder { color: var(--muted); opacity: .55; }
 .haken { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--done); color: var(--done); font-weight: 700; font-size: 14px; white-space: nowrap; }
 .haken[aria-pressed="true"] { background: var(--done); color: var(--done-ink); }
 .mehr { min-height: 44px; min-width: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 18px; }
