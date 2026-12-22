@@ -305,3 +305,46 @@ test("Name der neuen Vorlage: vergeben → mit Zahl; archivierte zählen nicht",
   const vs = [{ name: "Kraft" }, { name: "kraft 2" }, { name: "Alt", archiviert: true }];
   assert.deepEqual(["Kraft", "Alt", " Neu ", ""].map((n) => v.freierName(n, vs)), ["Kraft 3", "Alt", "Neu", ""]);
 });
+
+// ---------- Vorlage in der Verwaltung ändern (Etappe D, Teilschritt 2) ----------
+
+const oeffne = (t, ein) => v.vorlageOeffnen(t, ids("o"), uebungMit, ein);
+
+test("Verwaltung zeigt die Werte des nächsten Starts; nach dem Ändern gelten einmal die Werte der Vorlage", () => {
+  const t = vorlageDrei(), ein = [durchlauf(15, [[18, 10], [18, 8]])];
+  const k = oeffne(t, ein);
+  assert.deepEqual(zeilen(k).map((d) => d.werte.wiederholungen ?? null), [10, 8, null]);
+  const neu = w.werteSetzen(k, { [zeilen(k)[0].id]: { gewicht_kg: 20, wiederholungen: 5 } }, () => ["gewicht_kg", "wiederholungen"]);
+  const p = v.planeVorlageBearbeitet(t, k.bloecke, neu, "Kraft", Z());
+  assert.equal(p.vorlage.werte_geaendert_am, T(22, "11:00"));
+  assert.deepEqual(p.vorlage.bloecke.map((b) => b.id), ["vb1", "vb2", "vb3"]);
+  const a = start(p.vorlage, ein);
+  assert.deepEqual(zeilen(a).map((d) => d.werte), [{ gewicht_kg: 20, wiederholungen: 5 }, { gewicht_kg: 18, wiederholungen: 8 }, { gewicht_kg: 16, wiederholungen: 10 }]);
+  assert.ok(zeilen(a).every((d) => !d.zuletzt_offen));
+  ohneUndefined(p);
+});
+
+test("Verwaltung: nur der Name geändert → letzter Durchlauf bleibt gültig; nichts geändert → nichts schreiben", () => {
+  const t = vorlageDrei(), ein = [durchlauf(15, [[18, 10]])], k = oeffne(t, ein);
+  const p = v.planeVorlageBearbeitet(t, k.bloecke, k, " Kraft A ", Z());
+  assert.equal(p.vorlage.name, "Kraft A");
+  assert.equal("werte_geaendert_am" in p.vorlage, false);
+  assert.deepEqual(p.vorlage.bloecke, t.bloecke);
+  assert.equal("name" in v.planeVorlageBearbeitet(t, k.bloecke, k, "", Z()).vorlage, false);
+  assert.deepEqual(v.planeVorlageBearbeitet(t, k.bloecke, k, "Kraft", Z()).schreiben, []);
+});
+
+test("Verwaltung: Block löschen und hinzufügen, neue Vorlage anlegen, nicht ohne Block", () => {
+  const t = vorlageDrei(), k = oeffne(t, []);
+  const ohne = w.blockLoeschen(k, k.bloecke[1].id);
+  const { vorlage_block_id: _v, ...frei } = structuredClone(k.bloecke[2]);
+  const p = v.planeVorlageBearbeitet(t, k.bloecke, { bloecke: [...ohne.bloecke, { ...frei, id: "bneu" }] }, "Kraft", Z());
+  assert.deepEqual(p.vorlage.bloecke.slice(0, 2).map((b) => b.id), ["vb1", "vb3"]);
+  assert.equal(p.vorlage.bloecke.length, 3);
+  assert.deepEqual(p.vorlage.bloecke.map((b) => b.position), [0, 1, 2]);
+  const neu = v.planeVorlageBearbeitet(null, [], k, "Neu", Z());
+  assert.equal(neu.vorlage.name, "Neu");
+  assert.equal(neu.vorlage.bloecke.some((b) => ["vb1", "vb2", "vb3"].includes(b.id)), false);
+  assert.throws(() => v.planeVorlageBearbeitet(t, k.bloecke, { bloecke: [] }, "x", Z()), /Block/);
+  assert.throws(() => v.planeVorlageBearbeitet(null, [], { bloecke: [] }, "x", Z()), /Block/);
+});

@@ -36,7 +36,6 @@ const st = {
   form: null,                 // offenes Formular für Übung oder Trainingsart (siehe „Formulare“)
   dauerhaft: true,
   abmeldenFragen: false,
-  vorlageLoeschen: null,      // Reiter „Vorlagen“: ID der Vorlage mit offener Rückfrage „Löschen?“
   wh: null,                   // Wiederherstellen: { phase, kopien, quelle, fehler, kopieAngelegt }
   schnell: null,              // offener Schnelleintrag (siehe „Schnelleintrag“)
   bearb: null,                // Bearbeiten-Ansicht: { entwurf, felder, menue, loeschFrage }
@@ -848,8 +847,10 @@ function merkeEntwurf(e) { const k = entwurfSchluessel(); if (k) ls.set(k, e ? J
 const imEntwurf = () => !!st.workout?.entwurf;
 // Fertiges Workout bearbeiten (Teilschritt 3): Die Ansicht arbeitet auf einer Kopie, gespeichert wird erst mit „Speichern“.
 const imKorrektur = () => !!st.workout?.korr;
-/** Was die Workout-Ansicht gerade bearbeitet: die Kopie eines fertigen Workouts, den Entwurf oder das laufende Workout. */
-const aktuelles = () => (imKorrektur() ? st.workout.korr.kopie : imEntwurf() ? entwurf() : laufendes());
+// Vorlage in der Verwaltung ändern oder neu anlegen (Etappe D, Teilschritt 2): ebenfalls eine Kopie bis „Speichern“.
+const inVorlage = () => !!st.workout?.vorl;
+/** Was die Workout-Ansicht gerade bearbeitet: die Kopie eines fertigen Workouts oder einer Vorlage, den Entwurf oder das laufende Workout. */
+const aktuelles = () => (imKorrektur() ? st.workout.korr.kopie : inVorlage() ? st.workout.vorl.kopie : imEntwurf() ? entwurf() : laufendes());
 /** Uhrzeit für einen Haken: im laufenden Workout jetzt, beim Bearbeiten die Uhrzeit von jetzt am Tag des Workouts. */
 const hakenZeitJetzt = () => (imKorrektur() ? ein.hakenZeit(aktuelles().datum) : sp.jetzt());
 const neuerWorkoutZustand = () => ({ schritt: null, felder: {}, texte: {}, menue: null, frage: null, notizOffen: [], y: 0, springe: null });
@@ -859,6 +860,7 @@ let uebernahmeTimer = null;
 
 function schreibeWorkout(e) {
   if (imKorrektur()) { st.workout.korr.kopie = e; return; }
+  if (inVorlage()) { st.workout.vorl.kopie = e; return; }
   if (imEntwurf()) return merkeEntwurf(e);
   schreibe([{ sammlung: "eintraege", daten: { ...e, geaendert_am: sp.jetzt() } }]);
 }
@@ -944,6 +946,7 @@ function vWorkout() {
   if (s?.art === "wahl") return vWWahl();
   if (s?.art === "plan") return vWPlan();
   if (imKorrektur()) return vWKorrektur(e);
+  if (inVorlage()) return vWVorlage(e);
   if (imEntwurf()) return vWEntwurf(e);
   if (wo.istBeendet(e)) return vWAbschluss(e);
   const p = wo.istPausiert(e);
@@ -1189,6 +1192,70 @@ function speichereKorrektur() {
   melde(plan.eintrag.datum !== original.datum ? `Gespeichert, jetzt am ${tagKurz(plan.eintrag.datum)}.` : "Gespeichert.");
 }
 
+// ---------- Vorlage in der Verwaltung (Etappe D, Teilschritt 2) ----------
+
+/** `id` null: neue Vorlage. Gezeigt werden die Werte, mit denen der nächste Start beginnt. */
+function oeffneVorlage(id) {
+  const v = id ? st.bestand.vorlagen.find((x) => x.id === id) : null;
+  if (id && !v) return melde("Die Vorlage gibt es nicht mehr.");
+  const kopie = v ? vl.vorlageOeffnen(v, sp.neueId, uebungMit, st.bestand.eintraege) : { bloecke: [] };
+  st.workout = { ...neuerWorkoutZustand(), vorl: { alt: v, vorher: structuredClone(kopie.bloecke), kopie, name: v?.name || "", frage: null } };
+  st.ansicht = "workout";
+  window.scrollTo(0, 0);
+}
+
+function vWVorlage(e) {
+  const k = st.workout.vorl, v = k.alt;
+  const n = v ? vl.anzahlEintraegeAus(v.id, st.bestand.eintraege) : 0;
+  const loeschen = !v ? "" : k.frage === "loeschen"
+    ? `<div class="hinweis"><span>„${esc(vorlageTitel(v))}“ löschen? ${n
+      ? `${n} ${n === 1 ? "Workout stammt" : "Workouts stammen"} aus dieser Vorlage. Sie verschwindet aus „Meine Workouts“, die Workouts bleiben unverändert.`
+      : "Sie verschwindet aus „Meine Workouts“."}</span>
+        <div class="zeilen"><button class="btn danger" data-a="wVLoeschen">Löschen</button><button class="btn secondary" data-a="wVFrageNein">Behalten</button></div></div>`
+    : `<button class="link warn" style="align-self:flex-start" data-a="wVLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Vorlage löschen</button>`;
+  return `
+  <header class="bar"><button class="link" data-a="wVAbbrechen">Abbrechen</button><h2>${v ? "Vorlage bearbeiten" : "Neue Vorlage"}</h2><span></span></header>
+  ${schemaHinweis()}
+  <input class="textin" id="v-name" data-b="wVName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
+  ${v ? `<p class="small">Mit diesen Werten beginnt der nächste Start.</p>` : ""}
+  ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Noch kein Block. Tippe auf „Block hinzufügen“.</p>`}
+  <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
+  ${loeschen}
+  <div class="spacer"></div>
+  <div class="actions"><button class="btn big primary" data-a="wVSpeichern" ${darfSchreiben() && e.bloecke.length ? "" : "disabled"}>Speichern</button></div>`;
+}
+
+function schliesseVorlage() {
+  clearTimeout(uebernahmeTimer);
+  st.workout = null;
+  st.reiter = "vorlagen";
+  st.ansicht = "verwalten";
+  window.scrollTo(0, 0);
+}
+
+function speichereVorlage() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  uebernehmeGetipptes();
+  const fehler = Object.keys(st.workout.felder).map(zeilenFehler).find(Boolean);
+  if (fehler) return melde(fehler);
+  const k = st.workout.vorl;
+  let plan;
+  try { plan = vl.planeVorlageBearbeitet(k.alt, k.vorher, k.kopie, k.name, zeitUndId()); } catch (e) { return melde(e.message); }
+  if (plan.schreiben.length) schreibe(plan.schreiben);
+  schliesseVorlage();
+  melde(plan.schreiben.length ? `„${vorlageTitel(plan.vorlage)}“ gespeichert.` : "Nichts geändert.");
+}
+
+function loescheVorlage() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const v = st.workout.vorl.alt;
+  const plan = vl.planeVorlageLoeschen(st.bestand.vorlagen.find((x) => x.id === v.id) || v, st.bestand.eintraege, { zeit: sp.jetzt() });
+  schreibe(plan.schreiben);
+  if (st.start?.art === "vorlage" && st.start.id === v.id) st.start.id = null;
+  schliesseVorlage();
+  melde(plan.archiviert ? `„${vorlageTitel(v)}“ archiviert: Workouts stammen daraus, deshalb bleibt sie im Hintergrund erhalten.` : `„${vorlageTitel(v)}“ gelöscht.`, { dauer: 5000 });
+}
+
 // ---------- Start aus dem Verlauf (Etappe B, Teilschritt 3) ----------
 
 const neuerStart = () => ({ id: null, art: null, ab: [], tage: 7, frage: null });
@@ -1346,7 +1413,7 @@ function vWEntwurf(e) {
 
 function vWBlock(e, b) {
   const w = st.workout;
-  const plan = imEntwurf();
+  const plan = imEntwurf() || inVorlage();
   const einmal = b.format === "einmal";
   const wechsel = b.ablauf === "im_wechsel" && b.uebungen.length > 1;
   const ctx = { felder: w.felder, menue: w.menue, p: "w", ohneHaken: plan };
@@ -1546,7 +1613,7 @@ function speichereEntwurf() {
 }
 
 const workoutAktionen = {
-  workoutStartseite: () => { if (laufendes()) { if (!st.workout || imEntwurf() || imKorrektur()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; } else { st.start = neuerStart(); st.ansicht = "start"; } },
+  workoutStartseite: () => { if (laufendes()) { if (!st.workout || imEntwurf() || imKorrektur() || inVorlage()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; } else { st.start = neuerStart(); st.ansicht = "start"; } },
   sWahl: (el) => { const s = st.start, art = el.dataset.art || "verlauf"; if (s.id === el.dataset.id && (s.art || "verlauf") === art) { s.id = null; } else { s.id = el.dataset.id; s.art = art; s.ab = []; } s.frage = null; },
   sBlock: (el) => { const s = st.start; s.ab = s.ab.includes(el.dataset.id) ? s.ab.filter((x) => x !== el.dataset.id) : [...s.ab, el.dataset.id]; },
   sAelter: () => { st.start.tage = 30; },
@@ -1556,6 +1623,11 @@ const workoutAktionen = {
   sAnpassen: () => passeAusVerlaufAn(false),
   sErsetzen: () => passeAusVerlaufAn(true),
   sFrageNein: () => { st.start.frage = null; },
+  wVAbbrechen: schliesseVorlage,
+  wVSpeichern: speichereVorlage,
+  wVLoeschFrage: () => { st.workout.vorl.frage = "loeschen"; },
+  wVFrageNein: () => { st.workout.vorl.frage = null; },
+  wVLoeschen: loescheVorlage,
   wKAbbrechen: () => { clearTimeout(uebernahmeTimer); st.workout = null; zurueck(); },
   wKTag: (el) => { const k = st.workout.korr; k.tag = el.dataset.v; if (k.tag === "anders" && !k.datum) k.datum = heute(); },
   wKSpeichern: speichereKorrektur,
@@ -1573,7 +1645,7 @@ const workoutAktionen = {
   wEntwurfStarten: starteEntwurf,
   wEntwurfSpeichern: speichereEntwurf,
   wEntwurfVerwerfen: () => { clearTimeout(uebernahmeTimer); const a = entwurf()?.angepasst; merkeEntwurf(null); st.workout = null; st.ansicht = "start"; melde(a ? "Angepasstes Workout verworfen." : "Angelegtes Workout verworfen."); },
-  workoutFortsetzen: () => { if (!st.workout || imEntwurf() || imKorrektur()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
+  workoutFortsetzen: () => { if (!st.workout || imEntwurf() || imKorrektur() || inVorlage()) st.workout = neuerWorkoutZustand(); st.ansicht = "workout"; },
   wUebersicht: () => { st.workout.menue = null; st.workout.frage = null; st.ansicht = "heute"; },
   wPause: () => { aendereWorkout((e) => wo.pausieren(e, sp.jetzt())); },
   wWeiter: () => { aendereWorkout((e) => wo.weiter(e, sp.jetzt())); },
@@ -1697,24 +1769,20 @@ function vReiterUebungen() {
   <div class="actions"><button class="btn big primary" data-a="uebungNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Übung</button></div>`;
 }
 
-/** Reiter „Vorlagen“: in Etappe C nur Löschen (vorgezogen aus D, Micha 21.12.2026), Ändern kommt in D. */
+/** Reiter „Vorlagen“: sortiert wie „Meine Workouts“, jede Zeile öffnet „Vorlage bearbeiten“ (dort auch Löschen). */
 function vReiterVorlagen() {
-  if (!st.geladen.has("vorlagen") || !st.geladen.has("eintraege")) return `<p class="small">Lädt …</p>`;
-  const frage = st.vorlageLoeschen;
-  const zeilen = vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege).map(({ vorlage: v, zuletzt }) => {
+  const geladen = ["vorlagen", "eintraege", "uebungen"].every((x) => st.geladen.has(x));
+  const zeilen = !geladen ? "" : vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege).map(({ vorlage: v, zuletzt }) => {
     const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : "noch nie gemacht";
     const sub = [v.name ? vorlageUebungen(v) : null, wann].filter(Boolean).join(" · ");
-    const n = vl.anzahlEintraegeAus(v.id, st.bestand.eintraege);
-    const rueckfrage = frage === v.id ? `<div class="hinweis"><span>„${esc(vorlageTitel(v))}“ löschen? ${n
-      ? `${n} ${n === 1 ? "Workout stammt" : "Workouts stammen"} aus dieser Vorlage. Sie verschwindet aus „Meine Workouts“, die Workouts bleiben unverändert.`
-      : "Sie verschwindet aus „Meine Workouts“."}</span>
-      <div class="zeilen"><button class="btn danger" data-a="vorlageLoeschen" data-id="${esc(v.id)}">Löschen</button><button class="btn secondary" data-a="vorlageLoeschenNein">Behalten</button></div></div>` : "";
-    return `<div class="zeile"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
-      <button class="link warn" data-a="vorlageLoeschenFrage" data-id="${esc(v.id)}" ${darfSchreiben() ? "" : "disabled"}>Löschen</button></div>${rueckfrage}`;
+    return `<button class="zeile" data-a="vorlageBearbeiten" data-id="${esc(v.id)}">
+      <span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
+      <span class="go">Bearbeiten</span></button>`;
   }).join("");
   return `
-  <p class="small">Deine gespeicherten Workouts, sortiert wie unter „Meine Workouts“. Ändern kommt mit einer späteren Fassung.</p>
-  <div class="zeilen">${zeilen || `<p class="small">Noch keine Vorlagen. „Workout anlegen“ und dann „Speichern“ legt eine an.</p>`}</div>`;
+  <div class="zeilen">${!geladen ? `<p class="small">Lädt …</p>` : zeilen || `<p class="small">Noch keine Vorlagen.</p>`}</div>
+  <div class="spacer"></div>
+  <div class="actions"><button class="btn big primary" data-a="vorlageNeu" ${geladen && darfSchreiben() ? "" : "disabled"}>Neue Vorlage</button></div>`;
 }
 
 function vReiterTrainingsarten() {
@@ -2095,7 +2163,7 @@ function zeichne() {
   if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
   // Das laufende Workout ist weg (verworfen, oder auf einem anderen Weg gelöscht): zurück zur Startseite.
   if (st.ansicht === "workout" && imEntwurf() && !entwurf()) { st.ansicht = "start"; st.workout = null; }
-  if (st.ansicht === "workout" && !imEntwurf() && !imKorrektur() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
+  if (st.ansicht === "workout" && !imEntwurf() && !imKorrektur() && !inVorlage() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
   // Läuft schon ein Workout (z. B. auf einem anderen Gerät gestartet), wird hier nichts mehr angelegt.
   if (st.ansicht === "workout" && imEntwurf() && st.geladen.has("eintraege") && laufendes()) st.workout = neuerWorkoutZustand();
   if ((st.ansicht === "start" || st.ansicht === "meine") && st.geladen.has("eintraege") && laufendes()) { st.ansicht = "workout"; st.workout ||= neuerWorkoutZustand(); }
@@ -2251,19 +2319,9 @@ const aktionen = {
   whKopie: (el) => { waehleKopie(el.dataset.id); },
   whKopienLaden: () => { ladeKopien(); },
   whLos: () => { stelleWiederHer(); },
-  reiter: (el) => { st.reiter = el.dataset.v; st.abmeldenFragen = false; st.vorlageLoeschen = null; },
-  vorlageLoeschenFrage: (el) => { st.vorlageLoeschen = el.dataset.id; },
-  vorlageLoeschenNein: () => { st.vorlageLoeschen = null; },
-  vorlageLoeschen: (el) => {
-    st.vorlageLoeschen = null;
-    if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
-    const v = st.bestand.vorlagen.find((x) => x.id === el.dataset.id);
-    if (!v) return;
-    const plan = vl.planeVorlageLoeschen(v, st.bestand.eintraege, { zeit: sp.jetzt() });
-    schreibe(plan.schreiben);
-    if (st.start?.art === "vorlage" && st.start.id === v.id) st.start.id = null;
-    melde(plan.archiviert ? `„${vorlageTitel(v)}“ archiviert: Workouts stammen daraus, deshalb bleibt sie im Hintergrund erhalten.` : `„${vorlageTitel(v)}“ gelöscht.`, { dauer: 5000 });
-  },
+  reiter: (el) => { st.reiter = el.dataset.v; st.abmeldenFragen = false; },
+  vorlageNeu: () => oeffneVorlage(null),
+  vorlageBearbeiten: (el) => oeffneVorlage(el.dataset.id),
   uebungNeu: () => oeffneUebung(null),
   uebungBearbeiten: (el) => oeffneUebung(el.dataset.id),
   taNeu: () => oeffneTrainingsart(null),
@@ -2444,6 +2502,7 @@ document.addEventListener("input", (ev) => {
     }
     if (b === "wText") { w.texte[el.dataset.k] = el.value; planeUebernahme(); return; }
     if (b === "wEName" && imEntwurf()) { const ew = entwurf(); if (ew) merkeEntwurf({ ...ew, name: el.value }); return; }
+    if (w.vorl && b === "wVName") { w.vorl.name = el.value; return; }
     if (w.korr && b === "wKDauer") { const z = ein.nurZiffern(el.value); w.korr.dauer_ziffern = z; el.value = ein.ziffernAnzeige(z); return; }
     if (w.korr && b === "wKBlockdauer") { const z = ein.nurZiffern(el.value); w.korr.blockdauer[el.dataset.id] = z; el.value = ein.ziffernAnzeige(z); return; }
     if (w.korr && b === "wKDatum") { w.korr.datum = el.value; return; }

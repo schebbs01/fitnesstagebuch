@@ -593,6 +593,14 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
   - Die Distanzkachel zeigt „0 km“, wenn es in der Woche noch keine Distanz gibt. Ohne Trainingsart mit „Distanz auf der Startseite“ entfällt sie.
 - **Im Browser geprüft (Testkonto):** Startseite und Auswertung bei 375 Pixel Breite, Monat, Jahr, Blättern; Jahressummen aller Übungen mit einer getrennten Rechnung aus den Rohdaten verglichen, alle gleich. Archivierte Übung und Plank nur durch automatische Tests, dazu gibt es im Testkonto keine Daten.
 
+### 22.12.2026, Etappe D, Teilschritt 2: Vorlagen in der Verwaltung (Fassung 0.14.0)
+
+- **Festgelegt ohne Rückfrage:**
+  - „Vorlage bearbeiten“ zeigt die Werte des nächsten Starts und nicht die alten der Vorlage. Sonst stünden dort Werte, die Micha seit Wochen nicht mehr nimmt, und Speichern würde ihn darauf zurücksetzen.
+  - Nur umbenennen lässt den letzten Durchlauf gelten, samt den Kennzeichen „○“.
+  - „Löschen“ ist aus der Liste in die Ansicht „Vorlage bearbeiten“ gewandert, wie bei Übungen und Trainingsarten.
+- **Im Browser geprüft (Testkonto, 375 Pixel):** nichts geändert, nur umbenannt, Wert geändert, abgebrochen, neu angelegt, gestartet (neue Werte kommen), Vorlage bearbeitet, während ein Workout läuft (bleibt unberührt), Löschen mit Rückfrage. Archivieren statt Löschen, Block löschen und Block ergänzen in einer bestehenden Vorlage nur durch automatische Tests.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

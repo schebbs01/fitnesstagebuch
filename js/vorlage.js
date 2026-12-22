@@ -231,3 +231,31 @@ export function planeVorlageAktualisieren(v, geplant, eintrag, { zeit, neueId })
   const e = mitVorlage(eintrag, v.id, idJeBlock, zeit);
   return { schreiben: [{ sammlung: "vorlagen", daten: vorlage }, { sammlung: "eintraege", daten: e }], vorlage, eintrag: e };
 }
+
+// ---------- Vorlagen in der Verwaltung (Abschnitt 11, Etappe D, Teilschritt 2) ----------
+
+/** Vorlage zum Bearbeiten öffnen: ganzer Aufbau mit den Werten, mit denen der nächste Start tatsächlich beginnt. */
+export const vorlageOeffnen = (v, neueId, uebungMit, eintraege) =>
+  ({ bloecke: aufbauAusVorlage(v, (v.bloecke || []).map((b) => b.id), neueId, uebungMit, eintraege).bloecke });
+
+/**
+ * „Speichern“ in der Verwaltung. `v` null: neue Vorlage. `vorher`: die Blöcke beim Öffnen. Geänderte Blöcke oder Werte
+ * setzen `werte_geaendert_am`, der nächste Start beginnt dann mit den Werten aus der Vorlage. Ein neuer Name allein nicht:
+ * Der letzte Durchlauf bleibt gültig. Bekannte Blöcke behalten ihre ID.
+ * @returns {{ schreiben: object[], vorlage: object }} `schreiben` leer: nichts geändert
+ */
+export function planeVorlageBearbeitet(v, vorher, kopie, name, { zeit, neueId }) {
+  if (!v) return planeVorlageAusEntwurf({ bloecke: kopie.bloecke, name }, { zeit, neueId });
+  const quelle = (kopie.bloecke || []).filter((b) => (b.uebungen || []).length);
+  if (!quelle.length) throw new Error("Erst einen Block hinzufügen.");
+  const { name: alterName, ...rest } = v;
+  const neu = { ...rest, ...(text(name) ? { name: text(name) } : {}) };
+  const aufbauNeu = JSON.stringify(kopie.bloecke) !== JSON.stringify(vorher);
+  if (!aufbauNeu && text(name) === text(alterName)) return { schreiben: [], vorlage: v };
+  neu.geaendert_am = zeit;
+  if (aufbauNeu) {
+    neu.bloecke = nummeriere(quelle.map((b) => vorlagenBlock(b, b.vorlage_block_id || neueId(), neueId)));
+    neu.werte_geaendert_am = zeit;
+  }
+  return { schreiben: [{ sammlung: "vorlagen", daten: neu }], vorlage: neu };
+}

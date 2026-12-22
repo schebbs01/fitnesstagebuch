@@ -351,6 +351,8 @@ Beispiel: Vorlage 3 × 10 Get-ups, gemacht 10 und 8 → der nächste Start zeigt
 
 - **Sortierung:** noch nie gemachte Vorlagen oben, danach nach „zuletzt gemacht“. Gleiche Sortierung in der Verwaltung.
 - **Ansicht in der Verwaltung:** Aufbau und Werte vollständig änderbar. Sie zeigt die Werte, mit denen der nächste Start tatsächlich beginnt. „Speichern“ setzt `werte_geaendert_am`. Knöpfe: „Speichern“, „Abbrechen“, „Löschen“. Kein „Starten“, kein „Anpassen“, kein „Für später speichern“.
+- **Ändern in der Verwaltung** (ergänzt 22.12.2026): „Vorlage bearbeiten“ zeigt alle Blöcke mit den Werten, mit denen der nächste Start beginnt. Gespeichert wird erst mit „Speichern“. Geänderte Blöcke oder Werte setzen `werte_geaendert_am`, dann beginnt der nächste Start für **alle** Blöcke mit den gezeigten Werten. Nur ein neuer Name setzt es nicht. Bekannte Blöcke behalten ihre ID. Ohne Block lässt sich nichts speichern.
+- **Neu anlegen in der Verwaltung:** „Neue Vorlage“, gleiche Ansicht, leer.
 - **Löschen** mit Rückfrage. Verweisen Einträge auf die Vorlage, wird sie nur archiviert, sonst wirklich gelöscht.
 - **Änderungen wirken nur nach vorn.** Alte Einträge behalten, was sie damals hatten.
 
