@@ -45,7 +45,7 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Etappe D, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.13.0:** Wochenüberblick auf der Startseite und „Auswertung“ mit Summen je Monat und Jahr (Protokoll, Bau, Teilschritt 1). Am iPhone geprüft (Micha, 22.12.2026).
 - **Etappe D, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.14.0:** Vorlagen in der Verwaltung ändern, umbenennen, neu anlegen. Am iPhone geprüft (Micha, 22.12.2026).
 - **Etappe D, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.15.0:** Übungen und eigenständige Trainingsarten archivieren und wieder einblenden, „je Seite“ nachträglich ändern. Damit ist Etappe D fertig gebaut. Am iPhone geprüft (Micha, 22.12.2026).
-- **Nächster Schritt:** Feinschliff Teil 1 (Erklärtexte, Vorschau der Workouts), wenn Micha weitermachen will. Zuerst einen Vorschlag machen, nicht gleich bauen. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Nächster Schritt:** weitere Formate, siehe „Plan bis zum Jahreswechsel“. Die Art des Erfassens zuerst mit Micha klären. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
@@ -81,7 +81,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
 | **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritte 1 bis 3 gebaut (0.9.0), Abnahme offen |
 | **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.12.0) |
-| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | Zuschnitt entschieden (22.12.2026), beginnt mit Teilschritt 1 |
+| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | Zuschnitt entschieden (22.12.2026), gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.15.0) |
 
 Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A als automatische Tests mit.
 
@@ -91,6 +91,20 @@ Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A
 - Zu Beginn von Etappe A: die 8 Testeinträge (`eintraege`) im echten Konto in der Firebase-Konsole löschen. Danach die Test-App „T2“ vom Home-Bildschirm löschen. Erledigt (27.11.2026). Die Konten in Authentication bleiben bestehen: Testkonto für Etappe A, echtes Konto ab Etappe B.
 - Wechsel ins echte Konto: erledigt mit Fassung 0.8.0 (20.12.2026), `NUR_KONTO` in `js/version.js` ist `null`.
 - Nach Version 0, falls die Lauf-Historie übernommen wird: frischen Export aus Garmin ziehen.
+
+## Plan bis zum Jahreswechsel
+
+Entschieden mit Micha am 22.12.2026. Ziel: im neuen Jahr mit der fertigen App starten. **Die Daten sind Richtwerte, keine harte Deadline.** „Einige Wochen normal benutzen“ vor der Optik entfällt.
+
+| Richtwert | Inhalt |
+|---|---|
+| bis 26.12. | Formate EMOM, AMRAP, For Time, Intervall, Pyramide (aus Version 1 vorgezogen) |
+| 27. und 28.12. | Bestwerte mit Hinweis auf neue Bestwerte, Verlauf je Übung, Übernahme der Läufe aus Garmin |
+| sobald Micha trainieren kann | ein bis zwei echte Trainings im echten Konto (Abnahme Etappe B), Fehler daraus haben Vorrang |
+| 29. und 30.12. | Optik und Layout, Erklärtexte, Vorschau; ab hier keine neue Funktion mehr |
+| 31.12. | Puffer |
+
+Später: Vergleich von Zeiträumen und gleichen Workouts, Aufteilung der Dauer nach Format, CSV-Export zum Lesen.
 
 ## Anforderungen an Version 0 aus den Technik-Tests
 
@@ -184,8 +198,9 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 
 | Thema | Wann wieder anschauen |
 |---|---|
-| Formate EMOM, AMRAP, For Time, Intervall, Pyramide | Version 1 |
-| Bestwerte, Verlauf je Übung, Zeitraumvergleich, Vergleich gleicher Workouts, Aufteilung der Dauer nach Format | Version 1; dazu Anzeige, wenn ein neuer Bestwert erreicht wird |
+| Formate EMOM, AMRAP, For Time, Intervall, Pyramide | vorgezogen, siehe „Plan bis zum Jahreswechsel“ |
+| Bestwerte (mit Hinweis auf neue), Verlauf je Übung | vorgezogen, siehe „Plan bis zum Jahreswechsel“ |
+| Zeitraumvergleich, Vergleich gleicher Workouts, Aufteilung der Dauer nach Format | wenn Daten aus mehreren Monaten da sind; wirkt rückwirkend |
 | Freie Messgrößen | nach Version 0 prüfen, ob überhaupt nötig |
 | Schlagworte (z. B. „alle Kettlebell-Übungen“) | wenn die Auswertung danach fragt; wirkt rückwirkend |
 | Ungleiche Seiten (links/rechts getrennt) | wenn es vorkommt |
@@ -199,7 +214,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | App für andere Nutzer öffnen | technisch vorbereitet; erst bei konkretem Bedarf, mit Rechtsklärung |
 | „Alle Daten löschen“ / Konto löschen | erst bei Öffnung für andere Nutzer |
 | Auswertung am PC | nach Version 0; durch die Spiegelung möglich |
-| Einmalige Übernahme der 87 Läufe aus Garmin | nach Version 0, wenn die Auswertung steht; vorher frischen Export ziehen (Micha) |
+| Einmalige Übernahme der 87 Läufe aus Garmin | vorgezogen, siehe „Plan bis zum Jahreswechsel“; Export liegt nie im Repository (öffentlich) |
 | Puls und andere Uhrwerte aus Garmin | geparkt; erst wenn der Puls in der App konkret fehlt. Später über die Uhrzeiten der Einträge auch rückwirkend zuordenbar |
 | CSV/Markdown-Export zum Lesen | Version 1 |
 | Intervall-Timer mit Ton und Ansage der nächsten Übung | später |

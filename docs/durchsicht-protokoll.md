@@ -611,6 +611,11 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
   - Ein alter Eintrag zeigt beim Bearbeiten sein eigenes „je Seite“, auch wenn die Übung inzwischen anders steht.
 - **Im Browser geprüft (Testkonto):** „je Seite“ bei Squat für 17 Einträge geändert und zurück, dabei den ganzen Bestand Feld für Feld verglichen (nur „je Seite“ und Änderungszeit anders, Summe 240 → 480 → 240); „nur neue“; Abbrechen während der Kopie; ohne Netz; Archivieren und Einblenden aus Verwaltung, Schnelleintrag, Workout und beim Anlegen; eigenständige Trainingsart.
 
+### 22.12.2026, neuer Plan bis zum Jahreswechsel
+
+- **Erst alle Funktionen, dann die Optik** (Micha): Er hat Urlaub und möchte im neuen Jahr mit der fertigen App starten. Termine sind Richtwerte. Vorteil: Jeder Bildschirm wird nur einmal gestaltet. Risiko: Das Erfassen ist noch nicht im echten Training erprobt, deshalb bleiben ein bis zwei echte Trainings vor dem Abschluss Pflicht.
+- **Vorgezogen aus Version 1:** Formate EMOM, AMRAP, For Time, Intervall, Pyramide; Bestwerte; Verlauf je Übung; einmalige Übernahme der Läufe aus Garmin. **Nicht vorgezogen:** Vergleiche, Dauer nach Format, CSV-Export. Sie brauchen Daten aus mehreren Monaten oder haben mit der Sicherung schon einen Ersatz.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
