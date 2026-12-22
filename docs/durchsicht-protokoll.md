@@ -660,7 +660,8 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 
 - **Balken über die Zeit statt Liste aller Sätze** (Micha, Vorbild Apple Health). Die Liste steht hinter „Alle Einträge ansehen“ und zeigt je Eintrag nur die Summe.
 - **Für jede Messgröße der Übung ein eigenes Diagramm** (Micha). Tempo kommt bei Distanz und Dauer dazu, vorgeschlagen und bestätigt.
-- **Ohne Rückfrage festgelegt:** Zeiträume laufen bis heute statt nach Kalender, damit am Monatsanfang nicht alles leer ist. Balken beginnen bei null; Linien nicht, sonst wäre ein Schritt von 55 auf 60 kg kaum zu sehen.
+- **Zeiträume laufen bis heute** statt nach Kalender, damit am Monatsanfang nicht alles leer ist (Micha hat das bestätigt).
+- **Ohne Rückfrage festgelegt:** Balken beginnen bei null; Linien nicht, sonst wäre ein Schritt von 55 auf 60 kg kaum zu sehen.
 
 ## Parkplatz
 
