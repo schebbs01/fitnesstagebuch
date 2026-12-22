@@ -49,7 +49,7 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Fassung 0.16.1 (22.12.2026):** „Zurück“ beim Anlegen eines Blocks, Pyramide mit einem Feld je Stufe. Am iPhone zu prüfen.
 - **Bestwerte, Meldung bei neuen Bestwerten und Verlauf je Übung gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.17.0** (Datenmodell, Abschnitt 12; Protokoll, Bau). Am iPhone zu prüfen.
 - **0.17.0 am iPhone geprüft (Micha, 22.12.2026): funktioniert,** der Verlauf je Übung soll übersichtlicher werden.
-- **Läufe aus Garmin übernehmen gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.18.0** (Datenmodell, Abschnitt 13; Protokoll, Bau). Am iPhone zu prüfen, dann übernimmt Micha die 85 Läufe selbst ins echte Konto.
+- **Läufe aus Garmin übernehmen gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.18.0** (Datenmodell, Abschnitt 13; Protokoll, Bau). Seit 0.18.1 heißt der Knopf „Daten importieren“, und die Übung lässt sich dort neu anlegen (Rückmeldung von Micha). Am iPhone zu prüfen, dann übernimmt Micha die 85 Läufe selbst ins echte Konto.
 - **Nächster Schritt:** Verlauf je Übung als Balken nach dem Vorbild von Apple Health, Vorschlag mit Micha klären (Protokoll, Parkplatz). Danach Optik und Erklärtexte. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg

@@ -651,6 +651,11 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Abweichung vom Anhang des Datenmodells, ohne Rückfrage festgelegt:** keine Felder `quelle`, `externe_id`, `zusatzdaten`. Die ID aus dem Startzeitpunkt leistet dasselbe, die Datenstruktur bleibt unverändert.
 - **Im Browser geprüft (Testkonto, 60 erfundene Läufe):** Vorschau, einzelne Läufe zu- und abwählen, Übernahme mit Kopie, zweiter Durchgang ohne neue Läufe, falsche Datei, Vorauswahl im Schnelleintrag unverändert, danach alles über „Wiederherstellen“ zurückgenommen.
 
+### 22.12.2026, Rückmeldung zum Import (Fassung 0.18.1)
+
+- **„Daten importieren“ statt „Läufe aus Garmin übernehmen“** (Micha). Der Knopf bleibt so gültig, falls später weitere Quellen dazukommen.
+- **„Neue Übung anlegen“ direkt beim Import** (Micha), danach ist sie gewählt. Die Trainingsart ist nicht vorbelegt, weil die zuletzt benutzte für Läufe meist falsch wäre.
+
 ## Parkplatz
 
 - **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.

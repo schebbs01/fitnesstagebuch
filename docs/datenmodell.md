@@ -471,9 +471,9 @@ Notausgang für Anbieterwechsel und Archiv in OneDrive, nach Belieben, ohne Erin
 - Wiederholbar mit gleichem Ergebnis. Bricht der Vorgang ab, meldet die App das und bietet „Erneut versuchen“.
 - Zurück kommen alle Trainingsdaten und Einstellungen, keine Gerätestatistik.
 
-### Läufe aus Garmin übernehmen (ergänzt 22.12.2026)
+### Daten importieren: Läufe aus Garmin (ergänzt 22.12.2026)
 
-- **Weg:** Verwaltung, Reiter „Sicherung“, „Läufe aus Garmin übernehmen“. Quelle ist der CSV-Export aus Garmin Connect (deutsch, Zahlen mit Komma oder Punkt). Nur mit Netz.
+- **Weg:** Verwaltung, Reiter „Sicherung“, „Daten importieren“. Die Zielübung lässt sich dort auch neu anlegen (Distanz und Dauer vorgewählt). Quelle ist der CSV-Export aus Garmin Connect (deutsch, Zahlen mit Komma oder Punkt). Nur mit Netz.
 - **Nur Läufe ab 1 km** (Micha), mit Tag, Distanz und Dauer (Spalte „Zeit“). Kein Puls, kein Titel. Kürzere Läufe, andere Aktivitäten und unlesbare Zeilen zählt die Vorschau auf.
 - **Ergebnis:** je Lauf ein gewöhnlicher Schnelleintrag unter der gewählten Übung (mit Distanz und Dauer, nicht je Seite), danach normal änderbar.
 - **Wiederholbar:** Die ID entsteht aus dem Startzeitpunkt (`garmin-JJJJMMTT-HHMMSS`). Vorhandene Läufe werden übersprungen, nie überschrieben. Ein gelöschter Lauf gilt bei erneuter Übernahme wieder als neu.

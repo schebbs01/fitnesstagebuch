@@ -2052,7 +2052,7 @@ function vReiterSicherung() {
       </dl>
       <button class="btn secondary" data-a="export" ${alleGeladen ? "" : "disabled"}>JSON herunterladen</button>
       <button class="btn secondary" data-a="whStart" ${kontoErlaubt(st.nutzer.email) ? "" : "disabled"}>Wiederherstellen</button>
-      <button class="btn secondary" data-a="giStart" ${alleGeladen && darfSchreiben() ? "" : "disabled"}>Läufe aus Garmin übernehmen</button>
+      <button class="btn secondary" data-a="giStart" ${alleGeladen && darfSchreiben() ? "" : "disabled"}>Daten importieren</button>
     </div>
     ${abmelden}
   </section>
@@ -2282,6 +2282,10 @@ function blendeEin(id) {
   const f = st.ansicht === "formular" ? st.form : null;
   if (f?.zurueck) st.form = f.zurueck;
   else if (f?.neu) {
+    if (f.zumImport) {
+      const passt = waehleImportUebung(id);
+      return melde(`„${name}“ ist wieder eingeblendet.${passt ? "" : " " + PASST_NICHT}`, passt ? undefined : { dauer: 7000 });
+    }
     if (f.zumWorkout || f.zumSchnelleintrag) { st.form = null; st.ansicht = f.zumWorkout ? "workout" : "schnell"; }
     else schliesseFormular();
   }
@@ -2317,6 +2321,10 @@ function speichereUebung() {
     st.ansicht = "workout";
     waehleWorkoutUebung(plan.uebung.id);
     return melde(`„${name}“ angelegt.`);
+  }
+  if (f.zumImport) { // aus dem Import gekommen: dorthin zurück, neue Übung gewählt
+    const passt = waehleImportUebung(plan.uebung.id);
+    return melde(`„${name}“ angelegt.${passt ? "" : " " + PASST_NICHT}`, passt ? undefined : { dauer: 7000 });
   }
   if (f.zumSchnelleintrag) { // aus dem Schnelleintrag gekommen: dorthin zurück, neue Übung gewählt
     st.form = null;
@@ -2443,17 +2451,16 @@ const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 
 function vGarmin() {
   const gi = st.gi;
-  const kopf = `<header class="bar"><button class="link" data-a="giAbbrechen" ${gi.phase === "laeuft" ? "disabled" : ""}>Abbrechen</button><h2>Läufe aus Garmin</h2><span></span></header>`;
+  const kopf = `<header class="bar"><button class="link" data-a="giAbbrechen" ${gi.phase === "laeuft" ? "disabled" : ""}>Abbrechen</button><h2>Daten importieren</h2><span></span></header>`;
   const ohneNetz = navigator.onLine ? "" : `<div class="hinweis"><b>Kein Internet</b><span>Die Übernahme braucht Netz.</span></div>`;
   if (gi.phase === "laeuft") return `${kopf}<div class="hinweis"><b>Wird übernommen …</b><span>Erst eine Kopie des jetzigen Stands, dann die Läufe. Bitte die App offen lassen.</span></div>`;
   if (gi.phase === "fehler") return `${kopf}
     <div class="hinweis" role="alert"><b>Nicht abgeschlossen</b><span>${esc(gi.fehler)}</span><span>Du kannst es gefahrlos noch einmal versuchen, kein Lauf entsteht doppelt.</span></div>
     <div class="actions"><button class="btn big primary" data-a="giLos">Erneut versuchen</button></div>`;
   const ziele = ga.zielUebungen(st.bestand);
-  if (!ziele.length) return `${kopf}<div class="hinweis"><b>Keine passende Übung</b><span>Lege zuerst unter „Verwalten“ eine Trainingsart „Laufen“ mit Distanz und Dauer an.</span></div>`;
   const datei = (text, art) => `<label class="btn big ${art}" for="gi-datei">${text}</label><input id="gi-datei" type="file" accept=".csv,text/csv,text/plain,application/vnd.ms-excel" hidden>`;
   if (gi.phase === "datei") return `${kopf}
-    <p class="small">Wähle den CSV-Export aus Garmin Connect. Danach siehst du eine Vorschau.</p>${datei("Datei wählen", "primary")}`;
+    <p class="small">Bisher möglich: Läufe aus Garmin Connect, als CSV-Export. Nach der Auswahl siehst du eine Vorschau.</p>${datei("Datei wählen", "primary")}`;
 
   const { gelesen } = gi, u = ziele.find((x) => x.id === gi.uebung_id);
   const lage = u ? ga.lageDerLaeufe(gelesen.laeufe, u, st.bestand) : [];
@@ -2462,7 +2469,8 @@ function vGarmin() {
   const km = ein.distanzText(plan.reduce((s, l) => s + l.distanz_m, 0)) || "0 km";
   const zeile = (name, n) => (n ? `<dt>${name}</dt><dd>${n}</dd>` : "");
   return `${kopf}
-  <div class="feld"><span class="lbl">Eintragen unter</span><div class="chips">${ziele.map((x) => chip("giUebung", x.id, x.id === gi.uebung_id, esc(anzeigeName(x)))).join("")}</div></div>
+  <div class="feld"><span class="lbl">Eintragen unter</span><div class="chips">${ziele.map((x) => chip("giUebung", x.id, x.id === gi.uebung_id, esc(anzeigeName(x)))).join("")}</div>
+    <button class="btn secondary" data-a="giNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Übung anlegen</button></div>
   ${u ? `<section class="sec"><div class="eyebrow">Vorschau</div><div class="karte"><dl class="angaben">
     <dt>Werden übernommen</dt><dd><b>${mehrzahl(plan.length, "Lauf", "Läufe")}</b></dd>
     ${plan.length ? `<dt>Strecke</dt><dd>${esc(km)}</dd><dt>Zeitraum</dt><dd>${esc(tagKurz(plan.at(-1).datum))} bis ${esc(tagKurz(plan[0].datum))}</dd>` : ""}
@@ -2496,6 +2504,16 @@ async function beiGarminDatei(ev) {
   }
   zeichne();
 }
+
+/** Aus „Neue Übung anlegen“ zurück zur Vorschau, die Übung ist gewählt. Ohne Distanz und Dauer kann sie keinen Lauf aufnehmen. */
+function waehleImportUebung(id) {
+  st.form = null;
+  st.ansicht = "garmin";
+  const passt = ga.zielUebungen(st.bestand).some((x) => x.id === id);
+  if (passt) { st.gi.uebung_id = id; st.gi.trotzdem = []; }
+  return passt;
+}
+const PASST_NICHT = "Für Läufe braucht sie Distanz und Dauer, ohne „Je Seite“.";
 
 /** Kopie anlegen, dann die Läufe schreiben. Geplant wird nach dem Stand auf dem Server, damit nichts doppelt entsteht. */
 async function uebernehmeLaeufe() {
@@ -2706,6 +2724,10 @@ const aktionen = {
   giStart: () => { st.gi = { phase: "datei", gelesen: null, uebung_id: null, trotzdem: [], fehler: "", kopieAngelegt: false }; st.ansicht = "garmin"; },
   giAbbrechen: () => { st.gi = null; st.ansicht = "verwalten"; },
   giUebung: (el) => { st.gi.uebung_id = el.dataset.v; st.gi.trotzdem = []; },
+  giNeu: () => { // Distanz und Dauer sind vorgewählt. Die Trainingsart nicht: Die zuletzt benutzte wäre hier meist falsch.
+    oeffneUebung(null);
+    Object.assign(st.form, { trainingsart_id: null, messgroessen: ["distanz_m", "dauer_s"], zumImport: true });
+  },
   giTrotzdem: (el) => { const l = st.gi.trotzdem, id = el.dataset.id; st.gi.trotzdem = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; },
   giLos: () => { uebernehmeLaeufe(); return true; },
   whStart: () => { st.wh = { phase: "quelle", kopien: null, quelle: null, kopieAngelegt: false }; st.ansicht = "wiederherstellen"; ladeKopien(); },
@@ -2725,6 +2747,7 @@ const aktionen = {
     if (st.form.zurueck) { st.form = st.form.zurueck; return; }
     if (st.form.zumSchnelleintrag) { st.form = null; st.ansicht = "schnell"; return; }
     if (st.form.zumWorkout) { st.form = null; st.ansicht = "workout"; return; }
+    if (st.form.zumImport) { st.form = null; st.ansicht = "garmin"; return; }
     schliesseFormular();
   },
   // Schnelleintrag
