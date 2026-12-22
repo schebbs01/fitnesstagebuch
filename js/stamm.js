@@ -35,6 +35,12 @@ export function istVersteckt(uebung, bestand) {
   return versteckteUebung(ta, bestand.uebungen)?.id === uebung.id;
 }
 
+/** Hat die Trainingsart Übungen und sind alle archiviert? Dann fehlt sie in den Auswahllisten (Abschnitt 6). */
+export function istAusgeblendet(trainingsartId, uebungen) {
+  const eigene = uebungen.filter((u) => u.trainingsart_id === trainingsartId);
+  return eigene.length > 0 && eigene.every((u) => u.archiviert);
+}
+
 /** Übungen, die in der Übungsliste erscheinen: ohne versteckte Übungen. */
 export const sichtbareUebungen = (bestand) => bestand.uebungen.filter((u) => !istVersteckt(u, bestand));
 
@@ -61,7 +67,7 @@ export function aehnlicheNamen(name, eintraege, ausserId = null) {
  * und die nächste Übung löste ungewollt die Rückfrage zur zweiten Übung aus.
  */
 export function voreingestellteTrainingsart(bestand) {
-  const sichtbar = sichtbareUebungen(bestand).filter((u) => bestand.trainingsarten.some((t) => t.id === u.trainingsart_id));
+  const sichtbar = sichtbareUebungen(bestand).filter((u) => bestand.trainingsarten.some((t) => t.id === u.trainingsart_id) && !istAusgeblendet(u.trainingsart_id, bestand.uebungen));
   if (!sichtbar.length) return null;
   const letzte = sichtbar.reduce((a, b) => (String(b.erstellt_am) > String(a.erstellt_am) ? b : a));
   return letzte.trainingsart_id;
@@ -184,12 +190,23 @@ export function planeNeueUebung({ name, trainingsart_id, messgroessen, je_seite 
   return { schreiben, uebung: u, trainingsart: null };
 }
 
+/** Eintrag mit neuem „je Seite“ in allen Übungen im Block, die auf diese Übung verweisen. Werte bleiben, wie sie sind. */
+export function mitJeSeite(eintrag, uebungId, jeSeite) {
+  return { ...eintrag, bloecke: (eintrag.bloecke || []).map((b) => ({ ...b,
+    uebungen: (b.uebungen || []).map((x) => (x.uebung_id === uebungId ? { ...x, je_seite: !!jeSeite } : x)) })) };
+}
+
+/** Einträge, die diese Übung mit einem anderen „je Seite“ gespeichert haben. Nur für sie braucht es die Rückfrage. */
+export const eintraegeMitAnderemJeSeite = (uebungId, jeSeite, eintraege) =>
+  eintraege.filter((e) => (e.bloecke || []).some((b) => (b.uebungen || []).some((x) => x.uebung_id === uebungId && !!x.je_seite !== !!jeSeite)));
+
 /**
  * Übung ändern: Name, Trainingsart, Messgrößen, „je Seite“.
- * „Je Seite“ ist nur änderbar, solange die Übung keine Einträge hat (Etappe A; mit Einträgen kommt die Rückfrage in Etappe D).
+ * Ändert sich „je Seite“ und gibt es Einträge mit dem alten Wert, muss `bisherige` gesetzt sein (Abschnitt 7):
+ * false = nur neue Einträge, true = auch die bisherigen. Bei true legt die App vorher eine Kopie an.
  * Wechsel in eine eigenständige Trainingsart braucht wie beim Anlegen `zweiteUebung`.
  */
-export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je_seite, zweiteUebung = null }, bestand, { zeit }) {
+export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je_seite, bisherige = null, zweiteUebung = null }, bestand, { zeit }) {
   const alt = bestand.uebungen.find((u) => u.id === id);
   if (!alt) throw new Error("Übung nicht gefunden.");
   const n = pruefeName(name);
@@ -197,9 +214,8 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   const ziel = trainingsart_id ?? alt.trainingsart_id;
   if (!bestand.trainingsarten.some((t) => t.id === ziel)) throw new Error("Bitte eine Trainingsart wählen.");
   const neuJeSeite = je_seite === undefined ? alt.je_seite : !!je_seite;
-  if (neuJeSeite !== !!alt.je_seite && anzahlEintraegeMit(id, bestand.eintraege) > 0) {
-    throw new Error("„Je Seite“ lässt sich bei Übungen mit Einträgen erst ab Etappe D ändern.");
-  }
+  const andere = neuJeSeite !== !!alt.je_seite ? eintraegeMitAnderemJeSeite(id, neuJeSeite, bestand.eintraege) : [];
+  if (andere.length && bisherige == null) throw new Error("Bitte wählen, ob „Je Seite“ auch für die bisherigen Einträge gilt.");
   const schreiben = [];
   if (ziel !== alt.trainingsart_id && zweiteUebungFuer(ziel, bestand, id)) {
     if (!zweiteUebung) throw new Error("Rückfrage zur zweiten Übung fehlt.");
@@ -207,6 +223,7 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   }
   const u = { ...alt, name: n, trainingsart_id: ziel, messgroessen: m, je_seite: neuJeSeite, geaendert_am: zeit };
   schreiben.push({ sammlung: "uebungen", daten: u });
+  if (bisherige) for (const e of andere) schreiben.push({ sammlung: "eintraege", daten: { ...mitJeSeite(e, id, neuJeSeite), geaendert_am: zeit } });
   // Hat die bisherige Trainingsart danach keine Distanz mehr, verliert sie den Startseiten-Schalter.
   const altTa = bestand.trainingsarten.find((t) => t.id === alt.trainingsart_id);
   const danach = bestand.uebungen.map((x) => (x.id === id ? u : x));
@@ -218,57 +235,71 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   return { schreiben, uebung: u };
 }
 
-// ---------- Löschen (vorgezogen in Etappe A, nur ohne Verweise) ----------
-// Mit Verweisen wird laut Datenmodell archiviert. Das kommt mit Etappe D; bis dahin bleibt die Übung stehen.
+// ---------- Löschen und Archivieren (Abschnitte 6 und 7) ----------
+// Ein Knopf „Löschen“: ohne Verweise wirklich gelöscht, sonst archiviert (ausgeblendet, Daten bleiben).
 
-/** Wie viele Vorlagen verwenden diese Übung? */
+/** Wie viele Vorlagen verwenden diese Übung? Auch archivierte zählen. */
 export function anzahlVorlagenMit(uebungId, vorlagen) {
   return (vorlagen || []).filter((v) => (v.bloecke || []).some((b) => (b.uebungen || []).some((x) => x.uebung_id === uebungId))).length;
 }
 
-/** Warum eine Übung nicht gelöscht werden kann, oder null. */
-export function loeschHindernisUebung(uebungId, bestand, wer = "die Übung") {
+/** Wo die Übung steckt („3 Einträgen und 1 Vorlage“), oder null, wenn nirgends. */
+export function verwendungText(uebungId, bestand) {
   const e = anzahlEintraegeMit(uebungId, bestand.eintraege);
   const v = anzahlVorlagenMit(uebungId, bestand.vorlagen);
-  if (!e && !v) return null;
   const teile = [];
   if (e) teile.push(`${e} ${e === 1 ? "Eintrag" : "Einträgen"}`);
   if (v) teile.push(`${v} ${v === 1 ? "Vorlage" : "Vorlagen"}`);
-  return `Löschen geht nicht, weil ${wer} schon in ${teile.join(" und ")} steckt. Ab Etappe D lässt sie sich archivieren: Sie verschwindet aus den Listen, die Einträge bleiben.`;
+  return teile.join(" und ") || null;
 }
 
-/** Warum eine Trainingsart nicht gelöscht werden kann, oder null. */
+/** Warum eine Trainingsart nicht gelöscht werden kann, oder null. Eine eigenständige folgt der Regel ihrer Übung. */
 export function loeschHindernisTrainingsart(trainingsartId, bestand) {
   const ta = bestand.trainingsarten.find((t) => t.id === trainingsartId);
-  const versteckt = versteckteUebung(ta, bestand.uebungen);
-  if (versteckt) return loeschHindernisUebung(versteckt.id, bestand, "die Trainingsart");
-  const n = bestand.uebungen.filter((u) => u.trainingsart_id === trainingsartId).length;
-  return n ? `Löschen geht erst, wenn die Trainingsart keine Übungen mehr hat. Verschiebe oder lösche vorher ${n === 1 ? "ihre Übung" : `ihre ${n} Übungen`}.` : null;
+  if (versteckteUebung(ta, bestand.uebungen)) return null;
+  const eigene = bestand.uebungen.filter((u) => u.trainingsart_id === trainingsartId);
+  if (!eigene.length) return null;
+  const n = eigene.length;
+  return `Löschen geht erst, wenn die Trainingsart keine Übungen mehr hat. Verschiebe oder lösche vorher ${n === 1 ? "ihre Übung" : `ihre ${n} Übungen`}.${
+    eigene.some((u) => u.archiviert) ? " Archivierte Übungen zählen mit." : ""}`;
 }
 
-/** Übung löschen. Verliert ihre Trainingsart dadurch die Distanz, verliert sie den Startseiten-Schalter. */
+const archiviere = (u, zeit) => ({ sammlung: "uebungen", daten: { ...u, archiviert: true, geaendert_am: zeit } });
+
+/**
+ * Übung löschen, bei Verweisen archivieren. Verliert ihre Trainingsart durch das Löschen die Distanz, verliert sie den Startseiten-Schalter.
+ * @returns {{ schreiben: object[], uebung: object, archiviert: boolean }}
+ */
 export function planeUebungLoeschen(id, bestand, { zeit }) {
   const u = bestand.uebungen.find((x) => x.id === id);
   if (!u) throw new Error("Übung nicht gefunden.");
   if (istVersteckt(u, bestand)) throw new Error("Diese Übung gehört zu einer eigenständigen Trainingsart und wird mit ihr gelöscht.");
-  const hindernis = loeschHindernisUebung(id, bestand);
-  if (hindernis) throw new Error(hindernis);
+  if (verwendungText(id, bestand)) return { schreiben: [archiviere(u, zeit)], uebung: u, archiviert: true };
   const schreiben = [{ sammlung: "uebungen", id, loeschen: true }];
   const ta = bestand.trainingsarten.find((t) => t.id === u.trainingsart_id);
   if (ta?.auf_startseite && !hatDistanz(ta.id, bestand.uebungen.filter((x) => x.id !== id))) {
     schreiben.push({ sammlung: "trainingsarten", daten: { ...ta, auf_startseite: false, geaendert_am: zeit } });
   }
-  return { schreiben, uebung: u };
+  return { schreiben, uebung: u, archiviert: false };
 }
 
-/** Trainingsart löschen: nur ohne Übungen; eine eigenständige samt ihrer versteckten Übung, wenn diese unbenutzt ist. */
-export function planeTrainingsartLoeschen(id, bestand) {
+/** Trainingsart löschen: nur ohne Übungen; eine eigenständige samt versteckter Übung, bei Verweisen wird diese archiviert. */
+export function planeTrainingsartLoeschen(id, bestand, { zeit } = {}) {
   const ta = bestand.trainingsarten.find((t) => t.id === id);
   if (!ta) throw new Error("Trainingsart nicht gefunden.");
   const hindernis = loeschHindernisTrainingsart(id, bestand);
   if (hindernis) throw new Error(hindernis);
-  const schreiben = [{ sammlung: "trainingsarten", id, loeschen: true }];
   const versteckt = versteckteUebung(ta, bestand.uebungen);
+  if (versteckt && verwendungText(versteckt.id, bestand)) return { schreiben: [archiviere(versteckt, zeit)], trainingsart: ta, archiviert: true };
+  const schreiben = [{ sammlung: "trainingsarten", id, loeschen: true }];
   if (versteckt) schreiben.push({ sammlung: "uebungen", id: versteckt.id, loeschen: true });
-  return { schreiben, trainingsart: ta };
+  return { schreiben, trainingsart: ta, archiviert: false };
+}
+
+/** „Wieder einblenden“ */
+export function planeEinblenden(uebungId, bestand, { zeit }) {
+  const u = bestand.uebungen.find((x) => x.id === uebungId);
+  if (!u) throw new Error("Übung nicht gefunden.");
+  const uebung = { ...u, archiviert: false, geaendert_am: zeit };
+  return { schreiben: [{ sammlung: "uebungen", daten: uebung }], uebung };
 }

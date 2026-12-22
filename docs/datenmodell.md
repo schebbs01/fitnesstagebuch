@@ -117,7 +117,7 @@ Regeln:
 - **Summen je Trainingsart** gibt es für Wiederholungen, Distanz und Dauer im Satz. **Kein Höchstgewicht je Trainingsart,** weil verschiedene Übungen in einer Zahl nichts bedeuten.
 - **Umbenennen und Verschieben wirken rückwirkend,** weil alle Einträge per ID verweisen. Die Trainingsart ist eine Sicht auf die Daten, kein Teil des Trainings.
 - **Löschen** nur, wenn die Trainingsart keine Übungen hat. Sonst Hinweis „Erst Übungen verschieben oder löschen“. Eine eigenständige Trainingsart folgt der Regel ihrer Übung: ohne Einträge und ohne Vorlage beide gelöscht, sonst die Übung archiviert.
-- **Kein eigenes Archivieren.** Eine Trainingsart verschwindet aus den Auswahllisten, sobald alle ihre Übungen archiviert sind. In der Auswertung zählt sie weiter.
+- **Kein eigenes Archivieren.** Eine Trainingsart verschwindet aus den Auswahllisten, sobald alle ihre Übungen archiviert sind. In der Auswertung zählt sie weiter. Ihre Distanzkachel auf der Startseite entfällt so lange (ergänzt 22.12.2026).
 
 ## 7. Übung
 
@@ -137,7 +137,7 @@ Regeln:
 - **Eine Trainingsart je Übung.** Keine Mehrfachzuordnung. Querschnitte wie „Kettlebell“ später über Schlagworte.
 - **Einseitig und beidseitig sind zwei Übungen:** „Kettlebell Swing“ (20 Swings = 20 Wdh) und „Einarmiger Swing“ (je Seite, 10 je Seite = 20 in der Summe).
 - **Messgrößen hinzufügen** ist erlaubt, alte Einträge haben dort keinen Wert. **Entfernen** blendet nur aus, gespeicherte Werte bleiben.
-- **`je_seite` ändern:** Hat die Übung Einträge, fragt die App „Nur für neue Einträge“ oder „Auch für die bisherigen N Einträge“. Bei „auch bisherige“ ändert sie `je_seite` in allen Übungen im Block, die auf diese Übung verweisen.
+- **`je_seite` ändern:** Hat die Übung Einträge, fragt die App „Nur für neue Einträge“ oder „Auch für die bisherigen N Einträge“. Bei „auch bisherige“ ändert sie `je_seite` in allen Übungen im Block, die auf diese Übung verweisen. Vorher legt sie eine Vollkopie an (Anlass „vor Ändern von ‚je Seite‘“), das braucht Netz; ohne Kopie ändert sie nichts. N zählt die Einträge mit dem alten Wert; gibt es keine, entfällt die Frage. Ein angelegtes, noch nicht gestartetes Workout bekommt immer den neuen Wert (ergänzt 22.12.2026).
 - **Hinweis im Formular:** „Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.“
 - **Löschen:** ein Knopf „Löschen“ mit Rückfrage. Ohne Einträge und ohne Verwendung in einer Vorlage (auch einer archivierten) wird die Übung wirklich gelöscht, sonst archiviert. Die Meldung sagt, was passiert ist.
 - **Archivierte Übungen** stehen in der Verwaltung am Ende ihrer Gruppe mit „Wieder einblenden“. Sie fehlen in allen Auswahllisten, bleiben aber in Vorlagen erhalten und zählen in der Auswertung (grau mit „archiviert“).

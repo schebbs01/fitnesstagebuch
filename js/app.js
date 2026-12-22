@@ -411,6 +411,16 @@ const gestern = () => { const d = new Date(); d.setDate(d.getDate() - 1); return
 const uebungMit = (id) => st.bestand.uebungen.find((u) => u.id === id) || null;
 /** Übungen, die man auswählen kann: nicht archiviert, mit vorhandener Trainingsart. Versteckte Übungen (Laufen) gehören dazu. */
 const waehlbareUebungen = () => st.bestand.uebungen.filter((u) => !u.archiviert && st.bestand.trainingsarten.some((t) => t.id === u.trainingsart_id));
+/** Archivierte Übungen, die zur Suche passen: „Wieder einblenden“ statt eine zweite anzulegen (Abschnitt 7). */
+function archivTreffer(q) {
+  const n = stamm.vergleichsName(q);
+  if (!n) return [];
+  const archiv = st.bestand.uebungen.filter((u) => u.archiviert && st.bestand.trainingsarten.some((t) => t.id === u.trainingsart_id));
+  const nah = stamm.aehnlicheNamen(q, archiv.map((u) => ({ id: u.id, name: anzeigeName(u) }))).map((x) => x.id);
+  return archiv.filter((u) => nah.includes(u.id) || stamm.vergleichsName(anzeigeName(u)).includes(n)).slice(0, 3);
+}
+const archivZeile = (u) => `<div class="zeile archiv"><span class="stack"><b>${esc(anzeigeName(u))}</b><span class="sub">archiviert</span></span>
+  <button class="link" data-a="einblenden" data-id="${esc(u.id)}" ${darfSchreiben() ? "" : "disabled"}>Wieder einblenden</button></div>`;
 /** Name einer Übung; die versteckte Übung einer eigenständigen Trainingsart heißt wie diese. */
 function anzeigeName(u) {
   if (!u) return "unbekannte Übung";
@@ -449,7 +459,7 @@ function gtgKarte() {
   const k = ein.gtgKnopf(g.e, g.start);
   const kg = k?.gewicht_kg != null ? ` <small>${esc(ein.zahlText(k.gewicht_kg))} kg</small>` : "";
   const unten = st.gtgAndere
-    ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${g.uebung?.je_seite ? " je Seite" : ""}</span>
+    ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${(ein.gtgUebung(g.e) || g.uebung)?.je_seite ? " je Seite" : ""}</span>
         <input class="textin zahl" id="gtg-zahl" data-b="gtgZahl" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(st.gtgAndere.wert)}"></label>
         <div class="gbtns"><button class="btn big primary" data-a="gtgZahlSpeichern">Satz speichern</button><button class="btn big secondary" data-a="gtgZahlAbbrechen">Abbrechen</button></div></div>`
     : `<div class="gbtns">${k ? `<button class="btn big primary gplus" data-a="gtgPlus" aria-label="Satz mit ${k.wiederholungen} Wiederholungen speichern" ${darfSchreiben() ? "" : "disabled"}>+${k.wiederholungen}${kg}</button>` : ""}
@@ -549,12 +559,13 @@ function schnellTreffer() {
   const enthalten = alle.filter((u) => stamm.vergleichsName(anzeigeName(u)).includes(n));
   const aehnlich = stamm.aehnlicheNamen(q, alle.map((u) => ({ id: u.id, name: anzeigeName(u) })));
   const ids = [...new Set([...enthalten.map((u) => u.id), ...aehnlich.map((x) => x.id)])].slice(0, 6);
-  const gleich = alle.some((u) => stamm.vergleichsName(anzeigeName(u)) === n);
+  const archiv = archivTreffer(q);
+  const gleich = [...alle, ...archiv].some((u) => stamm.vergleichsName(anzeigeName(u)) === n);
   return ids.map((id) => {
     const u = uebungMit(id);
     const sub = stamm.istVersteckt(u, st.bestand) ? "eigenständige Trainingsart" : taName(u.trainingsart_id);
     return `<button class="zeile" data-a="qWahl" data-id="${esc(id)}"><span class="stack"><b>${esc(anzeigeName(u))}</b><span class="sub">${esc(sub)}</span></span><span class="go">Wählen</span></button>`;
-  }).join("") + (gleich ? "" : `<button class="zeile neu" data-a="qNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b><span class="sub">als neue Übung</span></span><span class="go">Anlegen</span></button>`);
+  }).join("") + archiv.map(archivZeile).join("") + (gleich ? "" : `<button class="zeile neu" data-a="qNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b><span class="sub">als neue Übung</span></span><span class="go">Anlegen</span></button>`);
 }
 
 function vSchnell() {
@@ -568,8 +579,11 @@ function vSchnell() {
   const chips = knoepfe.map((id) => chip("qWahl", id, id === s.uebung_id, esc(anzeigeName(uebungMit(id))) + (id === s.zuletzt ? " <small>zuletzt</small>" : ""), `data-id="${esc(id)}"`)).join("");
   const tagChip = (v, l) => chip("qTag", v, s.tag === v, l);
   const mg = schnellMessgroessen(s, u);
-  const name = (k) => k === "wiederholungen" ? (s.gtg ? "Satzgröße" : "Wiederholungen") + (u?.je_seite ? " je Seite" : "")
-    : k === "dauer_s" ? "Dauer" + (u?.je_seite ? " je Seite" : "") : stamm.MESSGROESSE_NAME[k];
+  // Ein gespeicherter Eintrag behält sein eigenes „je Seite“, auch wenn die Übung inzwischen anders steht.
+  const gespeichert = s.bearbeitet && st.bestand.eintraege.find((e) => e.id === s.bearbeitet)?.bloecke?.[0]?.uebungen?.[0];
+  const jeSeite = !!(gespeichert && gespeichert.uebung_id === s.uebung_id ? gespeichert : u)?.je_seite;
+  const name = (k) => k === "wiederholungen" ? (s.gtg ? "Satzgröße" : "Wiederholungen") + (jeSeite ? " je Seite" : "")
+    : k === "dauer_s" ? "Dauer" + (jeSeite ? " je Seite" : "") : stamm.MESSGROESSE_NAME[k];
   const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
       <input id="q-${k}" data-b="qWert" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
   const letzte = u && !s.bearbeitet ? ein.letzteWerte(u.id, st.bestand.eintraege, s.gtg ? "gtg" : "schnelleintrag") : null;
@@ -1302,7 +1316,7 @@ function vMeineListe() {
   const liste = vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege);
   const zeilen = liste.map(({ vorlage: v, zuletzt }) => {
     const an = s.art === "vorlage" && s.id === v.id;
-    const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : "noch nie gemacht";
+    const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : null;
     const sub = [v.name ? vorlageUebungen(v) : null, wann].filter(Boolean).join(" · ");
     return `<button class="zeile swahl" data-a="sWahl" data-art="vorlage" data-id="${esc(v.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
       <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(vorlageBloecke(v), uebungKurz) : ""}`;
@@ -1484,7 +1498,8 @@ function wTreffer() {
     const reihe = [...ein.zuletztBenutzt(st.bestand.eintraege), ...[...alle].sort((a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de-DE")).map((u) => u.id)];
     ids = [...new Set(reihe)].filter((id) => alle.some((u) => u.id === id));
   }
-  const gleich = q && alle.some((u) => stamm.vergleichsName(anzeigeName(u)) === stamm.vergleichsName(q));
+  const archiv = archivTreffer(q);
+  const gleich = q && [...alle, ...archiv].some((u) => stamm.vergleichsName(anzeigeName(u)) === stamm.vergleichsName(q));
   const zeilen = ids.map((id) => {
     const u = uebungMit(id);
     const art = stamm.istVersteckt(u, st.bestand) ? "eigenständige Trainingsart" : taName(u.trainingsart_id);
@@ -1492,7 +1507,7 @@ function wTreffer() {
       <span class="sub">${esc(art)} · ${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " · je Seite" : ""}</span></span><span class="go">Wählen</span></button>`;
   }).join("");
   const neuZeile = q && !gleich ? `<button class="zeile neu" data-a="wNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b><span class="sub">als neue Übung</span></span><span class="go">Anlegen</span></button>` : "";
-  return zeilen + neuZeile + (!zeilen && !q ? `<p class="small">Noch keine Übung. Tippe den Namen oben ein, dann lässt sie sich anlegen.</p>` : "");
+  return zeilen + archiv.map(archivZeile).join("") + neuZeile + (!zeilen && !q ? `<p class="small">Noch keine Übung. Tippe den Namen oben ein, dann lässt sie sich anlegen.</p>` : "");
 }
 
 function vWWahl() {
@@ -1755,9 +1770,9 @@ const taName = (id) => st.bestand.trainingsarten.find((t) => t.id === id)?.name 
 function vReiterUebungen() {
   const sichtbar = stamm.sichtbareUebungen(st.bestand);
   const gruppen = [...st.bestand.trainingsarten].sort(stamm.nachName).map((ta) => {
-    const xs = sichtbar.filter((u) => u.trainingsart_id === ta.id).sort(stamm.nachName);
+    const xs = sichtbar.filter((u) => u.trainingsart_id === ta.id).sort((a, b) => !!a.archiviert - !!b.archiviert || stamm.nachName(a, b));
     if (!xs.length) return "";
-    return `<div class="ghead">${esc(ta.name)}</div>` + xs.map((u) => `<button class="zeile" data-a="uebungBearbeiten" data-id="${esc(u.id)}">
+    return `<div class="ghead">${esc(ta.name)}</div>` + xs.map((u) => u.archiviert ? archivZeile(u) : `<button class="zeile" data-a="uebungBearbeiten" data-id="${esc(u.id)}">
       <span class="stack"><b>${esc(u.name)}</b><span class="sub">${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " · je Seite" : ""}</span></span>
       <span class="go">Bearbeiten</span></button>`).join("");
   }).join("");
@@ -1773,7 +1788,7 @@ function vReiterUebungen() {
 function vReiterVorlagen() {
   const geladen = ["vorlagen", "eintraege", "uebungen"].every((x) => st.geladen.has(x));
   const zeilen = !geladen ? "" : vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege).map(({ vorlage: v, zuletzt }) => {
-    const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : "noch nie gemacht";
+    const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : null;
     const sub = [v.name ? vorlageUebungen(v) : null, wann].filter(Boolean).join(" · ");
     return `<button class="zeile" data-a="vorlageBearbeiten" data-id="${esc(v.id)}">
       <span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
@@ -1789,7 +1804,8 @@ function vReiterTrainingsarten() {
   const zeilen = [...st.bestand.trainingsarten].sort(stamm.nachName).map((ta) => {
     const versteckt = stamm.versteckteUebung(ta, st.bestand.uebungen);
     const n = st.bestand.uebungen.filter((u) => u.trainingsart_id === ta.id).length;
-    const sub = versteckt ? "eigenständig · " + stamm.messgroessenText(versteckt.messgroessen) : `${n} ${n === 1 ? "Übung" : "Übungen"}`;
+    if (versteckt?.archiviert) return archivZeile(versteckt);
+    const sub = versteckt ? "eigenständig · " + stamm.messgroessenText(versteckt.messgroessen) : `${n} ${n === 1 ? "Übung" : "Übungen"}${stamm.istAusgeblendet(ta.id, st.bestand.uebungen) ? ", archiviert" : ""}`;
     return `<button class="zeile" data-a="taBearbeiten" data-id="${esc(ta.id)}">
       <span class="stack"><b>${esc(ta.name)}</b><span class="sub">${esc(sub)}${ta.auf_startseite ? " · auf der Startseite" : ""}</span></span>
       <span class="go">Bearbeiten</span></button>`;
@@ -1858,20 +1874,22 @@ function eigenAngebot(f) {
 
 function aehnlichHinweis(f) {
   if (!f.name.trim()) return "";
-  if (f.art === "trainingsart") {
-    const gleich = stamm.aehnlicheNamen(f.name, st.bestand.trainingsarten, f.id);
-    return gleich.length ? `<p class="aehnlich">Ähnlich: ${gleich.map((t) => `„${esc(t.name)}“`).join(", ")} gibt es schon.</p>` : "";
-  }
-  const gleich = stamm.aehnlicheNamen(f.name, st.bestand.uebungen, f.id);
-  if (!gleich.length) return "";
-  return `<p class="aehnlich">Ähnlich: ${gleich.map((u) => stamm.istVersteckt(u, st.bestand)
-    ? `„${esc(u.name)}“ gibt es schon als eigenständige Trainingsart`
-    : `„${esc(u.name)}“ gibt es schon (${esc(taName(u.trainingsart_id))})`).join(", ")}.</p>`;
+  const uebung = f.art === "uebung";
+  const versteckt = (t) => stamm.versteckteUebung(t, st.bestand.uebungen);
+  const gleich = stamm.aehnlicheNamen(f.name, uebung ? st.bestand.uebungen : st.bestand.trainingsarten, f.id);
+  const archiv = gleich.map((x) => (uebung ? x : versteckt(x))).filter((u) => u?.archiviert);
+  const da = gleich.filter((x) => !(uebung ? x : versteckt(x))?.archiviert);
+  const text = !uebung ? (da.length ? da.map((t) => `„${esc(t.name)}“`).join(", ") + " gibt es schon" : "")
+    : da.map((u) => stamm.istVersteckt(u, st.bestand)
+      ? `„${esc(u.name)}“ gibt es schon als eigenständige Trainingsart`
+      : `„${esc(u.name)}“ gibt es schon (${esc(taName(u.trainingsart_id))})`).join(", ");
+  return (text ? `<p class="aehnlich">Ähnlich: ${text}.</p>` : "") + archiv.map(archivZeile).join("");
 }
 
 function uebungFormRest(f) {
   const vor = stamm.voreingestellteTrainingsart(st.bestand);
-  const tas = [...st.bestand.trainingsarten].sort(stamm.nachName);
+  const tas = st.bestand.trainingsarten
+    .filter((t) => t.id === f.trainingsart_id || !stamm.istAusgeblendet(t.id, st.bestand.uebungen)).sort(stamm.nachName);
   // Auswahlliste statt Knöpfen: bleibt auch mit vielen Trainingsarten übersichtlich (am iPhone als Auswahlrad).
   const option = (wert, text) => `<option value="${esc(wert)}" ${f.trainingsart_id === wert ? "selected" : ""}>${esc(text)}</option>`;
   const taAuswahl = `<select class="textin auswahl" id="f-ta" data-b="trainingsart">
@@ -1880,29 +1898,42 @@ function uebungFormRest(f) {
       ${eigenAngebot(f) ? option("eigen", `Eigenständig: „${f.name.trim()}“ als eigene Trainingsart`) : ""}
       <option value="__neu">Neue Trainingsart anlegen …</option>
     </select>`;
-  const hindernis = f.neu ? null : stamm.loeschHindernisUebung(f.id, st.bestand);
-  const anzahl = f.neu ? 0 : stamm.anzahlEintraegeMit(f.id, st.bestand.eintraege);
-  const jeSeiteGesperrt = anzahl > 0;
-  const fertig = f.name.trim() && f.messgroessen.length && f.trainingsart_id;
+  const betroffen = jeSeiteBetroffen(f);
+  const laeuft = jeSeiteLaeuft === f;
+  const fertig = f.name.trim() && f.messgroessen.length && f.trainingsart_id && (!betroffen || f.bisherige != null) && !laeuft;
   return `
     ${aehnlichHinweis(f)}
     <label class="feld" for="f-ta"><span class="lbl">Gehört zu Trainingsart</span>${taAuswahl}</label><div>
       ${f.trainingsart_id === "eigen" ? `<p class="small">Es entsteht die Trainingsart „${esc(f.name.trim())}“, die für sich steht, wie Laufen. Sie erscheint dann unter „Trainingsarten“.</p>` : ""}</div>
     <div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("fMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>
-    ${f.trainingsart_id === "eigen" ? "" : schalter("fJeSeite", f.je_seite, "Je Seite", "Einseitige Übung, gezählt wird für beide Seiten.", jeSeiteGesperrt)}
-    ${jeSeiteGesperrt ? `<p class="small">„Je Seite“ lässt sich nicht mehr ändern, weil die Übung schon in ${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträgen"} steckt. Das geht ab Etappe D, dann mit der Frage, ob die bisherigen Einträge mitgeändert werden.</p>` : ""}
+    ${f.trainingsart_id === "eigen" ? "" : schalter("fJeSeite", f.je_seite, "Je Seite", "Einseitige Übung, gezählt wird für beide Seiten.", laeuft)}
+    ${betroffen ? `<div class="feld"><span class="lbl">Für welche Einträge gilt das?</span>
+      <div class="chips">${chip("fBisherige", "nein", f.bisherige === false, "Nur für neue Einträge")}${chip("fBisherige", "ja", f.bisherige === true, `Auch für ${betroffen === 1 ? "den bisherigen Eintrag" : `die bisherigen ${betroffen} Einträge`}`)}</div>
+      ${f.bisherige ? `<p class="small">Die bisherigen Wiederholungen und Zeiten zählen dann ${f.je_seite ? "doppelt" : "nur noch einfach"}. Vorher legt die App eine Kopie aller Daten an. Dafür braucht sie Internet.</p>` : ""}</div>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.</p>`}
     <div class="spacer"></div>
-    ${f.neu ? "" : loeschBereich(f, "Übung", hindernis, "fLoeschen")}
-    <div class="actions"><button class="btn big primary" data-a="fSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${f.neu ? "Anlegen" : "Speichern"}</button></div>`;
+    ${f.neu ? "" : loeschBereich(f, "Übung", null, "fLoeschen", f.id)}
+    <div class="actions"><button class="btn big primary" data-a="fSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${laeuft ? "Kopie wird angelegt …" : f.neu ? "Anlegen" : "Speichern"}</button></div>`;
 }
 
-/** Löschen mit Rückfrage. Geht es nicht (Verweise), steht dort warum. */
-function loeschBereich(f, was, hindernis, aktion) {
+/** Zahl der Einträge, für die „Je Seite“ eine Rückfrage braucht; 0: keine nötig. */
+function jeSeiteBetroffen(f) {
+  const alt = f.neu ? null : uebungMit(f.id);
+  if (!alt || !!alt.je_seite === !!f.je_seite) return 0;
+  return stamm.eintraegeMitAnderemJeSeite(f.id, f.je_seite, st.bestand.eintraege).length;
+}
+let jeSeiteLaeuft = null; // Formular, für das gerade die Kopie entsteht. Nicht im Zustand, damit ein Neustart es nicht sperrt.
+
+/** Löschen mit Rückfrage. Steckt die Übung irgendwo drin, wird sie archiviert. Geht es nicht, steht dort warum. */
+function loeschBereich(f, was, hindernis, aktion, uebungId) {
   if (hindernis) return `<p class="small">${esc(hindernis)}</p>`;
   if (!f.loeschFrage) return `<button class="link warn" style="align-self:center" data-a="loeschFrage" ${darfSchreiben() ? "" : "disabled"}>${was} löschen</button>`;
-  return `<div class="hinweis"><span>„${esc(f.name.trim() || f.altName)}“ wirklich löschen? Sie wird nicht verwendet und verschwindet ganz.</span>
+  const drin = uebungId && stamm.verwendungText(uebungId, st.bestand);
+  const name = (f.art === "uebung" ? uebungMit(f.id)?.name : taName(f.id)) || f.name.trim();
+  if (drin) return `<div class="hinweis"><span>„${esc(name)}“ steckt in ${drin} und wird deshalb archiviert: Sie verschwindet aus den Auswahllisten, alles Gespeicherte bleibt. Du kannst sie jederzeit wieder einblenden.</span>
+    <div class="zeilen"><button class="btn danger" data-a="${aktion}">Archivieren</button><button class="btn secondary" data-a="loeschNein">Behalten</button></div></div>`;
+  return `<div class="hinweis"><span>„${esc(name)}“ wirklich löschen? Sie wird nicht verwendet und verschwindet ganz.</span>
     <div class="zeilen"><button class="btn danger" data-a="${aktion}">Löschen</button><button class="btn secondary" data-a="loeschNein">Behalten</button></div></div>`;
 }
 
@@ -1922,7 +1953,7 @@ function taFormRest(f) {
       andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen wirkt überall, auch in alten Einträgen.</p>`}
     <div class="spacer"></div>
-    ${f.neu ? "" : loeschBereich(f, "Trainingsart", stamm.loeschHindernisTrainingsart(f.id, st.bestand), "taLoeschen")}
+    ${f.neu ? "" : loeschBereich(f, "Trainingsart", stamm.loeschHindernisTrainingsart(f.id, st.bestand), "taLoeschen", versteckt?.id)}
     <div class="actions"><button class="btn big primary" data-a="taSpeichern" ${fertig && darfSchreiben() ? "" : "disabled"}>${f.neu ? "Anlegen" : "Speichern"}</button></div>`;
 }
 
@@ -2003,6 +2034,58 @@ function schreibe(liste) {
 }
 const zeitUndId = () => ({ zeit: sp.jetzt(), neueId: sp.neueId });
 
+/** Ein angelegtes, noch nicht gestartetes Workout wird ein neuer Eintrag: Es bekommt den neuen Wert immer. */
+function jeSeiteImEntwurf(u) {
+  const e = entwurf();
+  if (e) merkeEntwurf(stamm.mitJeSeite(e, u.id, u.je_seite));
+}
+
+/** „Je Seite“ auch für bisherige Einträge: erst die Vollkopie, dann Übung und Einträge in einem Paket. */
+async function speichereJeSeite(f, eingabe) {
+  if (jeSeiteLaeuft) return;
+  const uid = st.nutzer.uid;
+  const nochOffen = () => st.nutzer?.uid === uid && st.form === f; // „Abbrechen“ während der Kopie: nichts ändern
+  jeSeiteLaeuft = f;
+  zeichne();
+  try {
+    if (!navigator.onLine) throw new Error("Kein Internet. Für die Kopie vorher braucht die App Netz.");
+    const bestand = await sp.leseBestandVomServer(uid);
+    if (!nochOffen()) return;
+    await sp.legeKopieAn(uid, { konto: st.nutzer.email, schemaVersion: SCHEMA_VERSION, bestand, anlass: "vor Ändern von „je Seite“" });
+    if (!nochOffen()) return;
+    const plan = stamm.planeUebungAendern(f.id, eingabe, st.bestand, zeitUndId());
+    schreibe(plan.schreiben);
+    jeSeiteImEntwurf(plan.uebung);
+    const n = plan.schreiben.filter((s) => s.sammlung === "eintraege").length;
+    schliesseFormular("uebungen");
+    melde(`„${plan.uebung.name}“ gespeichert, ${n} ${n === 1 ? "Eintrag" : "Einträge"} mitgeändert.`, { dauer: 6000 });
+  } catch (e) {
+    if (beiBeendet(e)) return;
+    if (nochOffen()) melde("Nichts geändert: " + sp.fehlerText(e), { dauer: 8000 });
+  } finally {
+    jeSeiteLaeuft = null;
+    zeichne();
+  }
+}
+
+/** „Wieder einblenden“. Aus einer Auswahl oder dem Anlegen heraus ist die Übung danach gleich gewählt. */
+function blendeEin(id) {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  let plan;
+  try { plan = stamm.planeEinblenden(id, st.bestand, zeitUndId()); } catch (e) { return melde(e.message); }
+  const name = anzeigeName(plan.uebung);
+  schreibe(plan.schreiben);
+  const f = st.ansicht === "formular" ? st.form : null;
+  if (f?.zurueck) st.form = f.zurueck;
+  else if (f?.neu) {
+    if (f.zumWorkout || f.zumSchnelleintrag) { st.form = null; st.ansicht = f.zumWorkout ? "workout" : "schnell"; }
+    else schliesseFormular();
+  }
+  if (st.ansicht === "workout") waehleWorkoutUebung(id);
+  else if (st.ansicht === "schnell") waehleSchnellUebung(id);
+  melde(`„${name}“ ist wieder eingeblendet.`);
+}
+
 function speichereUebung() {
   const f = st.form;
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
@@ -2014,7 +2097,8 @@ function speichereUebung() {
     return;
   }
   const eingabe = { name: f.name, trainingsart_id: f.trainingsart_id, messgroessen: f.messgroessen, je_seite: f.trainingsart_id === "eigen" ? false : f.je_seite,
-    zweiteUebung: f.rueckfrage ? { nameBisherige: f.rueckfrage.nameBisherige } : null };
+    bisherige: f.bisherige ?? null, zweiteUebung: f.rueckfrage ? { nameBisherige: f.rueckfrage.nameBisherige } : null };
+  if (f.bisherige && jeSeiteBetroffen(f)) return speichereJeSeite(f, eingabe);
   let plan;
   try {
     plan = f.neu ? stamm.planeNeueUebung(eingabe, st.bestand, zeitUndId()) : stamm.planeUebungAendern(f.id, eingabe, st.bestand, zeitUndId());
@@ -2022,6 +2106,7 @@ function speichereUebung() {
     return melde(e.message, { dauer: 6000 });
   }
   schreibe(plan.schreiben);
+  jeSeiteImEntwurf(plan.uebung);
   const name = plan.uebung.name;
   if (f.zumWorkout) { // aus „Übung wählen“ im Workout gekommen: dorthin zurück, neue Übung gewählt
     st.form = null;
@@ -2051,7 +2136,7 @@ function loescheMit(plane, reiter) {
   try { plan = plane(f.id, st.bestand, zeitUndId()); } catch (e) { f.loeschFrage = false; return melde(e.message, { dauer: 6000 }); }
   schreibe(plan.schreiben);
   schliesseFormular(reiter);
-  melde(`„${(plan.uebung || plan.trainingsart).name}“ gelöscht.`);
+  melde(`„${(plan.uebung || plan.trainingsart).name}“ ${plan.archiviert ? "archiviert. Gespeicherte Einträge bleiben." : "gelöscht."}`);
 }
 
 function speichereTrainingsart() {
@@ -2419,7 +2504,9 @@ const aktionen = {
   fLoeschen: () => loescheMit(stamm.planeUebungLoeschen, "uebungen"),
   taLoeschen: () => loescheMit(stamm.planeTrainingsartLoeschen, "trainingsarten"),
   fMg: (el) => { umschalten(st.form.messgroessen, el.dataset.v); },
-  fJeSeite: () => { st.form.je_seite = !st.form.je_seite; },
+  fJeSeite: () => { st.form.je_seite = !st.form.je_seite; st.form.bisherige = null; },
+  fBisherige: (el) => { st.form.bisherige = el.dataset.v === "ja"; },
+  einblenden: (el) => blendeEin(el.dataset.id),
   fSpeichern: speichereUebung,
   rueckfrageZurueck: () => { st.form.rueckfrage = null; },
   taEigen: () => { st.form.eigenstaendig = !st.form.eigenstaendig; },

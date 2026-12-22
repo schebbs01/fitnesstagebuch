@@ -35,6 +35,9 @@ test("Wochenüberblick: jeder fertige Eintrag zählt 1, Trainingsdauer aus dem E
   assert.deepEqual(w, { von: "2026-12-21", bis: "2026-12-27", anzahl: 3, dauer_s: 2400, distanz: { name: "Laufen", distanz_m: 6200 } });
   const ohne = { ...mit(), trainingsarten: [{ id: "kraft", name: "Kraft" }] };
   assert.equal(a.wochenueberblick(ohne, "2026-12-22").distanz, null);
+  const alle = mit();
+  alle.uebungen = alle.uebungen.map((u) => ({ ...u, archiviert: true }));
+  assert.equal(a.wochenueberblick(alle, "2026-12-22").distanz, null); // Trainingsart ausgeblendet: keine Kachel
 });
 
 test("Summentabelle: je Seite doppelt, ohne Aufwärmsätze und offene Sätze, Höchstgewicht nur je Übung", () => {

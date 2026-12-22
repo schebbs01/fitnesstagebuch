@@ -2,7 +2,7 @@
 // Reine Rechenlogik ohne Firebase und ohne Seite. Summen werden nur berechnet, nie gespeichert.
 
 import { leistung } from "./eintrag.js";
-import { ordneMessgroessen, versteckteUebung, nachName } from "./stamm.js";
+import { ordneMessgroessen, versteckteUebung, nachName, istAusgeblendet } from "./stamm.js";
 import { monatTitel } from "./verlauf.js";
 
 const zwei = (n) => String(n).padStart(2, "0");
@@ -68,7 +68,7 @@ function sichtbar(s, messgroessen) {
 export function wochenueberblick(bestand, heute) {
   const { von, bis } = wocheVon(heute);
   const es = zwischen(bestand.eintraege, von, bis);
-  const ta = bestand.trainingsarten.find((t) => t.auf_startseite);
+  const ta = bestand.trainingsarten.find((t) => t.auf_startseite && !istAusgeblendet(t.id, bestand.uebungen));
   let distanz = null;
   if (ta) {
     const je = leistungJeUebung(es);

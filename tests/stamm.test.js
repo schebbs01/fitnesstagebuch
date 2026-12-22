@@ -4,8 +4,9 @@ import {
   ordneMessgroessen, messgroessenText, vergleichsName, versteckteUebung, sichtbareUebungen, aehnlicheNamen,
   voreingestellteTrainingsart, anzahlEintraegeMit, hatDistanz, zweiteUebungFuer,
   planeNeueTrainingsart, planeTrainingsartAendern, planeNeueUebung, planeUebungAendern,
-  planeUebungLoeschen, planeTrainingsartLoeschen, loeschHindernisUebung,
+  planeUebungLoeschen, planeTrainingsartLoeschen, verwendungText, planeEinblenden, istAusgeblendet, mitJeSeite,
 } from "../js/stamm.js";
+import { leistung } from "../js/eintrag.js";
 
 const zeit = "2026-11-28T10:00:00.000Z";
 const ids = () => { let n = 0; return () => "neu" + ++n; };
@@ -181,11 +182,11 @@ test("Übung in eine eigenständige Trainingsart verschieben braucht die Rückfr
   assert.equal(geschrieben(p, "trainingsarten")[0].eigenstaendig, false);
 });
 
-test("„Je Seite“ nur ohne Einträge änderbar", () => {
+test("„Je Seite“ ohne Einträge frei änderbar, mit Einträgen nur nach Rückfrage", () => {
   const b = bestand();
   b.uebungen.push({ id: "getup", name: "Get-up", trainingsart_id: "kraft", messgroessen: ["wiederholungen"], je_seite: false });
   assert.equal(planeUebungAendern("getup", { name: "Get-up", messgroessen: ["wiederholungen"], je_seite: true }, b, { zeit }).uebung.je_seite, true);
-  assert.throws(() => planeUebungAendern("push", { name: "Push-up", messgroessen: ["wiederholungen"], je_seite: true }, b, { zeit }), /Etappe D/);
+  assert.throws(() => planeUebungAendern("push", { name: "Push-up", messgroessen: ["wiederholungen"], je_seite: true }, b, { zeit }), /bisherigen/);
   assert.equal(planeUebungAendern("push", { name: "Push-ups", messgroessen: ["wiederholungen"], je_seite: false }, b, { zeit }).uebung.name, "Push-ups");
 });
 
@@ -220,13 +221,71 @@ test("Übung ohne Einträge und Vorlagen lässt sich löschen", () => {
   assert.deepEqual(p.schreiben, [{ sammlung: "uebungen", id: "row", loeschen: true }]);
 });
 
-test("Übung mit Einträgen oder in einer Vorlage wird nicht gelöscht", () => {
+test("Übung mit Einträgen oder in einer Vorlage (auch archiviert) wird archiviert statt gelöscht", () => {
   const b = bestand();
-  assert.throws(() => planeUebungLoeschen("push", b, { zeit }), /2 Einträge.*Etappe D/);
+  const p = planeUebungLoeschen("push", b, { zeit });
+  assert.equal(p.archiviert, true);
+  assert.equal(p.schreiben.length, 1);
+  assert.deepEqual(p.schreiben[0].daten, { ...b.uebungen.find((u) => u.id === "push"), archiviert: true, geaendert_am: zeit });
+  assert.equal(verwendungText("push", b), "2 Einträgen");
   b.uebungen.push({ id: "row", name: "Row", trainingsart_id: "kraft", messgroessen: ["wiederholungen"] });
-  b.vorlagen = [{ id: "v1", bloecke: [{ uebungen: [{ uebung_id: "row" }] }] }];
-  assert.match(loeschHindernisUebung("row", b), /1 Vorlage/);
+  assert.equal(verwendungText("row", b), null);
+  b.vorlagen = [{ id: "v1", archiviert: true, bloecke: [{ uebungen: [{ uebung_id: "row" }] }] }];
+  assert.equal(verwendungText("row", b), "1 Vorlage");
+  assert.equal(planeUebungLoeschen("row", b, { zeit }).archiviert, true);
   assert.throws(() => planeUebungLoeschen("laufen", b, { zeit }), /eigenständigen/);
+});
+
+test("Wieder einblenden; Trainingsart fehlt in der Auswahl, solange alle ihre Übungen archiviert sind", () => {
+  const b = bestand();
+  assert.equal(istAusgeblendet("kraft", b.uebungen), false);
+  assert.equal(istAusgeblendet("gibtsnicht", b.uebungen), false); // ohne Übungen bleibt sie wählbar
+  b.uebungen = b.uebungen.map((u) => (u.trainingsart_id === "kraft" ? { ...u, archiviert: true } : u));
+  assert.equal(istAusgeblendet("kraft", b.uebungen), true);
+  assert.notEqual(voreingestellteTrainingsart(b), "kraft");
+  const p = planeEinblenden("push", b, { zeit });
+  assert.equal(p.uebung.archiviert, false);
+  assert.equal(istAusgeblendet("kraft", b.uebungen.map((u) => (u.id === "push" ? p.uebung : u))), false);
+});
+
+// Zwei Einträge mit derselben Übung, dazu eine fremde Übung im selben Block
+const jsBestand = () => {
+  const b = bestand();
+  const x = (uebung_id, je_seite, n) => ({ id: uebung_id + n, uebung_id, je_seite, durchgaenge: [{ id: "d" + n, werte: { wiederholungen: n }, aufwaermsatz: false, abgehakt_am: "2026-12-20T10:00:00.000Z" }] });
+  b.eintraege = [
+    { id: "a", datum: "2026-12-20", bloecke: [{ id: "b1", uebungen: [x("push", false, 10), x("swing", false, 20)] }] },
+    { id: "b", datum: "2026-12-21", bloecke: [{ id: "b2", uebungen: [x("push", true, 5)] }] },
+    { id: "c", datum: "2026-12-21", bloecke: [{ id: "b3", uebungen: [x("swing", false, 7)] }] },
+  ];
+  return b;
+};
+const push = { name: "Push-up", messgroessen: ["wiederholungen"], je_seite: true };
+
+test("„Je Seite“ nur für neue Einträge: kein Eintrag wird geschrieben", () => {
+  const p = planeUebungAendern("push", { ...push, bisherige: false }, jsBestand(), { zeit });
+  assert.equal(p.uebung.je_seite, true);
+  assert.equal(geschrieben(p, "eintraege").length, 0);
+});
+
+test("„Je Seite“ auch für bisherige: nur betroffene Einträge, nur diese Übung, Werte unverändert, Summe verdoppelt", () => {
+  const b = jsBestand(), vorher = structuredClone(b);
+  const p = planeUebungAendern("push", { ...push, bisherige: true }, b, { zeit });
+  const e = geschrieben(p, "eintraege");
+  assert.deepEqual(e.map((x) => x.id), ["a"]);
+  const [xp, xs] = e[0].bloecke[0].uebungen;
+  assert.equal(xp.je_seite, true);
+  assert.equal(xs.je_seite, false);
+  assert.deepEqual(xp.durchgaenge, vorher.eintraege[0].bloecke[0].uebungen[0].durchgaenge);
+  assert.equal(leistung(vorher.eintraege[0].bloecke[0].uebungen[0]).wiederholungen, 10);
+  assert.equal(leistung(xp).wiederholungen, 20);
+  assert.deepEqual(b, vorher); // Bestand selbst bleibt unberührt
+  assert.deepEqual(mitJeSeite(mitJeSeite(vorher.eintraege[0], "push", true), "push", false), vorher.eintraege[0]);
+});
+
+test("„Je Seite“ ohne Rückfrage, wenn alle Einträge den neuen Wert schon haben", () => {
+  const b = jsBestand();
+  b.eintraege = [b.eintraege[1]];
+  assert.equal(planeUebungAendern("push", push, b, { zeit }).schreiben.length, 1);
 });
 
 test("Löschen der letzten Distanz-Übung nimmt den Startseiten-Schalter", () => {
@@ -243,7 +302,9 @@ test("Trainingsart: nur ohne Übungen löschbar, eigenständige samt versteckter
   const lauf = planeTrainingsartLoeschen("lauf", b);
   assert.deepEqual(lauf.schreiben.map((s) => s.id), ["lauf", "laufen"]);
   b.eintraege.push({ id: "e3", bloecke: [{ uebungen: [{ uebung_id: "laufen" }] }] });
-  assert.throws(() => planeTrainingsartLoeschen("lauf", b), /1 Eintrag/);
+  const archiv = planeTrainingsartLoeschen("lauf", b, { zeit });
+  assert.equal(archiv.archiviert, true);
+  assert.deepEqual(archiv.schreiben.map((s) => [s.sammlung, s.daten.id, s.daten.archiviert]), [["uebungen", "laufen", true]]);
   b.trainingsarten.push({ id: "leer", name: "Mobility", eigenstaendig: false });
   assert.deepEqual(planeTrainingsartLoeschen("leer", b).schreiben, [{ sammlung: "trainingsarten", id: "leer", loeschen: true }]);
 });

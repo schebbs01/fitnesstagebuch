@@ -601,10 +601,21 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
   - „Löschen“ ist aus der Liste in die Ansicht „Vorlage bearbeiten“ gewandert, wie bei Übungen und Trainingsarten.
 - **Im Browser geprüft (Testkonto, 375 Pixel):** nichts geändert, nur umbenannt, Wert geändert, abgebrochen, neu angelegt, gestartet (neue Werte kommen), Vorlage bearbeitet, während ein Workout läuft (bleibt unberührt), Löschen mit Rückfrage. Archivieren statt Löschen, Block löschen und Block ergänzen in einer bestehenden Vorlage nur durch automatische Tests.
 
+### 22.12.2026, Etappe D, Teilschritt 3: Archivieren und „je Seite“ nachträglich ändern (Fassung 0.15.0)
+
+- **„Noch nie gemacht“ entfernt** (Micha): Steht bei den anderen Vorlagen „zuletzt …“, erklärt sich das Fehlen von selbst.
+- **Festgelegt ohne Rückfrage:**
+  - Die Frage zu „je Seite“ steht im Formular direkt unter dem Schalter, ohne Vorauswahl. „Speichern“ geht erst nach der Wahl.
+  - „Auch bisherige“ nur mit Netz, weil die Kopie vorher vollständig in der Cloud liegen muss. „Abbrechen“ während der Kopie ändert nichts. Die Kopie zählt zu den drei aufbewahrten.
+  - Eine archivierte Übung lässt sich nicht bearbeiten, erst „Wieder einblenden“. Aus einer Suche heraus ist sie danach gleich gewählt.
+  - Ein alter Eintrag zeigt beim Bearbeiten sein eigenes „je Seite“, auch wenn die Übung inzwischen anders steht.
+- **Im Browser geprüft (Testkonto):** „je Seite“ bei Squat für 17 Einträge geändert und zurück, dabei den ganzen Bestand Feld für Feld verglichen (nur „je Seite“ und Änderungszeit anders, Summe 240 → 480 → 240); „nur neue“; Abbrechen während der Kopie; ohne Netz; Archivieren und Einblenden aus Verwaltung, Schnelleintrag, Workout und beim Anlegen; eigenständige Trainingsart.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
 
+- **„Abbrechen“ in der Kopfzeile besser erkennbar machen** (22.12.2026, Micha, in der Runde zu Optik und Layout): Es ist manchmal schwer zu erkennen, und beim Scrollen verschwindet die Kopfzeile ganz.
 - **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
 - **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
 - **Schlagworte** (aus Bereich 1): erster Anwendungsfall „Kettlebell“ für Kettlebell-Übungen innerhalb von Krafttraining. Später einbauen, wirkt rückwirkend.

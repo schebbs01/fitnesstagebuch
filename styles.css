@@ -278,3 +278,6 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .ausz .nm small { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
 .summen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; margin-left: auto; font-size: 13px; color: var(--muted); }
 .summen b { font-family: var(--display); font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 3px; }
+.zeile.archiv { background: none; }
+.zeile.archiv b { color: var(--muted); }
+.zeile.archiv .link { flex: none; font-size: 14px; }

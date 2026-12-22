@@ -43,8 +43,9 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.12.0 am iPhone geprüft (Micha, 22.12.2026, im Testkonto): Prüfliste passt.** Rückfrage zu Punkt 3 war ein Missverständnis der Prüfliste, der Bildschirm ist richtig. Etappe C ist damit am iPhone geprüft.
 - **Etappe D beginnt vor der Abnahme von Etappe B (Micha, 22.12.2026):** Micha kann weiter nicht trainieren. Die Abnahme von B wird nachgeholt, Fehler daraus haben Vorrang. Zuschnitt in drei Teilschritten: 1 Auswertung, 2 Vorlagen in der Verwaltung ändern und anlegen, 3 Archivieren und „je Seite“ nachträglich ändern (Protokoll, Bau, „Etappe D: Zuschnitt“).
 - **Etappe D, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.13.0:** Wochenüberblick auf der Startseite und „Auswertung“ mit Summen je Monat und Jahr (Protokoll, Bau, Teilschritt 1). Am iPhone geprüft (Micha, 22.12.2026).
-- **Etappe D, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.14.0:** Vorlagen in der Verwaltung ändern, umbenennen, neu anlegen. Am iPhone zu prüfen.
-- **Nächster Schritt:** nach der Prüfung am iPhone Teilschritt 3 (Archivieren und „je Seite“ nachträglich ändern). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Etappe D, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.14.0:** Vorlagen in der Verwaltung ändern, umbenennen, neu anlegen. Am iPhone geprüft (Micha, 22.12.2026).
+- **Etappe D, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.15.0:** Übungen und eigenständige Trainingsarten archivieren und wieder einblenden, „je Seite“ nachträglich ändern. Damit ist Etappe D fertig gebaut. Am iPhone zu prüfen.
+- **Nächster Schritt:** nach der Prüfung am iPhone Feinschliff Teil 1 (Erklärtexte, Vorschau der Workouts). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 
