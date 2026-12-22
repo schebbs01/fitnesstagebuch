@@ -615,6 +615,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
 
+- **Auswahlfrage bei „Je Seite“ schöner gestalten** (22.12.2026, Micha, in der Runde zu Optik und Layout): „Für welche Einträge gilt das?“ sieht nicht gut aus. Am iPhone stehen die zwei Knöpfe verschieden breit untereinander, und „Speichern“ verdeckt die letzte Zeile des Hinweises.
 - **„Abbrechen“ in der Kopfzeile besser erkennbar machen** (22.12.2026, Micha, in der Runde zu Optik und Layout): Es ist manchmal schwer zu erkennen, und beim Scrollen verschwindet die Kopfzeile ganz.
 - **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
 - **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
