@@ -397,6 +397,8 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - Kopfzeile: „Trainiert: 14:30 Std. · 18 Einträge“.
 - Je Trainingsart eine Summenzeile (Wiederholungen, Distanz, Dauer im Satz), darunter eingerückt ihre Übungen. Eine eigenständige Trainingsart steht als eine Zeile.
 - Spalten nur für Messgrößen, die die Übung hat. Höchstgewicht nur je Übung. Bei Distanz und Dauer zusätzlich **Tempo** (min/km) aus den Summen. Bei Intervallläufen enthält es die Trabpausen.
+- Das Tempo rechnet nur mit Durchgängen, die Distanz **und** Dauer haben (ergänzt 22.12.2026). Ein Lauf ohne Zeit machte es sonst zu schnell.
+- Abgewählte Messgrößen einer Übung zählen auch in der Summenzeile der Trainingsart nicht mit, damit die sichtbaren Zeilen die Summe ergeben (ergänzt 22.12.2026).
 - Archivierte Übungen stehen grau mit „archiviert“, damit die Summe der Trainingsart zu den sichtbaren Zeilen passt.
 
 ## 13. Sicherung, Export, Wiederherstellen, Löschen

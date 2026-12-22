@@ -584,6 +584,15 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **„Übungszeit“** (Micha) für die Dauer im Satz (Plank, Lauf), im Unterschied zur „Trainingsdauer“.
 - **Erklärtexte und Vorschau der Workouts nach Etappe D** (Micha): Dann stehen alle Bildschirme, und sie werden nur einmal überarbeitet.
 
+### 22.12.2026, Etappe D, Teilschritt 1: Auswertung (Fassung 0.13.0)
+
+- **Festgelegt ohne Rückfrage:**
+  - Tempo nur aus Durchgängen mit Distanz und Dauer; abgewählte Messgrößen auch nicht in der Summenzeile (Datenmodell, Abschnitt 12).
+  - Blättern nicht über den Monat von heute hinaus und zurück nur bis zum ersten Eintrag. Die Knöpfe tragen den Namen des Ziels („‹ November“).
+  - Trainingsarten und Übungen nach Namen sortiert, archivierte Übungen zuletzt. Übungen ohne gezählten Satz im Zeitraum fehlen.
+  - Die Distanzkachel zeigt „0 km“, wenn es in der Woche noch keine Distanz gibt. Ohne Trainingsart mit „Distanz auf der Startseite“ entfällt sie.
+- **Im Browser geprüft (Testkonto):** Startseite und Auswertung bei 375 Pixel Breite, Monat, Jahr, Blättern; Jahressummen aller Übungen mit einer getrennten Rechnung aus den Rohdaten verglichen, alle gleich. Archivierte Übung und Plank nur durch automatische Tests, dazu gibt es im Testkonto keine Daten.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

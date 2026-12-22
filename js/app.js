@@ -13,6 +13,7 @@ import * as verlauf from "./verlauf.js";
 import * as neu from "./neustart.js";
 import * as wo from "./workout.js";
 import * as vl from "./vorlage.js";
+import * as aw from "./auswertung.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -77,7 +78,7 @@ let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dan
 function zustandZumMerken(nachholen) {
   return {
     ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
-    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start,
+    form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start, ausw: st.ausw,
     kopieVorUmstellung, nachholen,
   };
 }
@@ -137,7 +138,7 @@ function setzeZustandFort(u) {
   const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
   wiederaufnahme = null;
   if (!z) return;
-  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start"]) if (z[k] !== undefined) st[k] = z[k];
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw"]) if (z[k] !== undefined) st[k] = z[k];
   if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
   nachzuholen = z.nachholen;
   const dateiFehlt = !!st.wh?.dateiFehlt;
@@ -273,6 +274,7 @@ function vHeute() {
     <button class="ghost" data-a="verwalten">Verwalten</button></header>
   ${schemaHinweis()}
   ${gtgKarte()}
+  ${vWoche()}
   <section class="sec"><div class="eyebrow">Zuletzt</div>
     ${vZuletzt()}
     ${sicherungsZeile()}</section>
@@ -325,6 +327,53 @@ function vZuletzt() {
   if (!liste.length) return `<p class="small">Noch keine Einträge.</p>`;
   return `<div class="zeilen">${liste.map(verlaufZeile).join("")}</div>
     <button class="link" style="align-self:flex-start" data-a="verlauf">Ganzer Verlauf</button>`;
+}
+
+// ---------- Wochenüberblick und Auswertung (Datenmodell, Abschnitt 12; Etappe D, Teilschritt 1) ----------
+const summenGeladen = () => ["eintraege", "uebungen", "trainingsarten"].every((s) => st.geladen.has(s));
+/** Distanz als Zahl und Einheit; ohne Distanz „0 km“ statt „0 m“. */
+const distanzTeile = (m) => (m ? ein.distanzText(m) : "0 km").split(" ");
+
+function vWoche() {
+  const w = summenGeladen() ? aw.wochenueberblick(st.bestand, heute()) : null;
+  const kachel = (zahl, einheit, name) => `<div><b>${esc(zahl)}${einheit ? `<small>${esc(einheit)}</small>` : ""}</b><span>${esc(name)}</span></div>`;
+  let kacheln = `<p class="small">Lädt …</p>`;
+  if (w) {
+    const t = aw.trainingsdauerTeile(w.dauer_s);
+    kacheln = kachel(String(w.anzahl), "", w.anzahl === 1 ? "Eintrag" : "Einträge") + kachel(t.zahl, t.einheit, "Trainingsdauer") +
+      (w.distanz ? kachel(...distanzTeile(w.distanz.distanz_m), w.distanz.name) : "");
+  }
+  return `<section class="sec"><div class="sechead"><span class="eyebrow">Diese Woche</span><button class="ghost" data-a="auswertung" ${w ? "" : "disabled"}>Auswertung</button></div>
+    <div class="woche">${kacheln}</div></section>`;
+}
+
+/** Summen einer Zeile, nur was die Übung erfasst: Wdh, Distanz, Übungszeit, Tempo, Höchstgewicht. */
+function summenText(s) {
+  const o = [], wert = (zahl, einheit) => o.push(`<span><b>${esc(zahl)}</b>${esc(einheit)}</span>`);
+  if (s.wiederholungen) wert(ein.zahlText(s.wiederholungen), "Wdh");
+  if (s.distanz_m) wert(...distanzTeile(s.distanz_m));
+  if (s.dauer_s) wert(ein.dauerText(s.dauer_s), "Übungszeit");
+  const tempo = ein.tempoText(s.tempo_dauer_s, s.tempo_distanz_m);
+  if (tempo) wert(tempo, "min/km");
+  if (s.hoechstgewicht) wert(ein.zahlText(s.hoechstgewicht), "kg max.");
+  return `<span class="summen">${o.join("") || "–"}</span>`;
+}
+
+function vAuswertung() {
+  const kopf = `<header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Auswertung</h2><span></span></header>`;
+  if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p>`;
+  const z = st.ausw, bl = aw.blaettern(z.art, z.monat, heute(), st.bestand.eintraege);
+  const t = aw.summentabelle(st.bestand, bl.zeitraum), td = aw.trainingsdauerTeile(t.dauer_s);
+  const zeile = (name, s, klasse, archiviert) => `<div class="ausz ${klasse}${archiviert ? " archiviert" : ""}"><span class="nm">${esc(name)}${archiviert ? " <small>archiviert</small>" : ""}</span>${summenText(s)}</div>`;
+  const nav = (r, text) => `<button data-a="auswBlaettern" data-v="${esc(r.ziel || "")}" ${r.ziel ? "" : "disabled"}>${text}</button>`;
+  return `${kopf}
+  <div class="tabs"><button data-a="auswArt" data-v="monat" aria-pressed="${z.art === "monat"}">Monat</button><button data-a="auswArt" data-v="jahr" aria-pressed="${z.art === "jahr"}">Jahr</button></div>
+  <div class="blaettern">${nav(bl.zurueck, `‹ ${esc(bl.zurueck.text)}`)}<b>${esc(bl.titel)}</b>${nav(bl.weiter, `${esc(bl.weiter.text)} ›`)}</div>
+  <p class="trainiert">Trainiert: <b>${td.zahl} ${td.einheit}</b> · <b>${t.anzahl}</b> ${t.anzahl === 1 ? "Eintrag" : "Einträge"}</p>
+  ${t.gruppen.map((g) => `<section class="ausw">${zeile(g.name, g.summe, "kopf", g.archiviert)}${g.uebungen.map((u) => zeile(u.name, u, "sub", u.archiviert)).join("")}</section>`).join("")
+    || `<p class="small">In diesem Zeitraum gibt es keine Sätze.</p>`}
+  ${t.gruppen.length ? `<p class="small">Ohne Aufwärmsätze. „Je Seite“ zählt beide Seiten.</p>` : ""}
+  <div class="spacer"></div>`;
 }
 
 function vVerlauf() {
@@ -1802,8 +1851,7 @@ function taFormRest(f) {
     ${eigen ? `<div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("taMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>` : ""}
     ${distanz ? schalter("taStart", f.auf_startseite, "Distanz auf der Startseite zeigen",
-      andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") +
-      `<p class="small">Die Kachel erscheint, sobald die Startseite den Wochenüberblick bekommt (Etappe D).</p>` : ""}
+      andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen wirkt überall, auch in alten Einträgen.</p>`}
     <div class="spacer"></div>
     ${f.neu ? "" : loeschBereich(f, "Trainingsart", stamm.loeschHindernisTrainingsart(f.id, st.bestand), "taLoeschen")}
@@ -2043,6 +2091,7 @@ function zeichne() {
   }
   if (st.ansicht === "schnell" && !st.schnell) st.ansicht = "heute";
   if (st.ansicht === "bearbeiten" && !st.bearb) st.ansicht = "heute";
+  if (st.ansicht === "auswertung" && !st.ausw) st.ansicht = "heute";
   if (st.ansicht === "workout" && !st.workout) st.workout = neuerWorkoutZustand();
   // Das laufende Workout ist weg (verworfen, oder auf einem anderen Weg gelöscht): zurück zur Startseite.
   if (st.ansicht === "workout" && imEntwurf() && !entwurf()) { st.ansicht = "start"; st.workout = null; }
@@ -2053,7 +2102,7 @@ function zeichne() {
   // Nach dem Abschluss steht noch eine Antwort aus: „Als Vorlage speichern?“ kommt vor der Startseite.
   if (st.ansicht === "heute" && offeneVFrage()) st.ansicht = "vorlagenfrage";
   if (st.ansicht === "vorlagenfrage" && !offeneVFrage()) st.ansicht = "heute";
-  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, meine: vMeine, workout: vWorkout };
+  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, auswertung: vAuswertung, start: vStart, meine: vMeine, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
@@ -2184,6 +2233,9 @@ const aktionen = {
   ...workoutAktionen,
   heute: () => { st.ansicht = "heute"; st.abmeldenFragen = false; },
   verwalten: () => { st.ansicht = "verwalten"; },
+  auswertung: () => { st.ausw = { art: "monat", monat: heute().slice(0, 7) }; st.ansicht = "auswertung"; window.scrollTo(0, 0); },
+  auswArt: (el) => { st.ausw.art = el.dataset.v; },
+  auswBlaettern: (el) => { if (el.dataset.v) st.ausw.monat = el.dataset.v; },
   schemaErneut: () => { pruefeSchema(); },
   export: exportiere,
   abmeldenFrage: () => { st.abmeldenFragen = true; },
