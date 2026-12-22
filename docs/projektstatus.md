@@ -39,7 +39,8 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.10.1 am iPhone geprüft (Micha, 21.12.2026): passt.** In 0.10.2 Abstand unter „Workout verwerfen“ zum Home-Balken.
 - **Etappe C, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.11.0:** Start aus „Meine Workouts“ mit den Werten vom letzten Durchlauf je Block. Beim letzten Mal nicht gemachte Sätze stehen als leere Zeile mit „○“ und blassem Vorschlag da; der Haken und „Alle abhaken“ übernehmen ihn (Protokoll, Bau, Teilschritt 2). Am iPhone zu prüfen, auch das Zeichen „○“.
 - **0.11.0 am iPhone geprüft (Micha, 22.12.2026, im Testkonto):** Rückfrage zu Punkt 6 der Prüfliste („10, ○, ○“ statt drei Werten). Kein Fehler: Es war nur ein Satz abgehakt, die Prüfliste sagte nicht, dass auch Satz 1 und 2 abzuhaken sind. Die Vorschau ist unübersichtlich, auf dem Parkplatz für die Runde zu Optik und Layout.
-- **Nächster Schritt:** nach der Prüfung am iPhone Teilschritt 3 (Frage nach dem Abschluss). Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
+- **Etappe C, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.12.0:** Nach dem Speichern fragt die App bei spontanem oder geändertem Workout „Als Vorlage speichern?“ (Protokoll, Bau, Teilschritt 3). Damit ist Etappe C vollständig gebaut.
+- **Nächster Schritt:** Abnahme von Etappe C am iPhone, danach Etappe D. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg
 

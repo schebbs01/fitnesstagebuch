@@ -3,9 +3,20 @@
 // Kein Feld darf `undefined` sein (Firestore lehnt das ab).
 
 import { hatWert } from "./eintrag.js";
+import { wirksameWerte } from "./workout.js";
 
 const nummeriere = (liste) => liste.map((x, i) => ({ ...x, position: i }));
 const text = (s) => String(s || "").trim();
+
+/** Block eines Workouts als Block einer Vorlage: Aufbau mit Werten, offene Zeilen mit ihrem Platzhalter. Ohne `je_seite`. */
+function vorlagenBlock(b, id, neueId) {
+  const block = { id, position: 0, format: b.format, ablauf: b.ablauf || "nacheinander",
+    uebungen: nummeriere(b.uebungen.map((x) => ({ id: neueId(), position: 0, uebung_id: x.uebung_id,
+      zeilen: (x.durchgaenge || []).map((d) => ({ id: neueId(), werte: wirksameWerte(d), aufwaermsatz: !!d.aufwaermsatz })) }))) };
+  if (text(b.bezeichnung)) block.bezeichnung = text(b.bezeichnung);
+  if (text(b.notiz)) block.notiz = text(b.notiz);
+  return block;
+}
 
 /**
  * „Speichern“ in „Workout anlegen“: Aus dem Entwurf wird eine Vorlage. Gespeichert wird der Aufbau
@@ -17,14 +28,7 @@ export function planeVorlageAusEntwurf(entwurf, { zeit, neueId }) {
   if (!bloecke.length) throw new Error("Erst einen Block hinzufügen.");
   const v = {
     id: neueId(),
-    bloecke: nummeriere(bloecke.map((b) => {
-      const block = { id: neueId(), position: 0, format: b.format, ablauf: b.ablauf || "nacheinander",
-        uebungen: nummeriere(b.uebungen.map((x) => ({ id: neueId(), position: 0, uebung_id: x.uebung_id,
-          zeilen: (x.durchgaenge || []).map((d) => ({ id: neueId(), werte: { ...(d.werte || {}) }, aufwaermsatz: !!d.aufwaermsatz })) }))) };
-      if (text(b.bezeichnung)) block.bezeichnung = text(b.bezeichnung);
-      if (text(b.notiz)) block.notiz = text(b.notiz);
-      return block;
-    })),
+    bloecke: nummeriere(bloecke.map((b) => vorlagenBlock(b, neueId(), neueId))),
     archiviert: false,
     erstellt_am: zeit,
     geaendert_am: zeit,
@@ -126,4 +130,104 @@ export const anzahlEintraegeAus = (vorlageId, eintraege) => eintraege.filter((e)
 export function planeVorlageLoeschen(v, eintraege, { zeit }) {
   if (anzahlEintraegeAus(v.id, eintraege)) return { schreiben: [{ sammlung: "vorlagen", daten: { ...v, archiviert: true, geaendert_am: zeit } }], archiviert: true };
   return { schreiben: [{ sammlung: "vorlagen", id: v.id, loeschen: true }], archiviert: false };
+}
+
+// ---------- Frage nach dem Abschluss: „Als Vorlage speichern?“ (Abschnitt 11, Etappe C, Teilschritt 3) ----------
+
+/** Wie oft kommt jede Übung im Block vor, mit ihren Zeilenzahlen: Map uebung_id → [Zeilen, Zeilen …] */
+function zeilenJeUebung(uebungen, feld) {
+  const m = new Map();
+  for (const x of uebungen || []) m.set(x.uebung_id, [...(m.get(x.uebung_id) || []), (x[feld] || []).length]);
+  return m;
+}
+
+/**
+ * Worin weicht der geplante Aufbau eines Workouts (mit offenen Zeilen) von seiner Vorlage ab? Zählt: Block, Übung oder
+ * Zeile hinzugefügt oder gelöscht, Format oder Ablauf geändert. Zählt nicht: Werte, Haken, beim Start abgewählte Blöcke.
+ * Nach „Workout wiederholen“ (kein `abgewaehlt` am Eintrag) zählt nichts, was fehlt: Der Tag war womöglich kürzer.
+ * @returns {{ art: string, uebung_id?: string, ist?: number, soll?: number, block?: object }[]}
+ */
+export function abweichungen(e, v) {
+  const wiederholung = !Array.isArray(e.abgewaehlt);
+  const out = [];
+  const da = (e.bloecke || []).filter((b) => (b.uebungen || []).length);
+  for (const b of da) {
+    const vb = (v.bloecke || []).find((x) => x.id === b.vorlage_block_id);
+    if (!vb) { out.push({ art: "block_neu", block: b }); continue; }
+    if (b.format !== vb.format) out.push({ art: "format", block: b });
+    if ((b.ablauf || "nacheinander") !== (vb.ablauf || "nacheinander")) out.push({ art: "ablauf", block: b });
+    const ist = zeilenJeUebung(b.uebungen, "durchgaenge"), soll = zeilenJeUebung(vb.uebungen, "zeilen");
+    for (const uebung_id of new Set([...soll.keys(), ...ist.keys()])) {
+      const i = ist.get(uebung_id) || [], s = soll.get(uebung_id) || [];
+      for (let n = 0; n < Math.max(i.length, s.length); n++) {
+        if (n >= s.length) out.push({ art: "uebung_neu", uebung_id });
+        else if (n >= i.length) { if (!wiederholung) out.push({ art: "uebung_weg", uebung_id }); }
+        else if (i[n] > s[n] || (i[n] < s[n] && !wiederholung)) out.push({ art: "zeilen", uebung_id, ist: i[n], soll: s[n] });
+      }
+    }
+  }
+  if (!wiederholung) for (const vb of v.bloecke || []) {
+    if (!e.abgewaehlt.includes(vb.id) && !da.some((b) => b.vorlage_block_id === vb.id)) out.push({ art: "block_weg", block: vb });
+  }
+  return out;
+}
+
+/**
+ * Fragt die App nach dem Abschluss „Als Vorlage speichern?“ `geplant` ist das Workout vor dem Verwerfen der offenen Zeilen.
+ * „Vorlage aktualisieren“ gibt es nur nach einem Start aus „Meine Workouts“ und nur, wenn die Vorlage noch sichtbar ist.
+ * @returns {null | { vorlage: object|null, aktualisieren: boolean, abweichungen: object[] }} null: keine Frage
+ */
+export function vorlagenFrage(geplant, vorlagen) {
+  if (!(geplant?.bloecke || []).some((b) => (b.uebungen || []).length)) return null;
+  const vorlage = geplant.vorlage_id ? (vorlagen || []).find((v) => v.id === geplant.vorlage_id) || null : null;
+  if (!vorlage) return { vorlage: null, aktualisieren: false, abweichungen: [] };
+  const ab = abweichungen(geplant, vorlage);
+  return ab.length ? { vorlage, aktualisieren: Array.isArray(geplant.abgewaehlt) && !vorlage.archiviert, abweichungen: ab } : null;
+}
+
+/** Vorschlag für den Namen einer neuen Vorlage: Ist er unter „Meine Workouts“ schon vergeben, mit Zahl dahinter. */
+export function freierName(name, vorlagen) {
+  const n = text(name);
+  const vergeben = new Set((vorlagen || []).filter((v) => !v.archiviert).map((v) => text(v.name).toLowerCase()));
+  if (!n || !vergeben.has(n.toLowerCase())) return n;
+  let i = 2;
+  while (vergeben.has(`${n} ${i}`.toLowerCase())) i++;
+  return `${n} ${i}`;
+}
+
+/** Eintrag mit den Block-IDs der Vorlage: So zählt das Workout als ihr Durchlauf. `idJeBlock`: Block im Eintrag → Block der Vorlage. */
+const mitVorlage = (e, vorlage_id, idJeBlock, zeit) => ({ ...e, vorlage_id, geaendert_am: zeit,
+  bloecke: (e.bloecke || []).map((b) => (idJeBlock.has(b.id) ? { ...b, vorlage_block_id: idJeBlock.get(b.id) } : b)) });
+
+/**
+ * „Als Vorlage speichern“ / „Neue Vorlage anlegen“: Vorlage aus dem geplanten Aufbau; das fertige Workout
+ * (`eintrag`) verweist danach auf sie und zählt als ihr erster Durchlauf.
+ */
+export function planeNeueVorlage(geplant, eintrag, name, { zeit, neueId }) {
+  const { vorlage } = planeVorlageAusEntwurf({ bloecke: geplant.bloecke, name }, { zeit, neueId });
+  const quelle = geplant.bloecke.filter((b) => (b.uebungen || []).length);
+  const { abgewaehlt: _a, ...rest } = eintrag; // gehörte zur alten Vorlage
+  const e = mitVorlage(rest, vorlage.id, new Map(quelle.map((b, i) => [b.id, vorlage.bloecke[i].id])), zeit);
+  return { schreiben: [{ sammlung: "vorlagen", daten: vorlage }, { sammlung: "eintraege", daten: e }], vorlage, eintrag: e };
+}
+
+/**
+ * „Vorlage aktualisieren“: Der geplante Aufbau ersetzt den bisherigen. Bekannte Blöcke behalten ihre ID, beim Start
+ * abgewählte bleiben an ihrer Stelle erhalten. Name und `werte_geaendert_am` bleiben unverändert.
+ */
+export function planeVorlageAktualisieren(v, geplant, eintrag, { zeit, neueId }) {
+  const quelle = (geplant.bloecke || []).filter((b) => (b.uebungen || []).length);
+  if (!quelle.length) throw new Error("Das Workout hat keinen Block.");
+  const alt = (v.bloecke || []).map((b) => b.id);
+  const idJeBlock = new Map(quelle.map((b) => [b.id, alt.includes(b.vorlage_block_id) ? b.vorlage_block_id : neueId()]));
+  const bloecke = quelle.map((b) => vorlagenBlock(b, idJeBlock.get(b.id), neueId));
+  v.bloecke.forEach((b, i) => {
+    if (!(geplant.abgewaehlt || []).includes(b.id) || bloecke.some((x) => x.id === b.id)) return;
+    // hinter den nächsten Vorgänger aus der Vorlage, der noch da ist, sonst an den Anfang
+    const davor = alt.slice(0, i).reverse().find((id) => bloecke.some((x) => x.id === id));
+    bloecke.splice(davor ? bloecke.findIndex((x) => x.id === davor) + 1 : 0, 0, b);
+  });
+  const vorlage = { ...v, bloecke: nummeriere(bloecke), geaendert_am: zeit };
+  const e = mitVorlage(eintrag, v.id, idJeBlock, zeit);
+  return { schreiben: [{ sammlung: "vorlagen", daten: vorlage }, { sammlung: "eintraege", daten: e }], vorlage, eintrag: e };
 }

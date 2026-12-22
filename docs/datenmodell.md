@@ -320,6 +320,9 @@ Eine Vorlage entsteht **nur auf ausdrückliche Wahl.** Ein Name allein speichert
   - **Start aus dem Verlauf eines Workouts aus einer Vorlage** (Micha, 21.12.2026): Es wird so wiederholt, wie es war, und bleibt mit der Vorlage verbunden. Weniger Blöcke, Übungen oder Zeilen als in der Vorlage zählen dann **nicht** als Abweichung, nur Hinzugefügtes und geändertes Format oder geänderter Ablauf. Gefragt wird dann nur „Neue Vorlage anlegen“ oder „Nein“, kein „Vorlage aktualisieren“: Sonst würde die Vorlage durch die Wiederholung eines kurzen Tages kleiner. Die Vorlage selbst ändert ein Start aus „Meine Workouts“.
   - **Gespeichert wird der Aufbau, wie er geplant war,** also mit den offenen Zeilen. Abgehakte Zeilen bringen ihre Werte mit, offene ihre Werte bzw. Platzhalter. Sonst würde aus 3 × 10 nach einem schwachen Tag eine Vorlage mit 2 Sätzen.
   - „Vorlage aktualisieren“ setzt `werte_geaendert_am` **nicht**. Blöcke mit `vorlage_block_id` behalten ihre ID, neue Blöcke bekommen eine neue.
+  - Beim Start abgewählte Blöcke bleiben beim Aktualisieren in der Vorlage, an ihrer Stelle; der Name der Vorlage bleibt (ergänzt 22.12.2026).
+  - Ist die Vorlage inzwischen gelöscht (archiviert), gibt es bei einer Abweichung nur „Neue Vorlage anlegen“ (ergänzt 22.12.2026).
+  - Der Name der neuen Vorlage ist auf dem Bildschirm änderbar, vorbefüllt mit dem Namen des Workouts, bei schon vergebenem Namen mit Zahl („Kraft 2“). Bis zur Antwort liegt der geplante Aufbau nur auf dem Gerät; die Frage übersteht einen Neustart der App (ergänzt 22.12.2026).
   - Nach „Neue Vorlage anlegen“ verweist das Workout auf die neue Vorlage (`vorlage_id`, `vorlage_block_id`). So zählt es als ihr erster Durchlauf.
 - **In der Verwaltung:** neu anlegen, ändern, löschen. Löschen kommt schon in Etappe C (Micha, 21.12.2026), Ändern in Etappe D.
 

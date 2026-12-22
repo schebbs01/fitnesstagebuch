@@ -211,3 +211,97 @@ test("„Alle abhaken“ übernimmt Platzhalter; „+ Satz“ nach einer leeren 
   assert.deepEqual(plus.bloecke[0].uebungen[0].durchgaenge[3].werte, { gewicht_kg: 16, wiederholungen: 10 });
   ohneUndefined(r.eintrag);
 });
+
+// ---------- Frage nach dem Abschluss (Teilschritt 3) ----------
+
+/** Vorlage mit drei Blöcken: vb1 Swing 3 Zeilen, vb2 Swing 2 Zeilen, vb3 Get-up 1 Zeile. */
+function vorlageDrei() {
+  const t = vorlageSwing();
+  const b = (id, uebung_id, n, position) => ({ id, position, format: "klassisch", ablauf: "nacheinander", uebungen: [{ id: id + "x", position: 0, uebung_id,
+    zeilen: Array.from({ length: n }, (_, i) => ({ id: id + "z" + i, werte: { gewicht_kg: 16, wiederholungen: 10 }, aufwaermsatz: false })) }] });
+  return { ...t, name: "Kraft", bloecke: [t.bloecke[0], b("vb2", "u-swing", 2, 1), b("vb3", "u-getup", 1, 2)] };
+}
+const laeuft = (a) => w.planeWorkoutStart({ datum: "2026-12-22", ...a }, [], { zeit: T(22, "09:00"), neueId: ids("w") }).eintrag;
+const hake = (e, ...nrn) => { const ds = e.bloecke.flatMap((b) => b.uebungen.flatMap((x) => x.durchgaenge)); return nrn.reduce((x, n) => w.hakenUmschalten(x, ds[n].id, T(22, "09:10")), e); };
+const fertig = (e) => w.planeAbschluss({ ...e, endzeit: T(22) }, { datum: "2026-12-22", name: e.name }, { zeit: T(22), heute: "2026-12-22" }).eintrag;
+const arten = (e, t) => v.abweichungen(e, t).map((x) => x.art);
+const Z = () => ({ zeit: T(22, "11:00"), neueId: ids("q") });
+
+test("Keine Frage: Werte geändert, Sätze offen, Block beim Start abgewählt", () => {
+  const t = vorlageDrei();
+  let e = hake(laeuft(start(t, [], ["vb1", "vb3"])), 0);
+  e = w.werteSetzen(e, { [e.bloecke[0].uebungen[0].durchgaenge[1].id]: { wiederholungen: 3 } }, () => ["wiederholungen"]);
+  assert.equal(v.vorlagenFrage(e, [t]), null);
+});
+
+test("Frage bei spontanem Workout; keine Frage ohne Block", () => {
+  const e = laeuft({ bloecke: start(vorlageDrei(), []).bloecke.map(({ vorlage_block_id: _v, ...b }) => b) });
+  assert.deepEqual(v.vorlagenFrage(e, []), { vorlage: null, aktualisieren: false, abweichungen: [] });
+  assert.equal(v.vorlagenFrage(laeuft({}), []), null);
+});
+
+test("Abweichungen: Satz mehr oder weniger, Übung oder Block dazu oder weg, Ablauf geändert", () => {
+  const t = vorlageDrei(), e = laeuft(start(t, []));
+  const x = e.bloecke[0].uebungen[0];
+  assert.deepEqual(v.abweichungen(w.zeileHinzufuegen(e, x.id, ids("p")), t), [{ art: "zeilen", uebung_id: "u-swing", ist: 4, soll: 3 }]);
+  assert.deepEqual(v.abweichungen(w.zeileLoeschen(e, x.durchgaenge[0].id), t), [{ art: "zeilen", uebung_id: "u-swing", ist: 2, soll: 3 }]);
+  assert.deepEqual(arten(w.blockLoeschen(e, e.bloecke[1].id), t), ["block_weg"]);
+  assert.deepEqual(arten(w.ablaufSetzen(e, e.bloecke[0].id, "im_wechsel"), t), ["ablauf"]);
+  const mitUebung = structuredClone(e); mitUebung.bloecke[0].uebungen.push({ ...structuredClone(x), id: "neu", uebung_id: "u-getup" });
+  assert.deepEqual(arten(mitUebung, t), ["uebung_neu"]);
+  const mitBlock = structuredClone(e); const { vorlage_block_id: _v, ...frei } = structuredClone(e.bloecke[2]); mitBlock.bloecke.push({ ...frei, id: "bneu" });
+  assert.deepEqual(arten(mitBlock, t), ["block_neu"]);
+  assert.equal(v.vorlagenFrage(mitBlock, [t]).aktualisieren, true);
+  assert.equal(v.vorlagenFrage(mitBlock, [{ ...t, archiviert: true }]).aktualisieren, false);
+});
+
+test("„Workout wiederholen“ aus einer Vorlage: weniger zählt nicht, mehr schon, dann ohne „Vorlage aktualisieren“", () => {
+  const t = vorlageDrei();
+  const alt = fertig(hake(laeuft(start(t, [])), 0, 1));
+  const e = laeuft(w.aufbauAusWorkout(alt, alt.bloecke.map((b) => b.id), ids("r"), uebungMit));
+  assert.equal(v.vorlagenFrage(e, [t]), null);
+  const x = e.bloecke[0].uebungen[0].id;
+  const drei = w.zeileHinzufuegen(e, x, ids("p"));
+  assert.equal(v.vorlagenFrage(drei, [t]), null, "wieder so viele wie in der Vorlage");
+  const f = v.vorlagenFrage(w.zeileHinzufuegen(drei, x, ids("o")), [t]);
+  assert.equal(f.abweichungen.length, 1);
+  assert.equal(f.aktualisieren, false);
+});
+
+test("Neue Vorlage: geplanter Aufbau samt offener Zeilen, das Workout ist ihr erster Durchlauf", () => {
+  const t = vorlageDrei();
+  const geplant = hake(laeuft(start(t, [durchlauf(15, [[18, 9]])], ["vb1", "vb3"])), 0);
+  const p = v.planeNeueVorlage(geplant, fertig(geplant), "Neu", Z());
+  assert.equal(p.vorlage.name, "Neu");
+  assert.deepEqual(p.vorlage.bloecke[0].uebungen[0].zeilen.map((z) => z.werte), [{ gewicht_kg: 18, wiederholungen: 9 }, { gewicht_kg: 16, wiederholungen: 10 }, { gewicht_kg: 16, wiederholungen: 10 }]);
+  assert.equal(p.eintrag.vorlage_id, p.vorlage.id);
+  assert.equal(p.eintrag.bloecke[0].vorlage_block_id, p.vorlage.bloecke[0].id);
+  assert.equal("abgewaehlt" in p.eintrag, false);
+  assert.equal(p.eintrag.bloecke[0].uebungen[0].durchgaenge.length, 1);
+  assert.deepEqual(zeilen(start(p.vorlage, [p.eintrag])).map((d) => !!d.zuletzt_offen), [false, true, true]);
+  assert.equal(p.schreiben.length, 2);
+  ohneUndefined(p);
+});
+
+test("Vorlage aktualisieren: IDs, Name und abgewählter Block bleiben, neuer Block kommt dazu", () => {
+  const t = { ...vorlageDrei(), werte_geaendert_am: T(1) };
+  let geplant = laeuft(start(t, [], ["vb1", "vb3"]));
+  geplant = hake(w.zeileHinzufuegen(geplant, geplant.bloecke[0].uebungen[0].id, ids("p")), 0);
+  const { vorlage_block_id: _v, ...frei } = structuredClone(geplant.bloecke[0]);
+  geplant.bloecke.push({ ...frei, id: "bneu", position: 2 });
+  const p = v.planeVorlageAktualisieren(t, geplant, fertig({ ...geplant, name: "Anders" }), Z());
+  assert.deepEqual(p.vorlage.bloecke.slice(0, 3).map((b) => b.id), ["vb1", "vb2", "vb3"]);
+  assert.deepEqual(p.vorlage.bloecke.map((b) => b.position), [0, 1, 2, 3]);
+  assert.equal(p.vorlage.bloecke[0].uebungen[0].zeilen.length, 4);
+  assert.deepEqual(p.vorlage.bloecke[1].uebungen, t.bloecke[1].uebungen);
+  assert.equal(p.vorlage.name, "Kraft");
+  assert.equal(p.vorlage.werte_geaendert_am, T(1));
+  assert.equal(p.eintrag.bloecke.find((b) => b.id === "bneu").vorlage_block_id, p.vorlage.bloecke[3].id);
+  assert.equal(v.vorlagenFrage(laeuft(start(p.vorlage, [p.eintrag])), [p.vorlage]), null, "danach passt der Aufbau");
+  ohneUndefined(p);
+});
+
+test("Name der neuen Vorlage: vergeben → mit Zahl; archivierte zählen nicht", () => {
+  const vs = [{ name: "Kraft" }, { name: "kraft 2" }, { name: "Alt", archiviert: true }];
+  assert.deepEqual(["Kraft", "Alt", " Neu ", ""].map((n) => v.freierName(n, vs)), ["Kraft 3", "Alt", "Neu", ""]);
+});

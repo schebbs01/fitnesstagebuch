@@ -250,3 +250,7 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .blockdauer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .blockdauer small { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .blockdauer input { width: 110px; text-align: right; font-family: var(--display); font-weight: 700; font-size: 22px; border: 1.5px solid var(--line); border-radius: 10px; padding: 4px 10px; background: var(--surface); }
+
+/* „Als Vorlage speichern?“ nach dem Abschluss */
+.abw { margin: 0; padding-left: 20px; }
+.vfneu { display: flex; flex-direction: column; gap: 10px; }

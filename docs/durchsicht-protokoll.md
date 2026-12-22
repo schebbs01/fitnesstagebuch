@@ -566,6 +566,17 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Haken mit teilweise getippten Werten:** Getipptes geht vor, die übrigen Felder kommen aus dem Vorschlag (nur Wiederholungen getippt, Gewicht bleibt der blasse Wert). „+ Satz“ nach einer leeren Zeile trägt deren Vorschlag als Wert.
 - **„Meine Workouts“ zeigt beim Wählen die Werte, mit denen der Start beginnt,** „○“ für einen leeren Satz, z. B. „10 Wdh, 8 Wdh, ○“.
 
+### 22.12.2026, Etappe C, Teilschritt 3: Frage nach dem Abschluss (Fassung 0.12.0)
+
+- **Festgelegt ohne Rückfrage:**
+  - Der Bildschirm nennt die Abweichungen („Squat: 4 statt 3 Sätze“), damit die Wahl zwischen „Vorlage aktualisieren“ und „Neue Vorlage anlegen“ ohne Nachdenken geht. Antwort „Nein“ ohne Zusatz.
+  - Name der neuen Vorlage auf demselben Bildschirm änderbar. Ohne das stünden nach „Neue Vorlage anlegen“ zwei Vorlagen mit gleichem Namen in „Meine Workouts“; ist der Name vergeben, schlägt die App ihn mit Zahl vor.
+  - Eine Wiederholung aus dem Verlauf erkennt die App daran, dass `abgewaehlt` am Eintrag fehlt. Kein neues Feld.
+  - Die Frage bleibt stehen, bis sie beantwortet ist, auch nach einem Neustart der App. Sonst ginge der geplante Aufbau verloren, denn der Eintrag enthält nur die gemachten Sätze.
+  - Einen Satz als Aufwärmsatz zu markieren zählt nicht als Abweichung (steht nicht in der Liste des Datenmodells).
+- **Fehler behoben (schon vor 0.12.0 da):** Stand die App auf „Workout starten“, während auf einem anderen Gerät ein Workout begann, brach das Zeichnen der Seite einmal ab.
+- **Im Browser geprüft (Testkonto):** Satz ergänzt (Frage, Neuladen, „Vorlage aktualisieren“, nächster Start mit 4 Zeilen); unverändert mit offenen Sätzen (keine Frage); „Workout wiederholen“ kürzer (keine Frage) und länger (nur „Neue Vorlage anlegen“); spontan mit eigenem Namen („Als Vorlage speichern“). „Neue Vorlage anlegen“ aus einer Vorlage und abgewählte Blöcke beim Aktualisieren nur durch automatische Tests.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*

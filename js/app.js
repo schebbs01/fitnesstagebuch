@@ -994,12 +994,78 @@ function speichereAbschluss() {
   let plan;
   try { plan = wo.planeAbschluss(e, { dauer_s, datum: abschlussDatum(a), name: a.name, notiz: a.notiz }, { zeit: sp.jetzt(), heute: heute() }); }
   catch (err) { return melde(err.message, { dauer: 5000 }); }
+  // Vor dem Verwerfen der offenen Sätze merken: Eine Vorlage bekommt den geplanten Aufbau (Datenmodell, Abschnitt 11).
+  const frage = vl.vorlagenFrage(e, st.bestand.vorlagen);
   schreibe(plan.schreiben);
+  merkeVFrage(frage ? { eintrag_id: e.id, bloecke: e.bloecke, name: vl.freierName(plan.eintrag.name || frage.vorlage?.name, st.bestand.vorlagen),
+    ...(e.vorlage_id ? { vorlage_id: e.vorlage_id } : {}), ...(Array.isArray(e.abgewaehlt) ? { abgewaehlt: e.abgewaehlt } : {}) } : null);
   ls.set(laeuftNochSchluessel(e), null);
   st.workout = null;
-  st.ansicht = "heute";
+  st.ansicht = "heute"; // steht die Frage an, zeigt `zeichne` sie statt der Startseite
   window.scrollTo(0, 0);
   melde(`Workout gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}`);
+}
+
+// ---------- Frage „Als Vorlage speichern?“ (Etappe C, Teilschritt 3) ----------
+// Das Workout ist schon gespeichert. Der geplante Aufbau liegt bis zur Antwort nur auf dem Gerät und übersteht so
+// einen Neustart der App. Die Frage erscheint, sobald die Startseite an der Reihe wäre.
+const vFrageSchluessel = () => (st.nutzer?.uid ? "vorlagenfrage-" + st.nutzer.uid : null);
+function vFrage() {
+  const k = vFrageSchluessel();
+  if (!k) return null;
+  try { return JSON.parse(ls.get(k) || "null"); } catch (_) { return null; }
+}
+function merkeVFrage(f) { const k = vFrageSchluessel(); if (k) ls.set(k, f ? JSON.stringify(f) : null); }
+
+/** Die anstehende Frage mit ihrem Workout, sonst null (nichts offen, Workout gelöscht, Daten noch nicht geladen). */
+function offeneVFrage() {
+  const f = vFrage();
+  if (!f || !darfSchreiben() || !st.geladen.has("eintraege") || !st.geladen.has("vorlagen") || !st.geladen.has("uebungen")) return null;
+  const eintrag = st.bestand.eintraege.find((e) => e.id === f.eintrag_id && e.status === "fertig");
+  const frage = eintrag && vl.vorlagenFrage(f, st.bestand.vorlagen);
+  return frage ? { f, eintrag, frage } : null;
+}
+
+/** Eine Abweichung als kurzer Text: „Squat: 4 statt 3 Sätze“. */
+function abweichungText(a) {
+  const u = a.uebung_id ? anzeigeName(uebungMit(a.uebung_id)) : "";
+  const block = a.block ? a.block.bezeichnung || [...new Set(a.block.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id))))].join(", ") : "";
+  return {
+    zeilen: `${u}: ${a.ist} statt ${a.soll} ${a.soll === 1 ? "Satz" : "Sätze"}`,
+    uebung_neu: `${u}: neu dabei`, uebung_weg: `${u}: entfernt`,
+    block_neu: `Neuer Block: ${block}`, block_weg: `Block entfernt: ${block}`,
+    format: `${block}: anderes Format`,
+    ablauf: `${block}: jetzt ${a.block?.ablauf === "im_wechsel" ? "im Wechsel" : "nacheinander"}`,
+  }[a.art];
+}
+
+function vVorlagenFrage() {
+  const { f, frage } = offeneVFrage();
+  const t = frage.vorlage, titel = t ? esc(vorlageTitel(t)) : "";
+  return `
+  <header class="bar"><span></span><h2>Als Vorlage speichern?</h2><span></span></header>
+  ${t ? `<div class="feld"><span>Anders als in „${titel}“:</span><ul class="abw">${frage.abweichungen.map((a) => `<li>${esc(abweichungText(a))}</li>`).join("")}</ul></div>` : ""}
+  <p class="small">Gespeichert wird der ganze Aufbau, auch nicht abgehakte Sätze.</p>
+  ${frage.aktualisieren ? `<button class="btn big primary" data-a="vfAktualisieren">Vorlage aktualisieren</button>` : ""}
+  <div class="feld vfneu"><label class="lbl" for="vf-name">Name der ${t ? "neuen " : ""}Vorlage</label>
+    <input class="textin" id="vf-name" data-b="vfName" data-markieren placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(f.name || "")}">
+    <button class="btn big ${frage.aktualisieren ? "secondary" : "primary"}" data-a="vfNeu">${t ? "Neue Vorlage anlegen" : "Als Vorlage speichern"}</button></div>
+  <button class="btn big secondary" data-a="vfNein">Nein</button>
+  <div class="spacer"></div>`;
+}
+
+/** Antwort auf die Frage: `planen` liefert Vorlage und Workout, beide werden zusammen geschrieben. */
+function beantworteVFrage(planen, text) {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const o = offeneVFrage();
+  if (!o) { st.ansicht = "heute"; return; }
+  let plan;
+  try { plan = planen(o); } catch (e) { return melde(e.message, { dauer: 5000 }); }
+  schreibe(plan.schreiben);
+  merkeVFrage(null);
+  st.ansicht = "heute";
+  window.scrollTo(0, 0);
+  melde(text(vorlageTitel(plan.vorlage)));
 }
 
 // ---------- Fertiges Workout bearbeiten (Etappe B, Teilschritt 3) ----------
@@ -1529,6 +1595,9 @@ const workoutAktionen = {
   wAbVerwerfenFrage: () => { st.workout.abschluss.frage = "verwerfen"; },
   wAbFrageNein: () => { st.workout.abschluss.frage = null; },
   wAbSpeichern: speichereAbschluss,
+  vfAktualisieren: () => beantworteVFrage(({ f, eintrag, frage }) => vl.planeVorlageAktualisieren(frage.vorlage, f, eintrag, zeitUndId()), (n) => `Vorlage „${n}“ aktualisiert.`),
+  vfNeu: () => beantworteVFrage(({ f, eintrag }) => vl.planeNeueVorlage(f, eintrag, f.name, zeitUndId()), (n) => `„${n}“ unter „Meine Workouts“ gespeichert.`),
+  vfNein: () => { merkeVFrage(null); st.ansicht = "heute"; window.scrollTo(0, 0); },
   wVerwerfen: () => {
     if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
     const e = laufendes();
@@ -1980,8 +2049,11 @@ function zeichne() {
   if (st.ansicht === "workout" && !imEntwurf() && !imKorrektur() && st.geladen.has("eintraege") && !laufendes()) { st.ansicht = "heute"; st.workout = null; }
   // Läuft schon ein Workout (z. B. auf einem anderen Gerät gestartet), wird hier nichts mehr angelegt.
   if (st.ansicht === "workout" && imEntwurf() && st.geladen.has("eintraege") && laufendes()) st.workout = neuerWorkoutZustand();
-  if ((st.ansicht === "start" || st.ansicht === "meine") && st.geladen.has("eintraege") && laufendes()) st.ansicht = "workout";
-  const ansichten = { heute: vHeute, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, meine: vMeine, workout: vWorkout };
+  if ((st.ansicht === "start" || st.ansicht === "meine") && st.geladen.has("eintraege") && laufendes()) { st.ansicht = "workout"; st.workout ||= neuerWorkoutZustand(); }
+  // Nach dem Abschluss steht noch eine Antwort aus: „Als Vorlage speichern?“ kommt vor der Startseite.
+  if (st.ansicht === "heute" && offeneVFrage()) st.ansicht = "vorlagenfrage";
+  if (st.ansicht === "vorlagenfrage" && !offeneVFrage()) st.ansicht = "heute";
+  const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, start: vStart, meine: vMeine, workout: vWorkout };
   app.innerHTML = ansichten[st.ansicht]();
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
@@ -2298,6 +2370,7 @@ document.addEventListener("input", (ev) => {
     aktualisiereSchnell();
     return;
   }
+  if (b === "vfName") { const f = vFrage(); if (f) merkeVFrage({ ...f, name: el.value }); return; }
   if (st.bearb && b === "bWert") {
     const f = st.bearb.felder[el.dataset.id] ||= ein.felderAusWerten({});
     const k = el.dataset.k;
