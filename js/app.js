@@ -13,6 +13,7 @@ import * as verlauf from "./verlauf.js";
 import * as neu from "./neustart.js";
 import * as wo from "./workout.js";
 import * as vl from "./vorlage.js";
+import * as fo from "./format.js";
 import * as aw from "./auswertung.js";
 
 const $ = (id) => document.getElementById(id);
@@ -755,7 +756,7 @@ const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-di
  * Eine Satzzeile mit Werten, Haken und Satzmenü „…“. Gemeinsam für Bearbeiten (Aktionen „b…“) und das laufende
  * Workout (Aktionen „w…“). `felder`: getippte Werte je Zeile; fehlt eine Zeile dort, zeigt sie ihre gespeicherten Werte.
  */
-function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false }) {
+function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false, ohneAufw = false, loeschen = "Satz löschen" }) {
   const f = felder[d.id] || ein.felderAusWerten(d.werte);
   const offen = !d.abgehakt_am;
   // Beim letzten Durchlauf der Vorlage nicht gemacht: leeres Feld, Wert der Vorlage grau, Zeichen „○“ (Abschnitt 10).
@@ -764,8 +765,8 @@ function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false }) {
   const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld"><span class="lbl">${esc(stamm.MESSGROESSE_NAME[k])}</span><span class="in">
       <input data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${esc((grau && feldWert(k, grau)) || e.platzhalter)}" value="${esc(feldWert(k, f))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
   const menueHtml = menue === d.id
-    ? `<div class="satzmenue"><button class="btn secondary" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>
-        <button class="btn danger" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">Satz löschen</button></div>` : "";
+    ? `<div class="satzmenue">${ohneAufw ? "" : `<button class="btn secondary" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>`}
+        <button class="btn danger" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">${loeschen}</button></div>` : "";
   return `<div class="satz${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
     <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zuletztOffen ? `<span class="zeichen" role="img" aria-label="Beim letzten Mal nicht gemacht" title="Beim letzten Mal nicht gemacht">○</span>` : ""}</span>
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
@@ -846,6 +847,8 @@ function loescheBearbeitet() {
 // Verlassen des Felds, vor jedem Knopf und wenn die App in den Hintergrund geht).
 // `st.workout`: { schritt, felder, texte, menue, frage, notizOffen, y, springe }
 //   schritt: null | { art: "format" } | { art: "wahl", format, ziel, suche } | { art: "plan", format, ziel, uebung_id, saetze, felder }
+//            | { art: "rahmen", format, ziel, felder }; `wahl` trägt bei Runden die Vorgaben als `rahmen` weiter
+//   erg: { blockId: { volle, zeit, teil: { uebungImBlockId: felder } } } getipptes Ergebnis; einzeln: [blockId] Runden aufgeklappt
 
 const laufendes = () => wo.laufendesWorkout(st.bestand.eintraege);
 
@@ -957,6 +960,7 @@ function vWorkout() {
   if (!e) return `<p class="small">Lädt …</p>`;
   const s = st.workout.schritt;
   if (s?.art === "format") return vWFormat();
+  if (s?.art === "rahmen") return vWRahmen();
   if (s?.art === "wahl") return vWWahl();
   if (s?.art === "plan") return vWPlan();
   if (imKorrektur()) return vWKorrektur(e);
@@ -1017,14 +1021,15 @@ function vWAbschluss(e) {
   const pausen = (e.pausen || []).reduce((t, p) => t + Math.max(0, Date.parse(p.ende || e.endzeit) - Date.parse(p.beginn)), 0) / 1000;
   const offen = wo.offeneUebungen(e);
   const nichts = !wo.hatHaken(e);
+  const abhakbar = offen.some((o) => !["amrap", "for_time"].includes(o.block?.format)); // dort fehlt das Ergebnis
   // „Weiter trainieren“ steht beim Hinweis auf offene Sätze, dort wird es gebraucht (Micha, 0.7.0 am iPhone).
   const weiterKnopf = `<button class="btn secondary" data-a="wWeiterTrainieren">Weiter trainieren</button>`;
   const warnung = nichts
     ? `<div class="hinweis"><span><b>Nichts abgehakt.</b> Gespeichert wird nur die Dauer, ohne Übungen.</span>
-        ${offen.length ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>`
+        ${abhakbar ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>`
     : offen.length ? `<div class="hinweis"><span><b>Nicht abgehakt, zählt nicht:</b></span>
-        <ul>${offen.map((o) => `<li>${esc(anzeigeName(uebungMit(o.uebung_id)))}: ${o.offen} ${o.offen === 1 ? "Satz" : "Sätze"} offen</li>`).join("")}</ul>
-        <button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>${weiterKnopf}</div>` : weiterKnopf;
+        <ul>${offen.map((o) => `<li>${o.block ? `${esc(blockTitel(o.block))}: Ergebnis fehlt` : `${esc(anzeigeName(uebungMit(o.uebung_id)))}: ${o.offen} ${o.offen === 1 ? "Satz" : "Sätze"} offen`}</li>`).join("")}</ul>
+        ${abhakbar ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>` : weiterKnopf;
   const verwerfen = a.frage === "verwerfen"
     ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>`
@@ -1101,6 +1106,7 @@ function abweichungText(a) {
     uebung_neu: `${u}: neu dabei`, uebung_weg: `${u}: entfernt`,
     block_neu: `Neuer Block: ${block}`, block_weg: `Block entfernt: ${block}`,
     format: `${block}: anderes Format`,
+    rahmen: a.vorher ? `${block}: ${fo.rahmenText(a.block)} statt ${fo.rahmenText(a.vorher)}` : "",
     ablauf: `${block}: jetzt ${a.block?.ablauf === "im_wechsel" ? "im Wechsel" : "nacheinander"}`,
   }[a.art];
 }
@@ -1144,11 +1150,14 @@ function oeffneKorrektur(e) {
   window.scrollTo(0, 0);
 }
 
+/** Name eines Blocks in Hinweisen: eigener Name, sonst das Format. */
+const blockTitel = (b) => b.bezeichnung || wo.FORMAT_NAME[b.format];
+
 /** Blockdauer beim Bearbeiten: wird nicht neu berechnet, lässt sich aber von Hand setzen (Datenmodell, Abschnitt 9). */
 function vBlockdauer(b) {
   const k = st.workout.korr;
   const z = k.blockdauer[b.id] ?? ein.ziffernAusDauer(b.dauer_s);
-  const quelle = b.id in k.blockdauer ? "von Hand" : b.dauer_s == null ? "keine" : b.dauer_quelle === "eingegeben" ? "von Hand" : "aus den Haken";
+  const quelle = b.id in k.blockdauer ? "von Hand" : b.dauer_s == null ? "keine" : b.dauer_quelle === "eingegeben" ? "von Hand" : fo.istRundenFormat(b.format) ? "aus den Vorgaben" : "aus den Haken";
   return `<label class="blockdauer"><span class="lbl">Blockdauer <small>(${quelle})</small></span>
     <input data-b="wKBlockdauer" data-id="${esc(b.id)}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(z))}"></label>`;
 }
@@ -1170,7 +1179,7 @@ function vWKorrektur(e) {
   <p class="small">Änderungen gelten erst mit „Speichern“. Sätze ohne Haken werden beim Speichern verworfen.</p>
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Keine Blöcke. Das Workout zählt nur mit seiner Trainingsdauer.</p>`}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
-  ${offen.length ? `<p class="small">Nicht abgehakt, wird verworfen: ${offen.map((o) => `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`).join(", ")}.</p>` : ""}
+  ${offen.length ? `<p class="small">Nicht abgehakt, wird verworfen: ${offen.map((o) => (o.block ? `${esc(blockTitel(o.block))} (Ergebnis fehlt)` : `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`)).join(", ")}.</p>` : ""}
   <label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
     <input id="k-dauer" data-b="wKDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>
   <p class="small">Nur Ziffern tippen: 4500 wird 45:00, 10500 wird 1:05:00.</p>
@@ -1289,8 +1298,8 @@ const vorlageBloecke = (v) => vl.aufbauAusVorlage(v, v.bloecke.map((b) => b.id),
 function vStartBloecke(bloecke, kurz) {
   const s = st.start;
   return `<div class="sblocks">${bloecke.map((b) => `<button class="sblock" data-a="sBlock" data-id="${esc(b.id)}" aria-pressed="${!s.ab.includes(b.id)}">
-    <span class="box" aria-hidden="true"></span><span><b>${esc(b.bezeichnung || wo.FORMAT_NAME[b.format])}</b>
-    <span class="sub">${b.uebungen.map((x) => esc(kurz(x))).join(" · ")}</span></span></button>`).join("")}
+    <span class="box" aria-hidden="true"></span><span><b>${esc([blockTitel(b), fo.rahmenText(b)].filter(Boolean).join(" · "))}</b>
+    <span class="sub">${fo.eineRunde(b).uebungen.map((x) => esc(kurz(x))).join(" · ")}</span></span></button>`).join("")}
     <p class="small">Häkchen weg: Block kommt nicht mit.</p></div>`;
 }
 
@@ -1327,7 +1336,7 @@ function vMeineListe() {
 /** Kurzer Text zu einer Übung im Block: „Push-up: 3 × 20“; „○“ steht für einen beim letzten Mal nicht gemachten Satz. */
 function uebungKurz(x) {
   const ws = x.durchgaenge.filter((d) => !d.aufwaermsatz).map((d) => (d.zuletzt_offen ? { zuletzt_offen: true } : d.werte));
-  return `${anzeigeName(uebungMit(x.uebung_id))}${ws.length ? ": " + wo.letztesMalText({ saetze: ws }, (w) => (w.zuletzt_offen ? "○" : ein.werteText(w, x.je_seite))) : ""}`;
+  return `${anzeigeName(uebungMit(x.uebung_id))}${ws.some((w) => w.zuletzt_offen || ein.hatWert(w)) ? ": " + wo.letztesMalText({ saetze: ws }, (w) => (w.zuletzt_offen ? "○" : ein.werteText(w, x.je_seite))) : ""}`;
 }
 
 function vStartVerlauf(bereit) {
@@ -1425,31 +1434,104 @@ function vWEntwurf(e) {
   <div class="actions">${angepasst ? starten : `<div class="row2"><button class="btn big secondary" data-a="wEntwurfSpeichern" ${bereit ? "" : "disabled"}>Speichern</button>${starten}</div>`}</div>`;
 }
 
+/** Getipptes Ergebnis eines Blocks mit Runden, beim ersten Anzeigen vorbefüllt: feste Rundenzahl oder das eingetragene Ergebnis. */
+function ergebnisFelder(b) {
+  const alle = (st.workout.erg ||= {});
+  if (!alle[b.id]) {
+    const e = fo.ergebnisVon(b);
+    alle[b.id] = { volle: e ? String(e.volle) : fo.hatFesteRunden(b.format) ? String(b.rahmen.runden) : "", zeit: e ? ein.ziffernAusDauer(e.dauer_s) : "",
+      teil: Object.fromEntries(Object.entries(e?.teil || {}).map(([id, w]) => [id, ein.felderAusWerten(w)])), offen: !!e };
+  }
+  return alle[b.id];
+}
+
+function vErgebnisFormular(b) {
+  const f = ergebnisFelder(b), id = esc(b.id), schon = fo.hatErgebnis(b);
+  const teilOffen = b.format === "amrap" || f.teilOffen || Object.keys(f.teil).length > 0;
+  const zahl = (art, name, wert, platz) => `<label class="grossfeld"><span class="lbl">${name}</span><span class="in">
+      <input data-b="wErg" data-id="${id}" data-k="${art}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${platz}" value="${esc(wert)}"></span></label>`;
+  const teile = b.uebungen.map((x) => {
+    const k = fo.teilMass(wMg(x));
+    if (!k) return "";
+    const e = EINGABE[k];
+    return `<label class="teilfeld"><span>${esc(anzeigeName(uebungMit(x.uebung_id)))}</span><span class="in"><input data-b="wErgTeil" data-id="${id}" data-x="${esc(x.id)}" data-k="${k}" data-markieren
+      inputmode="${e.modus}" autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, f.teil[x.id] || ein.felderAusWerten({})))}"><em>${esc(e.einheit || (k === "wiederholungen" ? "Wdh" : ""))}</em></span></label>`;
+  }).join("");
+  return `<div class="ergebnis"><div class="grossfelder">${zahl("volle", b.format === "amrap" ? "Volle Runden" : "Geschaffte Runden", f.volle, "0")}
+      ${b.format === "for_time" ? zahl("zeit", "Deine Zeit", ein.ziffernAnzeige(f.zeit), "m:ss") : ""}</div>
+    ${teilOffen ? `<div class="feld"><span class="lbl">Angefangene Runde</span>${teile}</div>` : `<button class="link" style="align-self:flex-start" data-a="wErgTeilAuf" data-id="${id}">+ Angefangene Runde</button>`}
+    <button class="btn primary" data-a="wErgOk" data-id="${id}">Ergebnis eintragen</button>
+    ${schon ? `<div class="wbfuss"><button class="link" data-a="wErgZu" data-id="${id}">Abbrechen</button><button class="link warn" data-a="wErgWeg" data-id="${id}">Ergebnis zurücknehmen</button></div>` : ""}</div>`;
+}
+
+/** Inhalt eines Blocks mit Runden: Vorgaben, je Übung eine Zeile „je Runde“, darunter das Ergebnis. */
+function vRundenInhalt(b, plan, ctx, name) {
+  const w = st.workout, id = esc(b.id);
+  const kopf = `<div class="rahmen"><b>${esc(fo.rahmenText(b))}</b><button class="link" data-a="wRahmenAuf" data-id="${id}">Vorgaben ändern</button></div>`;
+  if (!plan && fo.hatErgebnis(b)) {
+    if (w.erg?.[b.id]?.offen) return kopf + vErgebnisFormular(b);
+    const einzeln = (w.einzeln || []).includes(b.id);
+    const teil = fo.ergebnisVon(b).teil;
+    const zeilen = b.uebungen.map((x) => {
+      const voll = x.durchgaenge.filter((d) => d.abgehakt_am && !d.teilrunde).map((d) => d.werte);
+      const texte = [voll.some(ein.hatWert) ? wo.letztesMalText({ saetze: voll }, (v) => ein.werteText(v, x.je_seite)) : "", teil[x.id] ? `angefangen: ${ein.werteText(teil[x.id], x.je_seite)}` : ""].filter(Boolean);
+      return `<li><b>${esc(anzeigeName(uebungMit(x.uebung_id)))}</b>${texte.length ? " " + esc(texte.join(" + ")) : ""}</li>`;
+    }).join("");
+    return `${kopf}<div class="ergfertig"><b>✓ ${esc(fo.ergebnisText(b))}</b><ul>${zeilen}</ul></div>
+      <div class="wbfuss"><button class="link" data-a="wErgAuf" data-id="${id}">Ergebnis ändern</button>
+      <button class="link" data-a="wEinzeln" data-id="${id}">${einzeln ? "Einzelne Runden ausblenden" : "Einzelne Runden ändern"}</button></div>
+      ${einzeln ? wo.runden(b).map((r) => `<div class="runde"><div class="lbl">Runde ${r.nr}</div>
+        ${r.zeilen.map((z) => `<div class="rname">${name(z.x)}</div>${vSatzZeile(z.d, "", wMg(z.x), { ...ctx, ohneAufw: true, loeschen: "Aus dieser Runde löschen" })}`).join("")}</div>`).join("") : ""}`;
+  }
+  const zeilen = fo.eineRunde(b).uebungen.map((x) => `<div class="wuebung"><div class="ukopf">${name(x)}</div>
+    ${x.durchgaenge.map((d) => vSatzZeile(d, "", wMg(x), { ...ctx, ohneHaken: true, ohneAufw: true, loeschen: "Übung löschen" })).join("")}</div>`).join("");
+  return `${kopf}<div class="lbl">Je Runde</div>${zeilen}${plan ? "" : vErgebnisFormular(b)}`;
+}
+
+/** „Ergebnis eintragen“: getippte Runden, Zeit und angefangene Runde prüfen und in Durchgänge umsetzen. */
+function trageErgebnisEin(id) {
+  const b = blockVon(id), f = b && ergebnisFelder(b);
+  if (!b) return;
+  for (const x of b.uebungen) for (const d of x.durchgaenge) { const fehler = zeilenFehler(d.id); if (fehler) return melde(fehler); }
+  const dauer_s = b.format === "for_time" ? ein.dauerAusZiffern(f.zeit) : null;
+  if (Number.isNaN(dauer_s)) return melde("Die Zeit ist nicht gültig, z. B. 1230 für 12:30.");
+  const teil = {};
+  for (const x of b.uebungen) if (f.teil[x.id]) {
+    const { werte, fehler } = ein.werteAusFeldern([fo.teilMass(wMg(x))], f.teil[x.id]);
+    if (fehler) return melde(fehler);
+    if (ein.hatWert(werte)) teil[x.id] = werte;
+  }
+  // AMRAP: leeres Feld heißt 0 volle Runden, wenn eine angefangene Runde eingetragen ist.
+  const volle = f.volle === "" ? 0 : Number(f.volle);
+  if (aendereWorkout((e) => wo.ergebnisEintragen(e, id, { volle, teil, dauer_s }, { zeit: hakenZeitJetzt(), neueId: sp.neueId }))) delete st.workout.erg[id];
+}
+
 function vWBlock(e, b) {
   const w = st.workout;
   const plan = imEntwurf() || inVorlage();
-  const einmal = b.format === "einmal";
+  const einmal = b.format === "einmal", mitRunden = fo.istRundenFormat(b.format), pyramide = b.format === "pyramide";
   const wechsel = b.ablauf === "im_wechsel" && b.uebungen.length > 1;
   const ctx = { felder: w.felder, menue: w.menue, p: "w", ohneHaken: plan };
   const textWert = (feld) => w.texte[`${feld}:${b.id}`] ?? b[feld] ?? "";
   const kopf = `<div class="wbkopf"><span class="tag">${esc(wo.FORMAT_NAME[b.format])}</span><span class="fuell"></span>
-    ${!einmal && !plan && wo.hatOffeneZeilen(b) ? `<button class="mini" data-a="wAlle" data-id="${esc(b.id)}">Alle abhaken</button>` : ""}
+    ${!einmal && !mitRunden && !plan && wo.hatOffeneZeilen(b) ? `<button class="mini" data-a="wAlle" data-id="${esc(b.id)}">Alle abhaken</button>` : ""}
     <button class="mini warn" data-a="wBlockFrage" data-id="${esc(b.id)}">Block löschen</button></div>
     ${einmal ? "" : `<input class="bez" data-b="wText" data-k="bezeichnung:${esc(b.id)}" placeholder="Name des Blocks (optional)" aria-label="Name des Blocks" autocomplete="off" value="${esc(textWert("bezeichnung"))}">`}`;
   const frage = w.frage === "block:" + b.id
     ? `<div class="hinweis"><span>Block löschen? Seine Sätze gehen verloren.</span>
         <div class="zeilen"><button class="btn danger" data-a="wBlockLoeschen" data-id="${esc(b.id)}">Löschen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>` : "";
-  const ablauf = !einmal && b.uebungen.length > 1
+  const ablauf = !einmal && !mitRunden && b.uebungen.length > 1
     ? `<div class="ablauf"><span class="lbl">Ablauf</span><div class="seg">
         <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="nacheinander" aria-pressed="${!wechsel}">Nacheinander</button>
         <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="im_wechsel" aria-pressed="${wechsel}">Im Wechsel</button></div></div>` : "";
   const name = (x) => `<b>${esc(anzeigeName(uebungMit(x.uebung_id)))}</b>${x.je_seite ? ` <span class="pill">je Seite</span>` : ""}`;
   let inhalt;
-  if (wechsel) {
+  if (mitRunden) inhalt = vRundenInhalt(b, plan, ctx, name);
+  else if (wechsel) {
     inhalt = `<p class="small">${b.uebungen.map((x) => esc(anzeigeName(uebungMit(x.uebung_id)))).join(" · ")}</p>` +
-      wo.runden(b).map((r) => `<div class="runde"><div class="lbl">Runde ${r.nr}</div>
+      wo.runden(b).map((r) => `<div class="runde"><div class="lbl">${pyramide ? "Stufe" : "Runde"} ${r.nr}</div>
         ${r.zeilen.map((z) => `<div class="rname">${name(z.x)}</div>${vSatzZeile(z.d, z.satzNr, wMg(z.x), ctx)}`).join("")}</div>`).join("") +
-      `<button class="link" style="align-self:flex-start" data-a="wPlusRunde" data-id="${esc(b.id)}">+ Runde</button>`;
+      `<button class="link" style="align-self:flex-start" data-a="wPlusRunde" data-id="${esc(b.id)}">+ ${pyramide ? "Stufe" : "Runde"}</button>`;
   } else {
     inhalt = b.uebungen.map((x) => {
       const mg = wMg(x);
@@ -1460,14 +1542,14 @@ function vWBlock(e, b) {
       return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
         ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
         ${zeit}
-        ${einmal ? "" : `<button class="link" style="align-self:flex-start" data-a="wPlusSatz" data-id="${esc(x.id)}">${b.format === "frei" ? "+ Durchgang" : "+ Satz"}</button>`}</div>`;
+        ${einmal ? "" : `<button class="link" style="align-self:flex-start" data-a="wPlusSatz" data-id="${esc(x.id)}">${b.format === "frei" ? "+ Durchgang" : pyramide ? "+ Stufe" : "+ Satz"}</button>`}</div>`;
     }).join("");
   }
   const notizOffen = w.notizOffen.includes(b.id) || textWert("notiz");
-  const fuss = `<div class="wbfuss">${einmal ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
+  const fuss = `<div class="wbfuss">${einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
       ${notizOffen ? "" : `<button class="link" data-a="wNotizAuf" data-id="${esc(b.id)}">+ Notiz</button>`}</div>
     ${notizOffen ? `<textarea class="textin notiz" id="notiz-${esc(b.id)}" data-b="wText" data-k="notiz:${esc(b.id)}" rows="2" placeholder="${b.format === "frei" ? "Ablauf notieren, z. B. 3 Runden auf Zeit" : "Notiz zum Block"}">${esc(textWert("notiz"))}</textarea>` : ""}`;
-  return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() ? vBlockdauer(b) : ""}</article>`;
+  return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() && !(mitRunden && (b.format === "for_time" || !fo.hatErgebnis(b))) ? vBlockdauer(b) : ""}</article>`;
 }
 
 function vWFormat() {
@@ -1475,12 +1557,48 @@ function vWFormat() {
   return `
   <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>Neuer Block</h2><span></span></header>
   <div class="optionen">
-    ${opt("klassisch", "Sätze. Jede Übung geht, auch Plank auf Zeit. Mehrere Übungen nacheinander oder im Wechsel.")}
-    ${opt("einmal", "Ein Wert: Warm up, Plank, Lauf im Workout.")}
-    ${opt("frei", "Alles andere. Beliebig viele Durchgänge, dazu eine Notiz.")}
-    <div class="option aus"><b>EMOM, AMRAP, For Time …</b><span>Kommen nach Version 0. Bis dahin über „Frei“ eintragen.</span></div>
+    ${opt("klassisch", "Sätze, auch auf Zeit. Mehrere Übungen nacheinander oder im Wechsel.")}
+    ${opt("einmal", "Ein Wert, z. B. Warm up oder Lauf.")}
+    ${opt("emom", "Jede Minute (oder alle 2, 3 …) eine neue Runde.")}
+    ${opt("amrap", "So viele Runden wie möglich in fester Zeit.")}
+    ${opt("for_time", "Feste Runden, so schnell wie möglich.")}
+    ${opt("intervall", "Arbeit und Pause nach der Uhr, z. B. Tabata oder Zirkel.")}
+    ${opt("pyramide", "Andere Wiederholungen je Stufe, z. B. 1, 2, 3, 2, 1.")}
+    ${opt("frei", "Alles andere.")}
   </div>
   <div class="spacer"></div>`;
+}
+
+const RAHMEN_ZEIT = (k) => k !== "runden";
+const rahmenFelder = (format, r) => Object.fromEntries(fo.RAHMEN_FELDER[format].map((k) => [k, RAHMEN_ZEIT(k) ? ein.ziffernAusDauer(r[k]) : String(r[k] ?? "")]));
+
+/** Vorgaben eines Blocks mit Runden: für einen neuen Block vor der Übung, sonst zum Ändern. */
+function vWRahmen() {
+  const s = st.workout.schritt;
+  const feld = (k) => `<label class="grossfeld"><span class="lbl">${fo.RAHMEN_NAME[k]}</span><span class="in">
+      <input data-b="wRahmen" data-k="${k}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${RAHMEN_ZEIT(k) ? "m:ss" : "0"}" value="${esc(RAHMEN_ZEIT(k) ? ein.ziffernAnzeige(s.felder[k]) : s.felder[k])}"></span></label>`;
+  return `
+  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${esc(wo.FORMAT_NAME[s.format])}</h2><span></span></header>
+  <div class="grossfelder">${fo.RAHMEN_FELDER[s.format].map(feld).join("")}</div>
+  ${s.format === "for_time" ? "" : `<p class="small">Zeiten nur mit Ziffern: 45 wird 0:45, 100 wird 1:00.</p>`}
+  <button class="btn big primary" data-a="wRahmenOk">${s.ziel ? "Übernehmen" : "Weiter zur Übung"}</button>
+  <div class="spacer"></div>`;
+}
+
+function speichereRahmen() {
+  const w = st.workout, s = w.schritt;
+  let rahmen;
+  try {
+    rahmen = fo.pruefeRahmen(s.format, Object.fromEntries(Object.entries(s.felder).map(([k, t]) => {
+      const v = RAHMEN_ZEIT(k) ? ein.dauerAusZiffern(t) : ein.liesZahl(t);
+      if (Number.isNaN(v)) throw new Error(`${fo.RAHMEN_NAME[k]}: bitte prüfen.`);
+      return [k, v];
+    })));
+  } catch (e) { return melde(e.message, { dauer: 5000 }); }
+  if (!s.ziel) { w.schritt = { art: "wahl", format: s.format, ziel: null, suche: "", rahmen }; st.fokus = "w-suche"; return; }
+  if (!aendereWorkout((e) => wo.rahmenSetzen(e, s.ziel, rahmen))) return;
+  if (w.erg) delete w.erg[s.ziel]; // Rundenzahl neu vorbefüllen
+  w.schritt = null;
 }
 
 /** Trefferliste beim Wählen einer Übung: ohne Suche nach letzter Verwendung, mit Suche nach Name und Ähnlichkeit. */
@@ -1521,8 +1639,8 @@ function vWWahl() {
 }
 
 function vWPlan() {
-  const s = st.workout.schritt, u = uebungMit(s.uebung_id);
-  const mg = wo.messgroessenVon(u);
+  const s = st.workout.schritt, u = uebungMit(s.uebung_id), pyramide = s.format === "pyramide";
+  const mg = wo.messgroessenVon(u).filter((k) => !pyramide || k !== "wiederholungen");
   const l = wo.werteVomLetztenMal(u, st.bestand.eintraege);
   const zuletzt = l
     ? `Zuletzt ${esc(verlauf.tagText(l.datum, heute(), gestern()))}: ${esc(wo.letztesMalText(l, (w) => ein.werteText(w, u.je_seite)))}${l.ausWorkout ? "" : " (letzter Satz, noch kein Workout mit dieser Übung)"}. Die Werte sind übernommen.`
@@ -1533,14 +1651,16 @@ function vWPlan() {
   return `
   <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${esc(anzeigeName(u))}</h2><span></span></header>
   <p class="small">${zuletzt}</p>
-  <div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
+  ${pyramide ? `<label class="feld"><span class="lbl">Wiederholungen je Stufe${u.je_seite ? " und Seite" : ""}</span>
+    <input class="textin" id="w-stufen" data-b="wStufen" inputmode="decimal" autocomplete="off" placeholder="1,2,3,2,1" value="${esc(s.stufen)}"></label>
+  <p class="small">Stufen mit Komma trennen.</p>` : `<div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
     <button data-a="wPlanSaetze" data-v="-1" aria-label="Ein Satz weniger" ${s.saetze <= 1 ? "disabled" : ""}>−</button>
     <b>${s.saetze}</b>
-    <button data-a="wPlanSaetze" data-v="1" aria-label="Ein Satz mehr" ${s.saetze >= 30 ? "disabled" : ""}>+</button></span></div>
+    <button data-a="wPlanSaetze" data-v="1" aria-label="Ein Satz mehr" ${s.saetze >= 30 ? "disabled" : ""}>+</button></span></div>`}
   <div class="grossfelder">${mg.map(feld).join("")}</div>
   ${mg.includes("dauer_s") ? `<p class="small">Bei der Dauer nur Ziffern tippen: 45 wird 0:45, 130 wird 1:30.</p>` : ""}
   <button class="btn big primary" data-a="wPlanOk">Übernehmen</button>
-  <p class="small">Jeder Satz bekommt diese Werte. Abweichungen änderst du danach direkt in der Zeile.</p>
+  <p class="small">${pyramide ? "Jede Stufe" : "Jeder Satz"} bekommt diese Werte. Abweichungen änderst du danach direkt in der Zeile.</p>
   <div class="spacer"></div>`;
 }
 
@@ -1553,14 +1673,22 @@ function waehleWorkoutUebung(id) {
     w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, saetze: v.saetze, felder: ein.felderAusWerten(v.werte) };
     return;
   }
-  fuegeUebungEin(u, wo.zeilenFuerFormat(s.format, u, st.bestand.eintraege));
+  if (s.format === "pyramide") {
+    if (!u.messgroessen.includes("wiederholungen")) return melde("Eine Pyramide braucht eine Übung mit Wiederholungen.");
+    const werte = wo.werteVomLetztenMal(u, st.bestand.eintraege)?.saetze.at(-1) || {};
+    const stufen = s.ziel ? wo.stufenImBlock(aktuelles(), s.ziel) : fo.letzteStufen(id, st.bestand.eintraege);
+    w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, stufen: stufen.join(","), felder: ein.felderAusWerten(werte) };
+    return;
+  }
+  const rahmen = s.rahmen || (s.ziel ? blockVon(s.ziel)?.rahmen : null);
+  fuegeUebungEin(u, wo.zeilenFuerFormat(s.format, u, st.bestand.eintraege, rahmen));
 }
 
 function fuegeUebungEin(u, zeilen) {
   const w = st.workout, s = w.schritt;
   const neu = aendereWorkout((e) => (s.ziel
     ? wo.uebungHinzufuegen(e, s.ziel, { uebung: u, zeilen }, sp.neueId)
-    : wo.blockHinzufuegen(e, { format: s.format, uebung: u, zeilen }, sp.neueId)));
+    : wo.blockHinzufuegen(e, { format: s.format, uebung: u, zeilen, rahmen: s.rahmen }, sp.neueId)));
   if (!neu) return;
   w.schritt = null;
   w.springe = s.ziel || neu.bloecke[neu.bloecke.length - 1].id;
@@ -1570,6 +1698,11 @@ function speicherePlan() {
   const s = st.workout.schritt, u = uebungMit(s.uebung_id);
   const { werte, fehler } = ein.werteAusFeldern(wo.messgroessenVon(u), s.felder);
   if (fehler) return melde(fehler);
+  if (s.format === "pyramide") {
+    let zeilen;
+    try { zeilen = wo.zeilenFuerPyramide(u, fo.stufenAusText(s.stufen), werte); } catch (e) { return melde(e.message, { dauer: 5000 }); }
+    return fuegeUebungEin(u, zeilen);
+  }
   fuegeUebungEin(u, wo.zeilenFuerFormat("klassisch", u, st.bestand.eintraege, { saetze: s.saetze, werte }));
 }
 
@@ -1665,7 +1798,24 @@ const workoutAktionen = {
   wPause: () => { aendereWorkout((e) => wo.pausieren(e, sp.jetzt())); },
   wWeiter: () => { aendereWorkout((e) => wo.weiter(e, sp.jetzt())); },
   wBlockNeu: () => { st.workout.y = window.scrollY; st.workout.frage = null; st.workout.schritt = { art: "format" }; },
-  wFormat: (el) => { st.workout.schritt = { art: "wahl", format: el.dataset.v, ziel: null, suche: "" }; st.fokus = "w-suche"; },
+  wFormat: (el) => {
+    const format = el.dataset.v;
+    if (fo.istRundenFormat(format)) { st.workout.schritt = { art: "rahmen", format, ziel: null, felder: rahmenFelder(format, fo.rahmenVorschlag(format, st.bestand.eintraege)) }; return; }
+    st.workout.schritt = { art: "wahl", format, ziel: null, suche: "" }; st.fokus = "w-suche";
+  },
+  wRahmenAuf: (el) => {
+    const b = blockVon(el.dataset.id);
+    if (!b) return;
+    st.workout.y = window.scrollY;
+    st.workout.schritt = { art: "rahmen", format: b.format, ziel: b.id, felder: rahmenFelder(b.format, b.rahmen) };
+  },
+  wRahmenOk: speichereRahmen,
+  wErgOk: (el) => trageErgebnisEin(el.dataset.id),
+  wErgTeilAuf: (el) => { ergebnisFelder(blockVon(el.dataset.id)).teilOffen = true; },
+  wErgAuf: (el) => { const b = blockVon(el.dataset.id); if (b) { delete st.workout.erg?.[b.id]; ergebnisFelder(b).offen = true; } },
+  wErgZu: (el) => { delete st.workout.erg?.[el.dataset.id]; },
+  wErgWeg: (el) => { aendereWorkout((e) => wo.ergebnisZuruecknehmen(e, el.dataset.id)); delete st.workout.erg?.[el.dataset.id]; },
+  wEinzeln: (el) => { const w = st.workout, l = w.einzeln || []; w.einzeln = l.includes(el.dataset.id) ? l.filter((x) => x !== el.dataset.id) : [...l, el.dataset.id]; },
   wUebungNeu: (el) => {
     const b = blockVon(el.dataset.id);
     if (!b) return;
@@ -1725,8 +1875,9 @@ const workoutAktionen = {
   wAbTag: (el) => { const a = st.workout.abschluss; a.tag = el.dataset.v; if (a.tag === "anders" && !a.datum) a.datum = heute(); },
   wAbAlle: () => {
     let r = null;
-    aendereWorkout((e) => (r = wo.alleAbhakenImAbschluss(e)).eintrag);
-    if (r?.ohneWert) melde(`${r.ohneWert} ${r.ohneWert === 1 ? "Satz ohne Wert bleibt" : "Sätze ohne Wert bleiben"} offen.`, { dauer: 5000 });
+    aendereWorkout((e) => (r = wo.alleAbhakenImAbschluss(e, sp.neueId)).eintrag);
+    if (r?.ohneErgebnis) melde("Bei AMRAP und For Time fehlt noch dein Ergebnis. Tippe auf „Weiter trainieren“ und trage es im Block ein.", { dauer: 7000 });
+    else if (r?.ohneWert) melde(`${r.ohneWert} ${r.ohneWert === 1 ? "Satz ohne Wert bleibt" : "Sätze ohne Wert bleiben"} offen.`, { dauer: 5000 });
   },
   wAbVerwerfenFrage: () => { st.workout.abschluss.frage = "verwerfen"; },
   wAbFrageNein: () => { st.workout.abschluss.frage = null; },
@@ -2585,6 +2736,28 @@ document.addEventListener("input", (ev) => {
       if (k === "dauer_s") { f.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(f.dauer_ziffern); }
       else f[EINGABE[k].feld] = el.value;
       planeUebernahme();
+      return;
+    }
+    if (b === "wRahmen" && w.schritt?.felder) {
+      const k = el.dataset.k, z = ein.nurZiffern(el.value);
+      w.schritt.felder[k] = z;
+      el.value = RAHMEN_ZEIT(k) ? ein.ziffernAnzeige(z) : z;
+      return;
+    }
+    if (b === "wStufen" && w.schritt) { w.schritt.stufen = el.value; return; }
+    if (b === "wErg") {
+      const f = w.erg?.[el.dataset.id], z = ein.nurZiffern(el.value);
+      if (!f) return;
+      f[el.dataset.k] = z;
+      el.value = el.dataset.k === "zeit" ? ein.ziffernAnzeige(z) : z;
+      return;
+    }
+    if (b === "wErgTeil") {
+      const f = w.erg?.[el.dataset.id], k = el.dataset.k;
+      if (!f) return;
+      const t = (f.teil[el.dataset.x] ||= ein.felderAusWerten({}));
+      if (k === "dauer_s") { t.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(t.dauer_ziffern); }
+      else t[EINGABE[k].feld] = el.value;
       return;
     }
     if (b === "wText") { w.texte[el.dataset.k] = el.value; planeUebernahme(); return; }

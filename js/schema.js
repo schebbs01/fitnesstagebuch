@@ -2,7 +2,7 @@
 // Reine Rechenlogik ohne Firebase, damit die automatischen Tests sie prüfen können.
 
 /** Schemaversion, die diese App-Fassung schreibt und versteht. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /**
  * Umstellungen von einer Version auf die nächste.
@@ -12,6 +12,9 @@ export const SCHEMA_VERSION = 2;
  */
 export const UMSTELLUNGEN = {
   2: ergaenzeFehlendeFelder,
+  // 3: neue Formate mit `rahmen`, `runde` und `teilrunde`. Vorhandene Daten bleiben, wie sie sind. Die neue Nummer
+  // verhindert, dass eine ältere App-Fassung Blöcke bearbeitet, die sie nicht kennt.
+  3: (bestand) => ({ ...bestand }),
 };
 
 // ---------- Umstellung auf Schemaversion 2: fehlende Felder ergänzen ----------

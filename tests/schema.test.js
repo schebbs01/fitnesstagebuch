@@ -13,8 +13,8 @@ test("Versionsvergleich: neu, gleich, umstellen, zu neu, ungültig", () => {
   assert.equal(vergleicheVersion("1", 2), "ungueltig");
 });
 
-test("App schreibt Schemaversion 2", () => {
-  assert.equal(SCHEMA_VERSION, 2);
+test("App schreibt Schemaversion 3", () => {
+  assert.equal(SCHEMA_VERSION, 3);
 });
 
 test("Anheben läuft Schritt für Schritt und lässt das Original unverändert", () => {
@@ -133,11 +133,11 @@ test("Wiederherstellen: Datei oder Kopie mit Schemaversion 1 wird auf 2 angehobe
   assert.deepEqual(neu.eintraege, vollstaendig().eintraege);
 });
 
-test("Wiederherstellen: Datei mit Schemaversion 2 bleibt, mit Schemaversion 3 wird abgelehnt", () => {
+test("Wiederherstellen: Datei mit Schemaversion 2 oder 3 bleibt, mit Schemaversion 4 wird abgelehnt", () => {
   const b = vollstaendig();
   const zwei = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 2, bestand: b, zeitpunkt: Z })));
   assert.deepEqual(hebeAn(zwei.bestand, zwei.schemaVersion), b);
-  const drei = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 3, bestand: b, zeitpunkt: Z })));
-  assert.equal(vergleicheVersion(drei.schemaVersion), "zu_neu");
-  assert.throws(() => hebeAn(drei.bestand, drei.schemaVersion), /neuer als diese App/);
+  const vier = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 4, bestand: b, zeitpunkt: Z })));
+  assert.equal(vergleicheVersion(vier.schemaVersion), "zu_neu");
+  assert.throws(() => hebeAn(vier.bestand, vier.schemaVersion), /neuer als diese App/);
 });

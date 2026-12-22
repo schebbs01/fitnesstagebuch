@@ -225,7 +225,7 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .option { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--r); background: var(--surface); border: 1.5px solid var(--line); text-align: left; width: 100%; }
 .option b { font-size: 18px; }
 .option span { font-size: 14px; color: var(--muted); }
-.option.aus { opacity: .55; border-style: dashed; }
+
 .stepper { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .stepper .ctl { display: flex; align-items: center; gap: 14px; }
 .stepper .ctl button { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-size: 26px; font-weight: 700; }
@@ -281,3 +281,14 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .zeile.archiv { background: none; }
 .zeile.archiv b { color: var(--muted); }
 .zeile.archiv .link { flex: none; font-size: 14px; }
+
+/* Formate mit Runden: Vorgaben, Ergebnis */
+.rahmen { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+.ergebnis { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1.5px solid var(--line); }
+.teilfeld { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.teilfeld .in { display: flex; align-items: center; gap: 6px; flex: none; }
+.teilfeld input { width: 84px; min-height: 44px; font-size: 20px; font-weight: 700; text-align: center; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
+.teilfeld em { font-style: normal; font-size: 14px; color: var(--muted); min-width: 30px; }
+.ergfertig { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
+.ergfertig > b { font-size: 18px; }
+.ergfertig ul { margin: 0; padding-left: 18px; }

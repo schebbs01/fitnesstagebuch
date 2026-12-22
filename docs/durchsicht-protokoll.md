@@ -616,12 +616,22 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Erst alle Funktionen, dann die Optik** (Micha): Er hat Urlaub und möchte im neuen Jahr mit der fertigen App starten. Termine sind Richtwerte. Vorteil: Jeder Bildschirm wird nur einmal gestaltet. Risiko: Das Erfassen ist noch nicht im echten Training erprobt, deshalb bleiben ein bis zwei echte Trainings vor dem Abschluss Pflicht.
 - **Vorgezogen aus Version 1:** Formate EMOM, AMRAP, For Time, Intervall, Pyramide; Bestwerte; Verlauf je Übung; einmalige Übernahme der Läufe aus Garmin. **Nicht vorgezogen:** Vergleiche, Dauer nach Format, CSV-Export. Sie brauchen Daten aus mehreren Monaten oder haben mit der Sicherung schon einen Ersatz.
 
+### 22.12.2026, Formate EMOM, AMRAP, For Time, Intervall, Pyramide (Fassung 0.16.0)
+
+- **Runden gesammelt eintragen** (Micha): Ein EMOM mit 10 Runden und 2 Übungen hätte sonst 20 Haken. Einzelne Runden lassen sich danach korrigieren. Nur die Pyramide wird Stufe für Stufe abgehakt.
+- **Abweichung vom Anhang des Datenmodells, ohne Rückfrage festgelegt:** kein `ergebnis_block` und kein `schema` bei der Pyramide. Beides steht schon in den Durchgängen und könnte ihnen nach einer Korrektur widersprechen. Kein Zeitlimit bei For Time, bis es gebraucht wird.
+- **Intervall ohne Wiederholungen erlaubt:** Im Zirkel zählt kaum jemand mit. Die Runde zählt, die Wiederholungen fehlen in der Summe.
+- **Intervall mit „je Seite“:** 40 s Arbeit heißt 20 s je Seite, sonst zählte die Übungszeit doppelt.
+- **EMOM im Wechsel** (gerade Minute A, ungerade Minute B): als halb so viele Runden „alle 2:00“ mit beiden Übungen eintragen.
+- **Behoben:** Gleiche Sätze wurden nach dem Speichern nicht mehr zu „5 × …“ zusammengefasst, weil Firestore die Reihenfolge der Felder ändert.
+
 ## Parkplatz
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
 
 - **Auswahlfrage bei „Je Seite“ schöner gestalten** (22.12.2026, Micha, in der Runde zu Optik und Layout): „Für welche Einträge gilt das?“ sieht nicht gut aus. Am iPhone stehen die zwei Knöpfe verschieden breit untereinander, und „Speichern“ verdeckt die letzte Zeile des Hinweises.
 - **„Abbrechen“ in der Kopfzeile besser erkennbar machen** (22.12.2026, Micha, in der Runde zu Optik und Layout): Es ist manchmal schwer zu erkennen, und beim Scrollen verschwindet die Kopfzeile ganz.
+- **Timer in der App** (22.12.2026, Micha): Bildschirm anlassen und piepen, solange die App offen ist. Nach den Formaten am iPhone ausprobieren (Ton neben Musik und bei Stummschaltung). Native App verworfen: kostenlos nur 7 Tage gültig, kein Mac, Oberfläche neu.
 - **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
 - **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
 - **Schlagworte** (aus Bereich 1): erster Anwendungsfall „Kettlebell“ für Kettlebell-Übungen innerhalb von Krafttraining. Später einbauen, wirkt rückwirkend.

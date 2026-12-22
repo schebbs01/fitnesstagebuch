@@ -4,15 +4,18 @@
 
 import { hatWert } from "./eintrag.js";
 import { wirksameWerte } from "./workout.js";
+import { eineRunde, istRundenFormat } from "./format.js";
 
 const nummeriere = (liste) => liste.map((x, i) => ({ ...x, position: i }));
 const text = (s) => String(s || "").trim();
 
 /** Block eines Workouts als Block einer Vorlage: Aufbau mit Werten, offene Zeilen mit ihrem Platzhalter. Ohne `je_seite`. */
-function vorlagenBlock(b, id, neueId) {
+function vorlagenBlock(voll, id, neueId) {
+  const b = eineRunde(voll); // Runden: gespeichert wird die Vorgabe je Runde, nicht das Ergebnis
   const block = { id, position: 0, format: b.format, ablauf: b.ablauf || "nacheinander",
     uebungen: nummeriere(b.uebungen.map((x) => ({ id: neueId(), position: 0, uebung_id: x.uebung_id,
       zeilen: (x.durchgaenge || []).map((d) => ({ id: neueId(), werte: wirksameWerte(d), aufwaermsatz: !!d.aufwaermsatz })) }))) };
+  if (b.rahmen) block.rahmen = { ...b.rahmen };
   if (text(b.bezeichnung)) block.bezeichnung = text(b.bezeichnung);
   if (text(b.notiz)) block.notiz = text(b.notiz);
   return block;
@@ -97,6 +100,12 @@ function zeilenBeimStart(zeilen, gemacht, neueId) {
   });
 }
 
+/** Runden: Die Werte kommen aus der ersten vollen Runde. Gab es keine, gelten die der Vorlage (null). */
+function volleRunden(gemacht) {
+  const voll = (gemacht || []).filter((d) => !d.teilrunde);
+  return voll.length ? voll : null;
+}
+
 /**
  * Aufbau für den Start aus einer Vorlage: die gewählten Blöcke mit neuen IDs und Verweis `vorlage_block_id`,
  * alle Zeilen offen mit den Werten vom letzten Durchlauf je Block, sonst aus der Vorlage. `je_seite` kommt aus der
@@ -112,7 +121,7 @@ export function aufbauAusVorlage(v, blockIds, neueId, uebungMit = () => null, ei
       const n = gesehen[x.uebung_id] = (gesehen[x.uebung_id] ?? -1) + 1;
       const gemacht = durchlauf ? (durchlauf.uebungen || []).filter((y) => y.uebung_id === x.uebung_id)[n]?.durchgaenge || [] : null;
       return { id: neueId(), position: x.position, uebung_id: x.uebung_id, je_seite: !!uebungMit(x.uebung_id)?.je_seite,
-        durchgaenge: zeilenBeimStart(x.zeilen || [], gemacht, neueId) };
+        durchgaenge: zeilenBeimStart(x.zeilen || [], istRundenFormat(b.format) ? volleRunden(gemacht) : gemacht, neueId) };
     })) };
   });
   const a = { bloecke: nummeriere(bloecke), vorlage_id: v.id, abgewaehlt: (v.bloecke || []).map((b) => b.id).filter((id) => !blockIds.includes(id)) };
@@ -141,20 +150,24 @@ function zeilenJeUebung(uebungen, feld) {
   return m;
 }
 
+/** Andere Vorgaben (Runden, Zeiten)? */
+const rahmenAnders = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].some((k) => (a?.[k] ?? 0) !== (b?.[k] ?? 0));
+
 /**
  * Worin weicht der geplante Aufbau eines Workouts (mit offenen Zeilen) von seiner Vorlage ab? Zählt: Block, Übung oder
- * Zeile hinzugefügt oder gelöscht, Format oder Ablauf geändert. Zählt nicht: Werte, Haken, beim Start abgewählte Blöcke.
+ * Zeile hinzugefügt oder gelöscht, Format, Ablauf oder Vorgaben (Runden, Zeiten) geändert. Zählt nicht: Werte, Haken, beim Start abgewählte Blöcke.
  * Nach „Workout wiederholen“ (kein `abgewaehlt` am Eintrag) zählt nichts, was fehlt: Der Tag war womöglich kürzer.
  * @returns {{ art: string, uebung_id?: string, ist?: number, soll?: number, block?: object }[]}
  */
 export function abweichungen(e, v) {
   const wiederholung = !Array.isArray(e.abgewaehlt);
   const out = [];
-  const da = (e.bloecke || []).filter((b) => (b.uebungen || []).length);
+  const da = (e.bloecke || []).filter((b) => (b.uebungen || []).length).map(eineRunde);
   for (const b of da) {
     const vb = (v.bloecke || []).find((x) => x.id === b.vorlage_block_id);
     if (!vb) { out.push({ art: "block_neu", block: b }); continue; }
     if (b.format !== vb.format) out.push({ art: "format", block: b });
+    else if (!wiederholung && rahmenAnders(b.rahmen, vb.rahmen)) out.push({ art: "rahmen", block: b, vorher: vb });
     if ((b.ablauf || "nacheinander") !== (vb.ablauf || "nacheinander")) out.push({ art: "ablauf", block: b });
     const ist = zeilenJeUebung(b.uebungen, "durchgaenge"), soll = zeilenJeUebung(vb.uebungen, "zeilen");
     for (const uebung_id of new Set([...soll.keys(), ...ist.keys()])) {

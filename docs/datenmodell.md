@@ -232,7 +232,8 @@ Außerdem:
 | Feld | Bedeutung |
 |---|---|
 | `position` | Reihenfolge im Eintrag |
-| `format` | `einmal`, `klassisch` oder `frei` |
+| `format` | `einmal`, `klassisch`, `frei`, `emom`, `intervall`, `amrap`, `for_time` oder `pyramide` |
+| `rahmen` | nur bei Formaten mit Runden: die Vorgaben (siehe „Formate mit Runden“) |
 | `bezeichnung` | optional, frei („Komplex“, „Supersatz“, „Finisher“). Die App leitet daraus nichts ab. |
 | `ablauf` | `nacheinander` (Voreinstellung) oder `im_wechsel` |
 | `notiz` | optional, an jedem Block |
@@ -255,12 +256,37 @@ Außerdem:
 - **Ablauf `im_wechsel`:** Die App zeigt die Zeilen nach Runden (Runde 1: Push-up, Row; Runde 2: Push-up, Row). „+ Satz“ fügt eine ganze Runde hinzu. Ungleiche Satzzahlen bleiben möglich. Die Runde ergibt sich aus der Stelle in der Liste, sie wird nicht gespeichert. Gespeichert wird weiter je Übung, an der Statistik ändert sich nichts.
 - **„Alle abhaken“** je Block und im Abschluss.
 
+### Formate mit Runden (ergänzt 22.12.2026, Schemaversion 3)
+
+| Format | `rahmen` | Ergebnis |
+|---|---|---|
+| `emom` (auch alle 2, 3 … Minuten) | `runden`, `intervall_s` | geschaffte Runden |
+| `intervall` (Tabata, Zirkel) | `runden`, `arbeit_s`, `pause_s` | geschaffte Runden |
+| `amrap` | `zeitlimit_s` | volle Runden, dazu die angefangene |
+| `for_time` | `runden` | Zeit und geschaffte Runden |
+
+- **Gesammelt eintragen:** Solange kein Ergebnis steht, hat jede Übung genau eine offene Zeile, die Vorgabe je Runde. „Ergebnis eintragen“ legt je geschaffter Runde und Übung einen Durchgang an (`runde` = Nummer), für die angefangene Runde einen mit `teilrunde` = ja und der `vorgabe`. Alle Haken bekommen die Uhrzeit des Eintragens. Die Summen brauchen deshalb keine Sonderregel.
+- Das Ergebnis selbst wird nicht gespeichert, es ergibt sich aus den Durchgängen.
+- **„Ergebnis ändern“** behält Korrekturen einzelner Runden. **„Einzelne Runden ändern“** zeigt jede Runde mit ihren Werten. „Ergebnis zurücknehmen“ führt zur Vorgabe zurück.
+- **Angefangene Runde** zählt in dem Maß der Übung: Wiederholungen, sonst Distanz, sonst Dauer.
+- **Intervall ohne Wert:** Eine Runde zählt auch ohne Wiederholungen, die Arbeitszeit steht in `rahmen`. Erfasst die Übung Dauer, ist sie mit der Arbeitszeit vorbefüllt, bei „je Seite“ mit der Hälfte.
+- **Vorgaben vorbefüllt** wie beim letzten Block desselben Formats. Sonst 10 Runden je 1:00 (EMOM), 8 × 0:20/0:10 (Intervall), 10:00 (AMRAP), 3 Runden (For Time).
+- **Werte je Runde** aus dem letzten Block desselben Formats mit der Übung, sonst vom letzten Satz. Umgekehrt gelten Runden und Pyramiden nicht als „Sätze vom letzten Mal“, sonst schlüge Klassisch nach einem EMOM 10 Sätze vor.
+- **„Alle abhaken“ im Abschluss** trägt bei EMOM und Intervall alle Runden ein. Bei AMRAP und For Time fehlt dann noch das Ergebnis.
+- **Vorlage:** speichert `rahmen` und die Vorgabe je Runde. Andere Vorgaben gelten als geänderter Aufbau, weniger geschaffte Runden nicht.
+
+**`pyramide`:** gewöhnliche Sätze, deren Wiederholungen je Stufe vorher festgelegt werden („1,2,3,2,1“, „21,15,9“), Ablauf anfangs `im_wechsel`, jede Stufe einzeln abhaken. Kein `rahmen`: Die Stufen stehen in den Zeilen.
+
 ### Blockdauer
 
 | Format | Blockdauer | Quelle |
 |---|---|---|
 | `einmal` | Dauer im Durchgang, falls die Übung Dauer erfasst | `berechnet` |
-| `klassisch`, `frei` | aus den Uhrzeiten der Haken, beim Abschluss berechnet | `berechnet` |
+| `klassisch`, `frei`, `pyramide` | aus den Uhrzeiten der Haken, beim Abschluss berechnet | `berechnet` |
+| `emom` | begonnene Runden × `intervall_s` | `berechnet` |
+| `intervall` | begonnene Runden × Übungen × (Arbeit + Pause), ohne die letzte Pause | `berechnet` |
+| `amrap` | `zeitlimit_s` | `berechnet` |
+| `for_time` | eingetragene Zeit | `eingegeben` |
 
 **Regel für Klassisch und Frei:** Blockdauer = letzter Haken im Block − letzter Haken im vorherigen Block. Beim ersten Block: letzter Haken − `startzeit`. Ruhezeiten zwischen den Sätzen zählen zum Block, der Umbau zum nächsten Block nicht. Pausen (Stoppuhr) in diesem Zeitraum werden abgezogen; liegt der letzte Haken vor dem des vorherigen Blocks (Haken gegen die Reihenfolge), bleibt die Blockdauer leer (ergänzt 20.12.2026).
 
@@ -285,6 +311,8 @@ Jede Blockdauer ist von Hand überschreibbar, dann `dauer_quelle` = `eingegeben`
 |---|---|
 | `werte` | Werte je Messgröße, z. B. `{ "gewicht_kg": 16, "wiederholungen": 15 }` |
 | `aufwaermsatz` | ja/nein |
+| `runde` | nur bei Formaten mit Runden: Nummer der Runde |
+| `teilrunde` | nur bei Formaten mit Runden: ja, wenn die Runde nur angefangen wurde; dann steht in `vorgabe`, was geplant war |
 | `abgehakt_am` | Zeitpunkt des Hakens. **Leer heißt offen:** Die Zeile ist Plan und zählt nicht. |
 | `platzhalter` | nur an offenen Zeilen: Werte, die grau angezeigt werden und mit dem Haken übernommen werden |
 | `zuletzt_offen` | nur an offenen Zeilen: ja, wenn dieser Satz beim letzten Durchlauf der Vorlage nicht gemacht wurde (Kennzeichen an der Zeile) |
@@ -411,7 +439,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - **Ältere Version in der Cloud:** Die App legt zuerst eine Vollkopie unter `sicherungen` ab (wegen der Größengrenze je Dokument in Teilen, mit `erstellt_am`, `schema_version` und Zahl der Teile), stellt dann alle Dokumente um und setzt zuletzt `schema_version`. Die Umstellung braucht Netz. Ohne Netz meldet die App, dass sie auf Netz wartet.
 - **Neuere Version in der Cloud:** Die App schreibt nichts und bittet um ein Update.
 - Es bleiben die letzten drei Kopien (festgelegt 27.11.2026, Etappe A).
-- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, leere Listen `bloecke`, `uebungen`, `durchgaenge`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder.
+- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, leere Listen `bloecke`, `uebungen`, `durchgaenge`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder. 3 seit 22.12.2026 (Fassung 0.16.0): neue Formate mit `rahmen`, `runde`, `teilrunde`, `vorgabe`. Vorhandene Daten bleiben unverändert; die neue Nummer hält ältere App-Fassungen davon ab, Blöcke zu bearbeiten, die sie nicht kennen.
 
 ### Anzeige und Verwaltung
 
@@ -532,17 +560,9 @@ Jede Etappe ist am iPhone ausprobierbar und wird dort abgenommen, bevor die näc
 
 Nicht in Version 0. Steht hier, damit der Bau die Tür nicht zumacht. Neue Felder kommen jeweils über eine neue Schemaversion.
 
-### Weitere Formate (Version 1)
+### Weitere Formate
 
-| Format | Rahmen | Erzeugte Durchgänge |
-|---|---|---|
-| `emom` (auch E2MOM) | `runden`, `intervall_s` | 1 je Runde und Übung |
-| `amrap` | `zeitlimit_s` | 1 je Runde und Übung, Teilrunde als eigener Durchgang |
-| `for_time` (auch Chipper) | `runden`, `zeitlimit_s` optional | wie `amrap` |
-| `intervall` (Tabata, Zirkel) | `runden`, `arbeit_s`, `pause_s` | 1 je Runde und Übung |
-| `pyramide` | `schema` | 1 je Stufe und Übung |
-
-Dafür am Block: `rahmen` (aus dem Format kopiert), `ergebnis_block` (volle Runden, Teilrunde, erledigt; zählt nie in Summen); am Durchgang: `runde`. Blockdauer bei EMOM, Intervall und AMRAP berechnet, bei For Time gemessen.
+EMOM, AMRAP, For Time, Intervall und Pyramide sind seit 22.12.2026 eingebaut (Abschnitt 9). Offen: Zeitlimit bei For Time, Timer mit Ton.
 
 ### Auswertung (Version 1)
 

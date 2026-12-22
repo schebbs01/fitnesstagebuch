@@ -153,7 +153,7 @@ function durchgaengeVon(uebungId, eintraege, nurArt = null) {
     if (nurArt && e.art !== nurArt) continue;
     for (const b of e.bloecke || []) for (const x of b.uebungen || []) {
       if (x.uebung_id !== uebungId) continue;
-      for (const d of x.durchgaenge || []) if (d.abgehakt_am && !d.aufwaermsatz) liste.push({ d, e, t: zeitVon(d, e) });
+      for (const d of x.durchgaenge || []) if (d.abgehakt_am && !d.aufwaermsatz && !d.teilrunde) liste.push({ d, e, t: zeitVon(d, e) });
     }
   }
   return liste.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));

@@ -5,9 +5,10 @@
 
 import { ordneMessgroessen } from "./stamm.js";
 import { hatWert } from "./eintrag.js";
+import { RUNDEN_FORMATE, istRundenFormat, hatFesteRunden, hatErgebnis, eineRunde, ergebnisImBlock, rahmenDauer, rahmenImBlock, pruefeRahmen, stufenVon, stationsDauer } from "./format.js";
 
-export const FORMATE = ["einmal", "klassisch", "frei"];
-export const FORMAT_NAME = { einmal: "Einmal", klassisch: "Klassisch", frei: "Frei" };
+export const FORMATE = ["einmal", "klassisch", "frei", "pyramide", ...RUNDEN_FORMATE];
+export const FORMAT_NAME = { einmal: "Einmal", klassisch: "Klassisch", frei: "Frei", emom: "EMOM", intervall: "Intervall", amrap: "AMRAP", for_time: "For Time", pyramide: "Pyramide" };
 /** Sätze im Plan, wenn die Übung noch nie gemacht wurde (Micha, 20.12.2026). */
 export const SAETZE_OHNE_VORWERT = 3;
 
@@ -81,6 +82,8 @@ const nurMessgroessen = (werte, uebung) =>
  * Aus dem letzten Workout mit dieser Übung (auch früher im selben Workout): alle gemachten Sätze ohne Aufwärmsätze,
  * in ihrer Reihenfolge. Maßgeblich ist der zuletzt abgehakte Satz. Gab es noch kein Workout mit der Übung: nur die
  * Werte vom letzten Satz überhaupt (Schnelleintrag, Grease the Groove), `ausWorkout` = false. Sonst null.
+ * Runden und Pyramiden sind keine Sätze: 10 EMOM-Runden sollen nicht 10 Sätze vorschlagen. Sie zählen nur, wenn es
+ * keine Sätze aus einem Workout gibt, und dann mit einem Satz. Eine angefangene Runde zählt nie.
  * @returns {{ saetze: object[], ausWorkout: boolean, datum: string } | null}
  */
 export function werteVomLetztenMal(uebung, eintraege) {
@@ -88,17 +91,17 @@ export function werteVomLetztenMal(uebung, eintraege) {
   for (const e of eintraege) for (const b of e.bloecke || []) for (const x of b.uebungen || []) {
     if (x.uebung_id !== uebung.id) continue;
     for (const d of x.durchgaenge || []) {
-      if (!d.abgehakt_am || d.aufwaermsatz) continue;
-      const imWorkout = e.art === "workout";
-      // Ein Workout schlägt jeden anderen Satz; innerhalb gleicher Art gewinnt der spätere Haken.
-      if (!best || (imWorkout && !best.imWorkout) || (imWorkout === best.imWorkout && d.abgehakt_am > best.d.abgehakt_am)) best = { e, x, d, imWorkout };
+      if (!d.abgehakt_am || d.aufwaermsatz || d.teilrunde || !hatWert(d.werte)) continue;
+      // Sätze aus einem Workout schlagen Runden, diese jeden anderen Satz; innerhalb gleicher Art gewinnt der spätere Haken.
+      const rang = e.art !== "workout" ? 0 : istRundenFormat(b.format) || b.format === "pyramide" ? 1 : 2;
+      if (!best || rang > best.rang || (rang === best.rang && d.abgehakt_am > best.d.abgehakt_am)) best = { e, x, d, rang };
     }
   }
   if (!best) return null;
-  const saetze = best.imWorkout
+  const saetze = best.rang === 2
     ? best.x.durchgaenge.filter((d) => d.abgehakt_am && !d.aufwaermsatz).map((d) => nurMessgroessen(d.werte, uebung))
     : [nurMessgroessen(best.d.werte, uebung)];
-  return { saetze, ausWorkout: best.imWorkout, datum: best.e.datum };
+  return { saetze, ausWorkout: best.rang === 2, datum: best.e.datum };
 }
 
 /**
@@ -122,10 +125,32 @@ export function zeilenFuerFormat(format, uebung, eintraege, plan = null) {
     const n = Math.max(1, Math.min(30, Math.round(p.saetze) || 1));
     return Array.from({ length: n }, () => nurMessgroessen(p.werte, uebung));
   }
+  if (istRundenFormat(format)) return [werteJeRunde(format, uebung, eintraege, plan)];
   const l = werteVomLetztenMal(uebung, eintraege);
   if (!l) return [{}];
   if (format === "frei") return l.saetze.map((w) => ({ ...w }));
   return [{ ...l.saetze[l.saetze.length - 1] }];
+}
+
+/**
+ * Vorgabe je Runde: aus dem letzten Block desselben Formats mit dieser Übung, sonst die Werte vom letzten Satz.
+ * Bei Intervall gilt für eine Übung mit Dauer die Arbeitszeit der Vorgaben (bei „je Seite“ die Hälfte).
+ */
+function werteJeRunde(format, uebung, eintraege, rahmen) {
+  let best = null;
+  for (const e of eintraege) for (const b of e.bloecke || []) if (b.format === format) for (const x of b.uebungen || []) {
+    const d = x.uebung_id === uebung.id && (x.durchgaenge || []).find((y) => y.abgehakt_am && !y.teilrunde);
+    if (d && (!best || d.abgehakt_am > best.abgehakt_am)) best = d;
+  }
+  const werte = best ? nurMessgroessen(best.werte, uebung) : { ...werteVomLetztenMal(uebung, eintraege)?.saetze.at(-1) };
+  if (format === "intervall" && rahmen?.arbeit_s && uebung.messgroessen.includes("dauer_s")) werte.dauer_s = stationsDauer(rahmen.arbeit_s, uebung.je_seite);
+  return werte;
+}
+
+/** Zeilen einer Pyramide: je Stufe eine, `stufen` = Wiederholungen, `werte` für alles andere (Gewicht). */
+export function zeilenFuerPyramide(uebung, stufen, werte = {}) {
+  if (!uebung.messgroessen.includes("wiederholungen")) throw new Error("Eine Pyramide braucht eine Übung mit Wiederholungen.");
+  return stufen.map((n) => ({ ...nurMessgroessen(werte, uebung), wiederholungen: n }));
 }
 
 // ---------- Blöcke, Übungen, Zeilen (Abschnitte 9 und 10) ----------
@@ -140,11 +165,12 @@ function neueUebungImBlock(uebung, zeilen, neueId) {
 }
 
 /** Neuer Block am Ende des Workouts mit einer Übung und offenen Zeilen. */
-export function blockHinzufuegen(e, { format, uebung, zeilen }, neueId) {
+export function blockHinzufuegen(e, { format, uebung, zeilen, rahmen }, neueId) {
   if (!FORMATE.includes(format)) throw new Error("Unbekanntes Format.");
   if (!uebung) throw new Error("Bitte eine Übung wählen.");
-  const z = format === "einmal" ? [zeilen?.[0] || {}] : (zeilen?.length ? zeilen : [{}]);
-  const block = { id: neueId(), position: 0, format, ablauf: "nacheinander", uebungen: [neueUebungImBlock(uebung, z, neueId)] };
+  const z = format === "einmal" || istRundenFormat(format) ? [zeilen?.[0] || {}] : (zeilen?.length ? zeilen : [{}]);
+  const block = { id: neueId(), position: 0, format, ablauf: format === "pyramide" ? "im_wechsel" : "nacheinander", uebungen: [neueUebungImBlock(uebung, z, neueId)] };
+  if (istRundenFormat(format)) block.rahmen = pruefeRahmen(format, rahmen);
   return { ...e, bloecke: nummeriere([...(e.bloecke || []), block]) };
 }
 
@@ -153,6 +179,7 @@ export function uebungHinzufuegen(e, blockId, { uebung, zeilen }, neueId) {
   return mitBlock(e, blockId, (b) => {
     if (b.format === "einmal") throw new Error("Ein Block „Einmal“ hat genau eine Übung.");
     if (!uebung) throw new Error("Bitte eine Übung wählen.");
+    if (istRundenFormat(b.format) && hatErgebnis(b)) throw new Error("Erst das Ergebnis zurücknehmen, dann eine Übung hinzufügen.");
     return { ...b, uebungen: nummeriere([...b.uebungen, neueUebungImBlock(uebung, zeilen?.length ? zeilen : [{}], neueId)]) };
   });
 }
@@ -221,6 +248,10 @@ export function rundeHinzufuegen(e, blockId, neueId) {
  */
 export function runden(block) {
   const xs = block.uebungen || [];
+  if (istRundenFormat(block.format)) { // hier steht die Runde am Durchgang
+    const nrn = [...new Set(xs.flatMap((x) => x.durchgaenge.map((d) => d.runde || 0)))].filter(Boolean).sort((a, b) => a - b);
+    return nrn.map((nr) => ({ nr, zeilen: xs.flatMap((x) => x.durchgaenge.filter((d) => d.runde === nr).map((d) => ({ x, d, satzNr: nr }))) }));
+  }
   const nummern = xs.map((x) => { let n = 0; return x.durchgaenge.map((d) => (d.aufwaermsatz ? 0 : ++n)); });
   const r = Math.max(0, ...xs.map((x) => x.durchgaenge.length));
   return Array.from({ length: r }, (_, i) => ({
@@ -285,26 +316,52 @@ export const OHNE_WERT = "Erst einen Wert eintragen, dann abhaken.";
  * Uhrzeit (`zeit`, immer die echte Uhrzeit). Eine Zeile ohne Wert lässt sich nicht abhaken (keine 0, Abschnitt 10).
  */
 export function hakenUmschalten(e, zeileId, zeit) {
-  return mitZeile(e, zeileId, (d, x) => {
+  return mitZeile(e, zeileId, (d, x, b) => {
     if (d.abgehakt_am) { d.abgehakt_am = null; return; }
-    if (!hatWert(wirksameWerte(d))) throw new Error(OHNE_WERT);
+    if (b.format !== "intervall" && !hatWert(wirksameWerte(d))) throw new Error(OHNE_WERT);
     x.durchgaenge[x.durchgaenge.indexOf(d)] = abgehakteZeile(d, zeit);
   });
 }
 
+/** „Ergebnis eintragen“ bei Formaten mit Runden (Regeln in format.js). */
+export const ergebnisEintragen = (e, blockId, ergebnis, { zeit, neueId }) => mitBlock(e, blockId, (b) => ergebnisImBlock(b, ergebnis, { zeit, neueId }));
+
+/** Ergebnis zurücknehmen: Der Block steht wieder bei einer Vorgabe je Runde. */
+export const ergebnisZuruecknehmen = (e, blockId) => mitBlock(e, blockId, (b) => {
+  const neu = eineRunde(b);
+  return { ...neu, uebungen: neu.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.map((d) => ({ ...d, abgehakt_am: null })) })) };
+});
+
+/** Vorgaben (Runden, Zeiten) eines Blocks ändern. */
+export const rahmenSetzen = (e, blockId, rahmen) => mitBlock(e, blockId, (b) => rahmenImBlock(b, rahmen));
+
+/** Stufen für eine weitere Übung in einer Pyramide: wie bei der ersten Übung des Blocks. */
+export const stufenImBlock = (e, blockId) => stufenVon((e.bloecke || []).find((b) => b.id === blockId)?.uebungen[0]);
+
 /**
  * „Alle abhaken“ je Block: Alle offenen Zeilen mit Wert bekommen dieselbe Uhrzeit. Zeilen ohne Wert bleiben offen.
- * @returns {{ eintrag, abgehakt: number, ohneWert: number }}
+ * Runden: Steht ihre Zahl vorher fest (EMOM, Intervall), gelten alle als geschafft. AMRAP und For Time bleiben offen,
+ * dort fehlt das Ergebnis (`ohneErgebnis`).
+ * @returns {{ eintrag, abgehakt: number, ohneWert: number, ohneErgebnis: number }}
  */
-export function alleAbhaken(e, blockId, zeit) {
+export function alleAbhaken(e, blockId, zeit, neueId = () => crypto.randomUUID()) {
   let abgehakt = 0, ohneWert = 0;
+  const block = (e.bloecke || []).find((b) => b.id === blockId);
+  if (block && istRundenFormat(block.format)) {
+    if (hatErgebnis(block)) return { eintrag: e, abgehakt, ohneWert, ohneErgebnis: 0 };
+    if (!hatFesteRunden(block.format) || block.format === "for_time") return { eintrag: e, abgehakt, ohneWert, ohneErgebnis: 1 };
+    if (block.format === "emom") ohneWert = block.uebungen.filter((x) => !hatWert(wirksameWerte(x.durchgaenge[0]))).length;
+    if (ohneWert) return { eintrag: e, abgehakt, ohneWert, ohneErgebnis: 0 };
+    const neu = ergebnisEintragen(e, blockId, { volle: block.rahmen.runden }, { zeit, neueId });
+    return { eintrag: neu, abgehakt: block.rahmen.runden * block.uebungen.length, ohneWert, ohneErgebnis: 0 };
+  }
   const neu = mitBlock(e, blockId, (b) => ({ ...b, uebungen: b.uebungen.map((x) => ({ ...x, durchgaenge: x.durchgaenge.map((d) => {
     if (d.abgehakt_am) return d;
     if (!hatWert(wirksameWerte(d))) { ohneWert++; return d; }
     abgehakt++;
     return abgehakteZeile(d, zeit);
   }) })) }));
-  return { eintrag: neu, abgehakt, ohneWert };
+  return { eintrag: neu, abgehakt, ohneWert, ohneErgebnis: 0 };
 }
 
 /** Hat der Block offene Zeilen? */
@@ -326,7 +383,7 @@ export const messgroessenVon = (uebung, x) => ordneMessgroessen(uebung?.messgroe
 export function letztesMalText(l, werteText) {
   if (!l) return "";
   const ws = l.saetze;
-  const gleich = ws.every((w) => JSON.stringify(w) === JSON.stringify(ws[0]));
+  const gleich = ws.every((w) => werteText(w) === werteText(ws[0])); // nicht als JSON: Firestore ändert die Reihenfolge der Felder
   if (gleich) return (ws.length > 1 ? `${ws.length} × ` : "") + werteText(ws[0]);
   return ws.map((w) => werteText(w)).join(", ");
 }
@@ -387,12 +444,16 @@ export function vergessenZuStoppen(e, jetztMs = Date.now(), bestaetigt = null) {
   return { grund, vorschlag: letzterHaken(e) || pauseSeit(e) || null };
 }
 
-/** Offene Zeilen je Übung für die Warnung im Abschluss: [{ uebung_id, offen }] in der Reihenfolge des Workouts. */
+/** Offene Zeilen je Übung für die Warnung im Abschluss: [{ uebung_id, offen }] bzw. bei Runden ohne Ergebnis [{ block, offen: 1 }], in der Reihenfolge des Workouts. */
 export function offeneUebungen(e) {
   const out = [];
-  for (const b of e.bloecke || []) for (const x of b.uebungen || []) {
-    const n = x.durchgaenge.filter((d) => !d.abgehakt_am).length;
-    if (n) out.push({ uebung_id: x.uebung_id, offen: n });
+  for (const b of e.bloecke || []) {
+    // Runden: offen ist hier nur das Ergebnis des ganzen Blocks.
+    if (istRundenFormat(b.format)) { if (!hatErgebnis(b)) out.push({ block: b, offen: 1 }); continue; }
+    for (const x of b.uebungen || []) {
+      const n = x.durchgaenge.filter((d) => !d.abgehakt_am).length;
+      if (n) out.push({ uebung_id: x.uebung_id, offen: n });
+    }
   }
   return out;
 }
@@ -432,6 +493,7 @@ export function blockdauern(e) {
       const s = b.uebungen[0]?.durchgaenge.find((d) => d.abgehakt_am)?.werte?.dauer_s;
       return Number.isFinite(s) ? s : null;
     }
+    if (istRundenFormat(b.format)) return rahmenDauer(b);
     if (zeiten.length >= 2 && letzter - erster <= GESAMMELT_MS) return null;
     if (letzter <= start) return null;
     return Math.round((letzter - start - pauseZwischen(e.pausen, start, letzter)) / 1000);
@@ -466,7 +528,7 @@ export function planeAbschluss(e, { dauer_s = null, datum, name = "", notiz = ""
   const dauern = blockdauern({ ...e, bloecke });
   bloecke = bloecke.map((b, i) => {
     const { dauer_s: _d, dauer_quelle: _q, ...rest } = b;
-    return dauern[i] == null ? rest : { ...rest, dauer_s: dauern[i], dauer_quelle: "berechnet" };
+    return dauern[i] == null ? rest : { ...rest, dauer_s: dauern[i], dauer_quelle: b.format === "for_time" ? "eingegeben" : "berechnet" };
   });
   const eingegeben = dauer_s != null && dauer_s !== uhr;
   const fertig = {
@@ -507,13 +569,13 @@ function nurAbgehakt(bloecke) {
 }
 
 /** „Alle abhaken“ im Abschluss: alle Blöcke, Uhrzeit = Ende des Workouts (sonst zählte die Zeit im Abschluss zum Block). */
-export function alleAbhakenImAbschluss(e) {
-  let abgehakt = 0, ohneWert = 0, neu = e;
+export function alleAbhakenImAbschluss(e, neueId) {
+  let abgehakt = 0, ohneWert = 0, ohneErgebnis = 0, neu = e;
   for (const b of e.bloecke || []) {
-    const r = alleAbhaken(neu, b.id, e.endzeit);
-    neu = r.eintrag; abgehakt += r.abgehakt; ohneWert += r.ohneWert;
+    const r = alleAbhaken(neu, b.id, e.endzeit, neueId);
+    neu = r.eintrag; abgehakt += r.abgehakt; ohneWert += r.ohneWert; ohneErgebnis += r.ohneErgebnis;
   }
-  return { eintrag: neu, abgehakt, ohneWert };
+  return { eintrag: neu, abgehakt, ohneWert, ohneErgebnis };
 }
 
 // ---------- Fertiges Workout bearbeiten (Abschnitt 8, Etappe B, Teilschritt 3) ----------
@@ -568,7 +630,7 @@ export function workoutsZumStart(eintraege, heute, tage = 7) {
  * @returns {{ bloecke: object[], vorlage_id?: string }}
  */
 export function aufbauAusWorkout(e, blockIds, neueId, uebungMit = () => null) {
-  const bloecke = (e.bloecke || []).filter((b) => blockIds.includes(b.id)).map((b) => {
+  const bloecke = (e.bloecke || []).filter((b) => blockIds.includes(b.id)).map(eineRunde).map((b) => {
     const { id: _i, dauer_s: _d, dauer_quelle: _q, uebungen, ...rest } = b;
     return { ...rest, id: neueId(), uebungen: uebungen.map((x) => ({
       id: neueId(), position: x.position, uebung_id: x.uebung_id,
