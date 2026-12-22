@@ -15,8 +15,8 @@ test("Grease the Groove: 10 × 10 und 1 × 25 ergibt 25 als Bestwert, nicht 125"
   const es = [e("2026-12-01", [x("push", [wdh(20)])]), e("2026-12-02", [x("push", saetze)], { art: "gtg" })];
   assert.deepEqual(texte(push, es), ["Meiste Wiederholungen: 25 Wdh am 2026-12-02"]);
   const [neu] = bw.verlaufJeUebung(push, es);
-  assert.equal(neu.text, "6 × 10 Wdh, 25 Wdh, 4 × 10 Wdh");
-  assert.equal(neu.summe, 125);
+  assert.equal(neu.text, "125 Wdh");
+  assert.equal(neu.saetze, 11);
   assert.equal(neu.bestwert, true);
 });
 
@@ -29,7 +29,7 @@ test("Aufwärmsätze, offene Sätze, angefangene Runden, leere Runden und laufen
     e("2026-12-02", [x("push", [wdh(99)])], { status: "laufend" })];
   assert.deepEqual(texte(push, es), ["Meiste Wiederholungen: 10 Wdh am 2026-12-01"]);
   assert.deepEqual(bw.bestwerte(push, []), []);
-  assert.deepEqual(bw.verlaufJeUebung(push, es).map((z) => z.text), ["10 Wdh, 50 Wdh (angefangene Runde), ohne Wert"]);
+  assert.deepEqual(bw.verlaufJeUebung(push, es).map((z) => z.text), ["60 Wdh"]);
 });
 
 test("Gewicht: Höchstgewicht und je Gewicht die meisten Wiederholungen, schwerstes zuerst, zuerst erreicht gilt", () => {

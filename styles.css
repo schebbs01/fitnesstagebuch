@@ -309,3 +309,24 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .ergfertig { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
 .ergfertig > b { font-size: 18px; }
 .ergfertig ul { margin: 0; padding-left: 18px; }
+
+/* Diagramme je Übung. Die Balkenfarbe im dunklen Modus ist etwas satter als die Akzentfarbe für Schrift. */
+:root { --balken: #2343D0; }
+@media (prefers-color-scheme: dark) { :root { --balken: #7187F0; } }
+.blaettern.spanne b { font-size: 18px; }
+.dkopf { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; }
+.dkopf .nm { font-weight: 700; }
+.dkopf b { font-family: var(--display); font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dkopf .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.plot { position: relative; aspect-ratio: 300 / 122; margin: 6px 52px 22px 0; }
+.plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.plot line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.plot path, .plot circle { fill: var(--balken); }
+.plot circle { stroke: var(--surface); stroke-width: 2; }
+.plot polyline { fill: none; stroke: var(--balken); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot .blass { opacity: .35; }
+.plot .spalten { position: absolute; inset: 0; display: flex; }
+.plot .spalten button { flex: 1; min-width: 0; padding: 0; }
+.ymarken span, .xmarken span { position: absolute; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ymarken span { left: calc(100% + 6px); transform: translateY(-50%); }
+.xmarken span { top: calc(100% + 4px); transform: translateX(-50%); }

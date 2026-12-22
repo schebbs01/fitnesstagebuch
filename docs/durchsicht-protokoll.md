@@ -656,9 +656,15 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **„Daten importieren“ statt „Läufe aus Garmin übernehmen“** (Micha). Der Knopf bleibt so gültig, falls später weitere Quellen dazukommen.
 - **„Neue Übung anlegen“ direkt beim Import** (Micha), danach ist sie gewählt. Die Trainingsart ist nicht vorbelegt, weil die zuletzt benutzte für Läufe meist falsch wäre.
 
+### 22.12.2026, Diagramme je Übung (Fassung 0.19.0)
+
+- **Balken über die Zeit statt Liste aller Sätze** (Micha, Vorbild Apple Health). Die Liste steht hinter „Alle Einträge ansehen“ und zeigt je Eintrag nur die Summe.
+- **Für jede Messgröße der Übung ein eigenes Diagramm** (Micha). Tempo kommt bei Distanz und Dauer dazu, vorgeschlagen und bestätigt.
+- **Ohne Rückfrage festgelegt:** Zeiträume laufen bis heute statt nach Kalender, damit am Monatsanfang nicht alles leer ist. Balken beginnen bei null; Linien nicht, sonst wäre ein Schritt von 55 auf 60 kg kaum zu sehen.
+
 ## Parkplatz
 
-- **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
+- *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
 
 - **Angefangene Runde einfacher** (22.12.2026, Micha: später): Wer angefangene Runden ohnehin nachträglich bearbeiten kann, braucht kein eigenes Feld beim Ergebniseintrag. Beim Umbau beachten: „Einzelne Runden ändern“ muss dann auch eine angefangene Runde anlegen können.
 

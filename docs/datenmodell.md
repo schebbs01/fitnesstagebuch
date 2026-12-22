@@ -433,7 +433,10 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 
 ### Bestwerte und Verlauf je Übung (ergänzt 22.12.2026, vorgezogen aus Version 1)
 
-- **Weg:** In der Summentabelle trägt jede Übung „Bestwerte und Verlauf“, eine eigenständige Trainingsart an ihrer Zeile. Oben stehen die Bestwerte, darunter alle Einträge mit der Übung, neueste zuerst, mit „Bearbeiten“.
+- **Weg:** In der Summentabelle trägt jede Übung „Bestwerte und Verlauf“, eine eigenständige Trainingsart an ihrer Zeile. Oben stehen die Diagramme, darunter die Bestwerte, dann „Alle Einträge ansehen“ (neueste zuerst, je Eintrag nur die Summe, mit „Bearbeiten“).
+- **Je Messgröße der Übung ein Diagramm** (Micha), dazu Tempo, wenn Distanz und Dauer erfasst werden. Wiederholungen, Distanz und Dauer als Balken mit der Summe je Abschnitt, Gewicht (Höchstgewicht) und Tempo als Linie über die Abschnitte, in denen trainiert wurde. Nie zwei Maßstäbe in einem Diagramm. Beim Tempo ist oben schneller.
+- **Zeiträume:** Woche (7 Tage), Monat (31 Tage), 6 Monate (26 Wochen, ein Balken je Woche Montag bis Sonntag), Jahr (12 Kalendermonate). Der letzte endet heute, „Früher“ und „Später“ blättern um ganze Zeiträume. Geöffnet wird der Monat; liegt darin nichts, der kürzeste längere mit Werten.
+- **Die große Zahl** gilt für den ganzen Zeitraum: Summe, Höchstgewicht oder Tempo über alle Strecken. Antippen eines Abschnitts zeigt dessen Wert in allen Diagrammen. Gerechnet wird mit der einen Summenregel.
 - **Bestwerte** mit Datum, nur für die Messgrößen der Übung: Höchstgewicht, meiste Wiederholungen je Gewicht (ohne Messgröße Gewicht: meiste Wiederholungen), weiteste Strecke, schnellstes Tempo ab 1 km (fest im Code), längste Dauer. Sie werden berechnet und nie gespeichert.
 - **Ein Bestwert gehört zu einem einzelnen Satz, nie zu einer Tagessumme** (Micha). Grease the Groove mit 10 × 10 und 1 × 25: 125 in der Statistik, 25 als Bestwert. Ein Schnelleintrag gilt als ein Satz.
 - **Nicht gezählt:** Aufwärmsätze, angefangene Runden, laufende Workouts. Bei Gleichstand gilt der erste Tag.

@@ -1,7 +1,7 @@
 // Bestwerte und Verlauf je Übung (Datenmodell, Abschnitt 12).
 // Reine Rechenlogik ohne Firebase und ohne Seite. Bestwerte werden nur berechnet, nie gespeichert.
 
-import { leistung, hatWert, werteText, dauerText, distanzText, zahlText, tempoText } from "./eintrag.js";
+import { leistung, hatWert, dauerText, distanzText, zahlText, tempoText } from "./eintrag.js";
 import { ordneMessgroessen } from "./stamm.js";
 import { sortiereVerlauf } from "./verlauf.js";
 
@@ -110,22 +110,11 @@ export function meldungText(liste, name) {
   return `${liste.length === 1 ? "Neuer Bestwert" : "Neue Bestwerte"}: ${teile.join(", ")}${rest ? ` und ${rest} ${rest === 1 ? "weiterer" : "weitere"}` : ""}`;
 }
 
-/** Sätze als Text, gleiche hintereinander zusammengefasst: „5 × 10 Wdh, 25 Wdh“. */
-function saetzeText(saetze) {
-  const gruppen = [];
-  for (const s of saetze) {
-    const t = hatWert(s.werte) ? werteText(s.werte, s.je_seite) + (s.teilrunde ? " (angefangene Runde)" : "") : "ohne Wert";
-    const g = gruppen[gruppen.length - 1];
-    if (g && g.t === t) g.n++; else gruppen.push({ t, n: 1 });
-  }
-  return gruppen.map((g) => (g.n > 1 ? `${g.n} × ${g.t}` : g.t)).join(", ");
-}
-
 /**
- * Verlauf einer Übung, neueste zuerst: je fertigem Eintrag seine Sätze. `summe`: Wiederholungen zusammen bei mehreren
- * Sätzen (wie in der Auswertung), `tempo` bei einem einzelnen Satz mit Distanz und Dauer. `bestwert`: Der Eintrag hält
+ * Alle Einträge einer Übung, neueste zuerst, je fertigem Eintrag nur die Summe (Micha, 22.12.2026: einzelne Sätze sind
+ * hier nicht wichtig). Gerechnet wie in der Auswertung, `je_seite` zählt beide Seiten. `bestwert`: Der Eintrag hält
  * zurzeit einen Bestwert.
- * @returns {{ eintrag, text: string, summe: number|null, tempo: string, bestwert: boolean }[]}
+ * @returns {{ eintrag, text: string, saetze: number, tempo: string, bestwert: boolean }[]}
  */
 export function verlaufJeUebung(uebung, eintraege) {
   const halter = new Set(bestwerte(uebung, eintraege).map((b) => b.eintrag_id));
@@ -134,9 +123,15 @@ export function verlaufJeUebung(uebung, eintraege) {
     if (e.status !== "fertig") continue;
     const saetze = saetzeIn(e, uebung);
     if (!saetze.length) continue;
-    const summe = saetze.reduce((n, s) => n + leistung({ je_seite: s.je_seite, durchgaenge: [{ abgehakt_am: "x", werte: s.werte }] }).wiederholungen, 0);
+    const s = { wiederholungen: 0, distanz_m: 0, dauer_s: 0, kg: 0 };
+    for (const x of saetze) {
+      const l = leistung({ je_seite: x.je_seite, durchgaenge: [{ abgehakt_am: "x", werte: x.werte }] });
+      s.wiederholungen += l.wiederholungen; s.distanz_m += l.distanz_m; s.dauer_s += l.dauer_s;
+      s.kg = Math.max(s.kg, l.hoechstgewicht || 0);
+    }
+    const text = [s.wiederholungen && `${zahlText(s.wiederholungen)} Wdh`, s.kg && `${saetze.length > 1 ? "bis " : ""}${zahlText(s.kg)} kg`, s.distanz_m && distanzText(s.distanz_m), s.dauer_s && dauerText(s.dauer_s)].filter(Boolean).join(" · ");
     const w = saetze.length === 1 ? saetze[0].werte : {};
-    liste.push({ eintrag: e, text: saetzeText(saetze), summe: saetze.length > 1 && summe ? summe : null, tempo: tempoText(w.dauer_s, w.distanz_m), bestwert: halter.has(e.id) });
+    liste.push({ eintrag: e, text: text || "ohne Wert", saetze: saetze.length, tempo: tempoText(w.dauer_s, w.distanz_m), bestwert: halter.has(e.id) });
   }
   return liste;
 }

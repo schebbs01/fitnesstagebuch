@@ -17,6 +17,7 @@ import * as fo from "./format.js";
 import * as aw from "./auswertung.js";
 import * as bw from "./bestwerte.js";
 import * as ga from "./garmin.js";
+import * as di from "./diagramm.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -382,26 +383,64 @@ function vAuswertung() {
   <div class="spacer"></div>`;
 }
 
-/** Seite einer Übung: Bestwerte und darunter jeder Eintrag mit ihr (Datenmodell, Abschnitt 12). */
+/** Seite einer Übung: je Messgröße ein Diagramm, darunter die Bestwerte (Datenmodell, Abschnitt 12). */
 function vUebung() {
   const u = uebungMit(st.ue.id);
   const kopf = `<header class="bar"><button class="link" data-a="uebungZurueck">‹ Zurück</button><h2>${esc(anzeigeName(u))}</h2><span></span></header>`;
   if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p>`;
   if (!u) return `${kopf}<p class="small">Diese Übung gibt es nicht mehr.</p>`;
-  const tag = (d) => verlauf.tagText(d, heute(), gestern());
-  const best = bw.bestwerte(u, st.bestand.eintraege).map((b) => {
+  const es = st.bestand.eintraege, tag = (d) => verlauf.tagText(d, heute(), gestern());
+  if (st.ue.alle) return kopf + uebungEintraege(u, tag);
+  const best = bw.bestwerte(u, es).map((b) => {
     const t = bw.bestwertText(b);
     return `<div class="bestw"><span class="nm">${esc(t.name)}</span><b>${esc(t.wert)}</b><span class="sub">${esc([t.zusatz, tag(b.datum)].filter(Boolean).join(" · "))}</span></div>`;
   }).join("");
+  const art = (st.ue.art ||= di.anfangsZeitraum(u, es, heute())), n = st.ue.zurueck || 0;
+  const spalten = di.abschnitte(art, heute(), n), tage = di.tageMit(u, es);
+  const frueher = !!tage && tage.erster < spalten[0].von;
+  return `${kopf}
+  <div class="tabs">${di.ZEITRAEUME.map(([v, name]) => `<button data-a="ueZeitraum" data-v="${v}" aria-pressed="${v === art}">${name}</button>`).join("")}</div>
+  <div class="blaettern spanne"><button data-a="ueBlaettern" data-v="1" ${frueher ? "" : "disabled"}>‹ Früher</button><b>${esc(di.spanneText(spalten[0].von, spalten.at(-1).bis))}</b><button data-a="ueBlaettern" data-v="-1" ${n ? "" : "disabled"}>Später ›</button></div>
+  ${di.diagramme(u, es, spalten).map((x) => diagramm(x, spalten)).join("")}
+  <p class="small">Antippen zeigt den Wert. Ohne Aufwärmsätze${u.je_seite ? ", beide Seiten zusammen" : ""}.</p>
+  ${best ? `<section class="sec"><div class="eyebrow">Bestwerte</div><div class="ausw">${best}</div></section>` : ""}
+  ${tage ? `<button class="btn secondary" data-a="ueAlle">Alle Einträge ansehen</button>` : ""}
+  <div class="spacer"></div>`;
+}
+
+/** Alle Einträge mit der Übung, neueste zuerst, je Eintrag nur die Summe. */
+function uebungEintraege(u, tag) {
   const zeilen = bw.verlaufJeUebung(u, st.bestand.eintraege).map((z) => {
     const wo_ = z.eintrag.art === "gtg" ? "Grease the Groove" : z.eintrag.art === "workout" ? z.eintrag.name || "Workout" : "";
-    const sub = [tag(z.eintrag.datum), wo_, z.summe ? `zusammen ${ein.zahlText(z.summe)} Wdh` : "", z.tempo ? `${z.tempo} min/km` : ""].filter(Boolean).join(" · ");
+    const sub = [tag(z.eintrag.datum), wo_, z.saetze > 1 ? `${z.saetze} Sätze` : "", z.tempo ? `${z.tempo} min/km` : ""].filter(Boolean).join(" · ");
     return `<button class="zeile" data-a="eintragOeffnen" data-id="${esc(z.eintrag.id)}"><span class="stack"><b>${esc(z.text)}</b><span class="sub">${esc(sub)}</span>${z.bestwert ? `<span class="marke">Bestwert</span>` : ""}</span><span class="go">Bearbeiten</span></button>`;
   }).join("");
-  return `${kopf}
-  ${best ? `<section class="sec"><div class="eyebrow">Bestwerte</div><div class="ausw">${best}</div></section>` : ""}
-  <section class="sec"><div class="eyebrow">Verlauf</div><div class="zeilen">${zeilen || `<p class="small">Noch keine Sätze.</p>`}</div></section>
+  return `<section class="sec"><div class="eyebrow">Alle Einträge</div><div class="zeilen">${zeilen || `<p class="small">Noch keine Sätze.</p>`}</div></section>
   <div class="spacer"></div>`;
+}
+
+/** Ein Diagramm. Die Spalten darüber sind Knöpfe: Der angetippte Abschnitt steht in allen Diagrammen oben als Zahl. */
+function diagramm(x, spalten) {
+  const wahl = st.ue.wahl ?? null, zahl = wahl == null ? x.gesamt : x.werte[wahl];
+  const B = 300, H = 120, breit = B / spalten.length, a = x.achse;
+  const mitte = (i) => (i + 0.5) * breit;
+  const y = (v) => { const t = (v - a.min) / (a.max - a.min); return 6 + (H - 6) * (x.umgekehrt ? t : 1 - t); };
+  const kopf = `<div class="dkopf"><span class="nm">${esc(x.name)}</span><b>${zahl == null ? "–" : esc(x.text(zahl))}</b><span class="sub">${wahl == null ? (x.groesse === "tempo" ? "Durchschnitt im Zeitraum" : "im ganzen Zeitraum") : esc(spalten[wahl].titel)}</span></div>`;
+  if (!a) return `<section class="karte dia">${kopf}<p class="small">In diesem Zeitraum nichts erfasst.</p></section>`;
+  const blass = (i) => (wahl != null && wahl !== i ? ` class="blass"` : "");
+  const balken = (v, i) => {
+    const b = Math.min(24, breit * 0.72), h = Math.max(2, H - y(v)), r = Math.min(4, b / 2, h), l = mitte(i) - b / 2;
+    return `<path${blass(i)} d="M${l} ${H}v${r - h}q0 ${-r} ${r} ${-r}h${b - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`;
+  };
+  const punkte = x.werte.map((v, i) => [v, i]).filter(([v]) => v != null);
+  const inhalt = x.form === "balken" ? punkte.map(([v, i]) => balken(v, i)).join("")
+    : `<polyline points="${punkte.map(([v, i]) => `${mitte(i)},${y(v)}`).join(" ")}"/>${punkte.map(([v, i]) => `<circle${blass(i)} cx="${mitte(i)}" cy="${y(v)}" r="4"/>`).join("")}`;
+  return `<section class="karte dia">${kopf}
+    <div class="plot"><svg viewBox="0 0 ${B} ${H + 2}" aria-hidden="true">${a.marken.map((m) => `<line x1="0" x2="${B}" y1="${y(m.wert)}" y2="${y(m.wert)}"/>`).join("")}${inhalt}</svg>
+      <div class="spalten">${spalten.map((s, i) => `<button data-a="ueWahl" data-v="${i}" aria-pressed="${wahl === i}" aria-label="${esc(`${s.titel}: ${x.werte[i] == null ? "nichts erfasst" : x.text(x.werte[i])}`)}"></button>`).join("")}</div>
+      <div class="ymarken" aria-hidden="true">${a.marken.map((m) => `<span style="top:${(y(m.wert) / (H + 2)) * 100}%">${esc(m.text)}</span>`).join("")}</div>
+      <div class="xmarken" aria-hidden="true">${spalten.map((s, i) => (s.achse ? `<span style="left:${(mitte(i) / B) * 100}%">${esc(s.achse)}</span>` : "")).join("")}</div></div>
+    ${x.umgekehrt ? `<p class="small">Weiter oben ist schneller.</p>` : ""}</section>`;
 }
 
 function vVerlauf() {
@@ -2709,7 +2748,17 @@ const aktionen = {
   verwalten: () => { st.ansicht = "verwalten"; },
   auswertung: () => { st.ausw = { art: "monat", monat: heute().slice(0, 7) }; st.ansicht = "auswertung"; window.scrollTo(0, 0); },
   uebungOeffnen: (el) => { st.ue = { id: el.dataset.id, y: 0, auswY: window.scrollY }; st.ansicht = "uebung"; },
-  uebungZurueck: () => { st.ansicht = "auswertung"; },
+  uebungZurueck: () => {
+    if (!st.ue.alle) { st.ansicht = "auswertung"; return; }
+    st.ue.alle = false;
+    zeichne();
+    window.scrollTo(0, st.ue.obenY || 0);
+    return true;
+  },
+  ueAlle: () => { st.ue.obenY = window.scrollY; st.ue.alle = true; zeichne(); window.scrollTo(0, 0); return true; },
+  ueZeitraum: (el) => { Object.assign(st.ue, { art: el.dataset.v, zurueck: 0, wahl: null }); },
+  ueBlaettern: (el) => { Object.assign(st.ue, { zurueck: Math.max(0, (st.ue.zurueck || 0) + Number(el.dataset.v)), wahl: null }); },
+  ueWahl: (el) => { const i = Number(el.dataset.v); st.ue.wahl = st.ue.wahl === i ? null : i; },
   auswArt: (el) => { st.ausw.art = el.dataset.v; },
   auswBlaettern: (el) => { if (el.dataset.v) st.ausw.monat = el.dataset.v; },
   schemaErneut: () => { pruefeSchema(); },
