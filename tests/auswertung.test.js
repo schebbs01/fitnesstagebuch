@@ -63,7 +63,7 @@ test("Summentabelle: archivierte Übung zählt mit und steht zuletzt; Jahr umfas
 test("Eigenständige Trainingsart als eine Zeile; Tempo nur aus Läufen mit Strecke und Zeit", () => {
   const t = a.summentabelle(mit(e("2026-12-02", [x("lauf1", [d({ distanz_m: 5000, dauer_s: 1500 })])]), e("2026-12-03", [x("lauf1", [d({ distanz_m: 5000 })])])), "2026-12");
   const g = t.gruppen[0];
-  assert.deepEqual([g.name, g.einzeln, g.uebungen.length], ["Laufen", true, 0]);
+  assert.deepEqual([g.name, g.einzeln, g.uebungen.length, g.uebung_id], ["Laufen", true, 0, "lauf1"]); // `uebung_id`: Weg zu „Bestwerte und Verlauf“
   assert.deepEqual([g.summe.distanz_m, g.summe.tempo_distanz_m, g.summe.tempo_dauer_s], [10000, 5000, 1500]);
 });
 
