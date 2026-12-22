@@ -1455,7 +1455,7 @@ function vErgebnisFormular(b) {
     if (!k) return "";
     const e = EINGABE[k];
     return `<label class="teilfeld"><span>${esc(anzeigeName(uebungMit(x.uebung_id)))}</span><span class="in"><input data-b="wErgTeil" data-id="${id}" data-x="${esc(x.id)}" data-k="${k}" data-markieren
-      inputmode="${e.modus}" autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, f.teil[x.id] || ein.felderAusWerten({})))}"><em>${esc(e.einheit || (k === "wiederholungen" ? "Wdh" : ""))}</em></span></label>`;
+      inputmode="${e.modus}" autocomplete="off" placeholder="–" value="${esc(feldWert(k, f.teil[x.id] || ein.felderAusWerten({})))}"><em>${esc(e.einheit || (k === "wiederholungen" ? "Wdh" : ""))}</em></span></label>`;
   }).join("");
   return `<div class="ergebnis"><div class="grossfelder">${zahl("volle", b.format === "amrap" ? "Volle Runden" : "Geschaffte Runden", f.volle, "0")}
       ${b.format === "for_time" ? zahl("zeit", "Deine Zeit", ein.ziffernAnzeige(f.zeit), "m:ss") : ""}</div>
@@ -1552,10 +1552,15 @@ function vWBlock(e, b) {
   return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() && !(mitRunden && (b.format === "for_time" || !fo.hatErgebnis(b))) ? vBlockdauer(b) : ""}</article>`;
 }
 
+/** Kopfzeile eines Schritts: „Zurück“ zum vorigen Schritt (Eingaben bleiben), „Abbrechen“ verlässt das Anlegen. */
+const schrittKopf = (titel) => (st.workout.schritt.zurueck
+  ? `<header class="bar"><button class="link" data-a="wSchrittZurueck">‹ Zurück</button><h2>${titel}</h2><button class="link" data-a="wSchrittZu">Abbrechen</button></header>`
+  : `<header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${titel}</h2><span></span></header>`);
+
 function vWFormat() {
   const opt = (f, text) => `<button class="option" data-a="wFormat" data-v="${f}"><b>${wo.FORMAT_NAME[f]}</b><span>${text}</span></button>`;
   return `
-  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>Neuer Block</h2><span></span></header>
+  ${schrittKopf("Neuer Block")}
   <div class="optionen">
     ${opt("klassisch", "Sätze, auch auf Zeit. Mehrere Übungen nacheinander oder im Wechsel.")}
     ${opt("einmal", "Ein Wert, z. B. Warm up oder Lauf.")}
@@ -1578,7 +1583,7 @@ function vWRahmen() {
   const feld = (k) => `<label class="grossfeld"><span class="lbl">${fo.RAHMEN_NAME[k]}</span><span class="in">
       <input data-b="wRahmen" data-k="${k}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${RAHMEN_ZEIT(k) ? "m:ss" : "0"}" value="${esc(RAHMEN_ZEIT(k) ? ein.ziffernAnzeige(s.felder[k]) : s.felder[k])}"></span></label>`;
   return `
-  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${esc(wo.FORMAT_NAME[s.format])}</h2><span></span></header>
+  ${schrittKopf(esc(wo.FORMAT_NAME[s.format]))}
   <div class="grossfelder">${fo.RAHMEN_FELDER[s.format].map(feld).join("")}</div>
   ${s.format === "for_time" ? "" : `<p class="small">Zeiten nur mit Ziffern: 45 wird 0:45, 100 wird 1:00.</p>`}
   <button class="btn big primary" data-a="wRahmenOk">${s.ziel ? "Übernehmen" : "Weiter zur Übung"}</button>
@@ -1595,7 +1600,7 @@ function speichereRahmen() {
       return [k, v];
     })));
   } catch (e) { return melde(e.message, { dauer: 5000 }); }
-  if (!s.ziel) { w.schritt = { art: "wahl", format: s.format, ziel: null, suche: "", rahmen }; st.fokus = "w-suche"; return; }
+  if (!s.ziel) { w.schritt = { art: "wahl", format: s.format, ziel: null, suche: "", rahmen, zurueck: s }; st.fokus = "w-suche"; return; }
   if (!aendereWorkout((e) => wo.rahmenSetzen(e, s.ziel, rahmen))) return;
   if (w.erg) delete w.erg[s.ziel]; // Rundenzahl neu vorbefüllen
   w.schritt = null;
@@ -1631,7 +1636,7 @@ function wTreffer() {
 function vWWahl() {
   const s = st.workout.schritt;
   return `
-  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>Übung wählen</h2><span></span></header>
+  ${schrittKopf("Übung wählen")}
   <p class="small">${s.ziel ? "Weitere Übung im Block" : "Neuer Block"} · ${esc(wo.FORMAT_NAME[s.format])}</p>
   <input class="textin" id="w-suche" data-b="wSuche" placeholder="Suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
   <div class="zeilen" id="w-treffer">${wTreffer()}</div>
@@ -1649,18 +1654,21 @@ function vWPlan() {
   const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
       <input data-b="wPlan" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
   return `
-  <header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${esc(anzeigeName(u))}</h2><span></span></header>
+  ${schrittKopf(esc(anzeigeName(u)))}
   <p class="small">${zuletzt}</p>
-  ${pyramide ? `<label class="feld"><span class="lbl">Wiederholungen je Stufe${u.je_seite ? " und Seite" : ""}</span>
-    <input class="textin" id="w-stufen" data-b="wStufen" inputmode="decimal" autocomplete="off" placeholder="1,2,3,2,1" value="${esc(s.stufen)}"></label>
-  <p class="small">Stufen mit Komma trennen.</p>` : `<div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
+  ${pyramide ? `<div class="stepper"><span class="lbl">Stufen</span><span class="ctl">
+    <button data-a="wStufenZahl" data-v="-1" aria-label="Eine Stufe weniger" ${s.stufen.length <= 1 ? "disabled" : ""}>−</button>
+    <b>${s.stufen.length}</b>
+    <button data-a="wStufenZahl" data-v="1" aria-label="Eine Stufe mehr" ${s.stufen.length >= fo.MAX_STUFEN ? "disabled" : ""}>+</button></span></div>
+  <div class="feld"><span class="lbl">Wiederholungen je Stufe${u.je_seite ? " und Seite" : ""}</span>
+    <div class="stufen">${s.stufen.map((t, i) => `<label><span>${i + 1}</span><input data-b="wStufen" data-i="${i}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Stufe ${i + 1}" value="${esc(t)}"></label>`).join("")}</div></div>` : `<div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
     <button data-a="wPlanSaetze" data-v="-1" aria-label="Ein Satz weniger" ${s.saetze <= 1 ? "disabled" : ""}>−</button>
     <b>${s.saetze}</b>
     <button data-a="wPlanSaetze" data-v="1" aria-label="Ein Satz mehr" ${s.saetze >= 30 ? "disabled" : ""}>+</button></span></div>`}
   <div class="grossfelder">${mg.map(feld).join("")}</div>
   ${mg.includes("dauer_s") ? `<p class="small">Bei der Dauer nur Ziffern tippen: 45 wird 0:45, 130 wird 1:30.</p>` : ""}
   <button class="btn big primary" data-a="wPlanOk">Übernehmen</button>
-  <p class="small">${pyramide ? "Jede Stufe" : "Jeder Satz"} bekommt diese Werte. Abweichungen änderst du danach direkt in der Zeile.</p>
+  ${pyramide ? "" : `<p class="small">Jeder Satz bekommt diese Werte. Abweichungen änderst du danach direkt in der Zeile.</p>`}
   <div class="spacer"></div>`;
 }
 
@@ -1668,16 +1676,17 @@ function vWPlan() {
 function waehleWorkoutUebung(id) {
   const w = st.workout, s = w.schritt, u = uebungMit(id);
   if (!s || !u) return;
+  if (s.plan?.uebung_id === id) { w.schritt = s.plan; return; } // nach „Zurück“: Eingaben behalten
   if (s.format === "klassisch") {
     const v = wo.planVorschlag(u, st.bestand.eintraege);
-    w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, saetze: v.saetze, felder: ein.felderAusWerten(v.werte) };
+    w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, saetze: v.saetze, felder: ein.felderAusWerten(v.werte), zurueck: s };
     return;
   }
   if (s.format === "pyramide") {
     if (!u.messgroessen.includes("wiederholungen")) return melde("Eine Pyramide braucht eine Übung mit Wiederholungen.");
     const werte = wo.werteVomLetztenMal(u, st.bestand.eintraege)?.saetze.at(-1) || {};
     const stufen = s.ziel ? wo.stufenImBlock(aktuelles(), s.ziel) : fo.letzteStufen(id, st.bestand.eintraege);
-    w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, stufen: stufen.join(","), felder: ein.felderAusWerten(werte) };
+    w.schritt = { art: "plan", format: s.format, ziel: s.ziel, uebung_id: id, stufen: stufen.length ? stufen.map(String) : ["", "", "", "", ""], felder: ein.felderAusWerten(werte), zurueck: s };
     return;
   }
   const rahmen = s.rahmen || (s.ziel ? blockVon(s.ziel)?.rahmen : null);
@@ -1700,7 +1709,7 @@ function speicherePlan() {
   if (fehler) return melde(fehler);
   if (s.format === "pyramide") {
     let zeilen;
-    try { zeilen = wo.zeilenFuerPyramide(u, fo.stufenAusText(s.stufen), werte); } catch (e) { return melde(e.message, { dauer: 5000 }); }
+    try { zeilen = wo.zeilenFuerPyramide(u, fo.pruefeStufen(s.stufen), werte); } catch (e) { return melde(e.message, { dauer: 5000 }); }
     return fuegeUebungEin(u, zeilen);
   }
   fuegeUebungEin(u, wo.zeilenFuerFormat("klassisch", u, st.bestand.eintraege, { saetze: s.saetze, werte }));
@@ -1800,8 +1809,8 @@ const workoutAktionen = {
   wBlockNeu: () => { st.workout.y = window.scrollY; st.workout.frage = null; st.workout.schritt = { art: "format" }; },
   wFormat: (el) => {
     const format = el.dataset.v;
-    if (fo.istRundenFormat(format)) { st.workout.schritt = { art: "rahmen", format, ziel: null, felder: rahmenFelder(format, fo.rahmenVorschlag(format, st.bestand.eintraege)) }; return; }
-    st.workout.schritt = { art: "wahl", format, ziel: null, suche: "" }; st.fokus = "w-suche";
+    if (fo.istRundenFormat(format)) { st.workout.schritt = { art: "rahmen", format, ziel: null, felder: rahmenFelder(format, fo.rahmenVorschlag(format, st.bestand.eintraege)), zurueck: { art: "format" } }; return; }
+    st.workout.schritt = { art: "wahl", format, ziel: null, suche: "", zurueck: { art: "format" } }; st.fokus = "w-suche";
   },
   wRahmenAuf: (el) => {
     const b = blockVon(el.dataset.id);
@@ -1824,6 +1833,11 @@ const workoutAktionen = {
     st.fokus = "w-suche";
   },
   wSchrittZu: () => { st.workout.schritt = null; },
+  wSchrittZurueck: () => { const s = st.workout.schritt; st.workout.schritt = s.zurueck; if (s.art === "plan") s.zurueck.plan = s; }, // Plan merken, falls dieselbe Übung wieder gewählt wird
+  wStufenZahl: (el) => {
+    const s = st.workout.schritt, n = s.stufen.length + Number(el.dataset.v);
+    if (n >= 1 && n <= fo.MAX_STUFEN) s.stufen = Array.from({ length: n }, (_, i) => s.stufen[i] ?? "");
+  },
   wWahl: (el) => waehleWorkoutUebung(el.dataset.id),
   wNeu: () => {
     const name = st.workout.schritt.suche.trim();
@@ -2744,7 +2758,7 @@ document.addEventListener("input", (ev) => {
       el.value = RAHMEN_ZEIT(k) ? ein.ziffernAnzeige(z) : z;
       return;
     }
-    if (b === "wStufen" && w.schritt) { w.schritt.stufen = el.value; return; }
+    if (b === "wStufen" && w.schritt) { el.value = w.schritt.stufen[el.dataset.i] = ein.nurZiffern(el.value); return; }
     if (b === "wErg") {
       const f = w.erg?.[el.dataset.id], z = ein.nurZiffern(el.value);
       if (!f) return;

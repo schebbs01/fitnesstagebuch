@@ -45,7 +45,8 @@ Stand: 22.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Etappe D, Teilschritt 1 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.13.0:** Wochenüberblick auf der Startseite und „Auswertung“ mit Summen je Monat und Jahr (Protokoll, Bau, Teilschritt 1). Am iPhone geprüft (Micha, 22.12.2026).
 - **Etappe D, Teilschritt 2 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.14.0:** Vorlagen in der Verwaltung ändern, umbenennen, neu anlegen. Am iPhone geprüft (Micha, 22.12.2026).
 - **Etappe D, Teilschritt 3 gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.15.0:** Übungen und eigenständige Trainingsarten archivieren und wieder einblenden, „je Seite“ nachträglich ändern. Damit ist Etappe D fertig gebaut. Am iPhone geprüft (Micha, 22.12.2026).
-- **Formate EMOM, AMRAP, For Time, Intervall, Pyramide gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.16.0,** Schemaversion 3 (Protokoll, Bau). Am iPhone zu prüfen.
+- **Formate EMOM, AMRAP, For Time, Intervall, Pyramide gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.16.0,** Schemaversion 3 (Protokoll, Bau). Micha hat sie am iPhone im Testkonto geprüft, alle funktionieren.
+- **Fassung 0.16.1 (22.12.2026):** „Zurück“ beim Anlegen eines Blocks, Pyramide mit einem Feld je Stufe. Am iPhone zu prüfen.
 - **Nächster Schritt:** Übernahme der Läufe aus Garmin (Export liegt seit 22.12.2026 in OneDrive unter `03_Exporte`), danach Bestwerte und Verlauf je Übung. Rückmeldung von Micha zu 0.5.1 nach langem Hintergrund steht noch aus.
 
 ## Einstieg

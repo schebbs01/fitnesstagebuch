@@ -275,7 +275,7 @@ Außerdem:
 - **„Alle abhaken“ im Abschluss** trägt bei EMOM und Intervall alle Runden ein. Bei AMRAP und For Time fehlt dann noch das Ergebnis.
 - **Vorlage:** speichert `rahmen` und die Vorgabe je Runde. Andere Vorgaben gelten als geänderter Aufbau, weniger geschaffte Runden nicht.
 
-**`pyramide`:** gewöhnliche Sätze, deren Wiederholungen je Stufe vorher festgelegt werden („1,2,3,2,1“, „21,15,9“), Ablauf anfangs `im_wechsel`, jede Stufe einzeln abhaken. Kein `rahmen`: Die Stufen stehen in den Zeilen.
+**`pyramide`:** gewöhnliche Sätze, deren Wiederholungen je Stufe vorher festgelegt werden (Anzahl der Stufen, dann ein Feld je Stufe), Ablauf anfangs `im_wechsel`, jede Stufe einzeln abhaken. Kein `rahmen`: Die Stufen stehen in den Zeilen.
 
 ### Blockdauer
 

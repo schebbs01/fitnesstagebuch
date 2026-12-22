@@ -182,13 +182,16 @@ export function rahmenImBlock(b, rahmen) {
 
 // ---------- Pyramide: gewöhnliche Sätze, deren Wiederholungen je Stufe vorgegeben sind ----------
 
-/** „1, 2, 3, 2, 1“ oder „21-15-9“ → Zahlen. Leer oder mit 0: Fehler. */
-export function stufenAusText(text) {
-  const z = (String(text || "").match(/\d+/g) || []).map(Number);
-  if (!z.length) throw new Error("Bitte die Wiederholungen je Stufe eintragen, z. B. 1, 2, 3, 2, 1.");
-  if (z.length > 30) throw new Error("Höchstens 30 Stufen.");
-  if (z.some((n) => n < 1 || n > 1000)) throw new Error("Jede Stufe braucht mindestens 1 Wiederholung.");
-  return z;
+export const MAX_STUFEN = 30;
+
+/** Getippte Wiederholungen je Stufe (ein Feld je Stufe) → Zahlen. Ein leeres Feld oder 0 ist ein Fehler. */
+export function pruefeStufen(felder) {
+  if (!felder?.length || felder.length > MAX_STUFEN) throw new Error(`Bitte 1 bis ${MAX_STUFEN} Stufen.`);
+  return felder.map((t, i) => {
+    const n = Number(t);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) throw new Error(`Stufe ${i + 1}: bitte die Wiederholungen eintragen.`);
+    return n;
+  });
 }
 
 /** Stufen einer Übung im Block, z. B. für die zweite Übung derselben Pyramide. */

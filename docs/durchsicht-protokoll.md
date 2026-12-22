@@ -625,7 +625,18 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **EMOM im Wechsel** (gerade Minute A, ungerade Minute B): als halb so viele Runden „alle 2:00“ mit beiden Übungen eintragen.
 - **Behoben:** Gleiche Sätze wurden nach dem Speichern nicht mehr zu „5 × …“ zusammengefasst, weil Firestore die Reihenfolge der Felder ändert.
 
+### 22.12.2026, Korrekturen nach Michas iPhone-Prüfung von 0.16.0 (Fassung 0.16.1)
+
+- Alle Formate funktionieren.
+- **„Zurück“ beim Anlegen eines Blocks:** führt einen Schritt zurück, getippte Werte bleiben. „Abbrechen“ steht daneben.
+- **Pyramide:** Anzahl der Stufen und ein Feld je Stufe statt einer Textzeile mit Kommas.
+- **Angefangene Runde:** Im leeren Feld steht „–“ statt einer blassen 0, die wie ein eingetragener Wert aussah. Eingetragene Werte zählen in den Summen mit.
+- **Weniger Wiederholungen in einer früheren Runde:** über „Einzelne Runden ändern“, kein eigener Weg beim Eintragen.
+
 ## Parkplatz
+
+- **„Abhaken“ als Haken** statt als Wort (22.12.2026, Micha): für die Optik-Runde.
+- **Puls aus Garmin zu den Einträgen holen** (22.12.2026, Micha: später). Garmin bietet seit Herbst 2026 doch eine Schnittstelle für Privatanwender ([Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/)), nur lesend, Schlüssel höchstens ein Jahr gültig. Michas Wunsch: Schlüssel in der App eingeben, die App holt und ergänzt den Puls. Hindernis: Garmin lehnt Anfragen von fremden Webseiten ab (Test ohne Schlüssel am 22.12.2026, Antwort 403), die App bräuchte deshalb einen kleinen Vermittlungsdienst. Übungen und Gewichte kommen nie aus Garmin.
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
 
@@ -643,7 +654,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Verlauf filtern und durchsuchen** (aus Bereich 6): nach Übung oder Aktivität, erst wenn die Liste lang wird.
 - **App für andere Nutzer öffnen** (aus Bereich 7): technisch durch Konten und getrennte Daten vorbereitet. Nötig wären Registrierung, Passwort vergessen, Konto löschen, erster Start ohne Daten sowie Impressum, Datenschutzerklärung, Auftragsverarbeitung und rechtliche Klärung zu Gesundheitsdaten. Dann ein eigenes Google-Konto als Projektinhaber.
 - **Auswertung am PC** (aus Bereich 7): Mit der Spiegelung in Firebase grundsätzlich möglich, erst nach Version 0.
-- **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
+- **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. *(Überholt am 22.12.2026, siehe oben:)* Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
 - **Einmalige Übernahme der 87 Läufe aus Garmin:** nach Version 0 entscheiden, wenn die Auswertung steht. Vorher zieht Micha einen frischen Export aus Garmin.
 - **Vorschau unter „Meine Workouts“ und „Workout wiederholen“** (22.12.2026, Micha, in der Runde zu Optik und Layout): Alle Sätze einer Übung in einer Textzeile („12 kg · 10 Wdh je Seite, 12 kg · 8 Wdh je Seite, ○“) sind schon bei einer Übung unübersichtlich, bei mehreren reicht das nicht. Andere Darstellung finden, z. B. je Übung eine eigene Zeile mit Name und Satzzahl, gleiches Gewicht nur einmal genannt.
 - **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.

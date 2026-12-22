@@ -175,10 +175,11 @@ test("Vorlage nach einem AMRAP mit nur einer angefangenen Runde: Vorgabe statt T
   assert.deepEqual(start().bloecke[0].uebungen.map((x) => x.durchgaenge[0].werte), [{ gewicht_kg: 16, wiederholungen: 15 }, { wiederholungen: 10 }]);
 });
 
-test("Pyramide: Stufen aus Text, gewöhnliche Sätze im Wechsel, zweite Übung mit denselben Stufen", () => {
-  assert.deepEqual(f.stufenAusText("1, 2,3-2 1"), [1, 2, 3, 2, 1]);
-  assert.throws(() => f.stufenAusText(""), /Stufe/);
-  assert.throws(() => f.stufenAusText("3,0"), /mindestens 1/);
+test("Pyramide: Stufen aus Feldern, gewöhnliche Sätze im Wechsel, zweite Übung mit denselben Stufen", () => {
+  assert.deepEqual(f.pruefeStufen(["1", "2", "3", "2", "1"]), [1, 2, 3, 2, 1]);
+  assert.throws(() => f.pruefeStufen([]), /Stufen/);
+  assert.throws(() => f.pruefeStufen(["3", ""]), /Stufe 2/);
+  assert.throws(() => f.pruefeStufen(["0", "3"]), /Stufe 1/);
   assert.throws(() => w.zeilenFuerPyramide(plank, [1]), /Wiederholungen/);
   const neueId = ids();
   let e = w.planeWorkoutStart({ datum: "2026-12-22" }, [], { zeit: T0, neueId }).eintrag;
