@@ -3,7 +3,7 @@
 
 import { dauerText, distanzText, zahlText } from "./eintrag.js";
 import { ordneMessgroessen } from "./stamm.js";
-import { leistungJeUebung, wocheVon, monatVerschoben } from "./auswertung.js";
+import { leistungJeUebung, wocheVon, monatVerschoben, trainingsdauerTeile } from "./auswertung.js";
 
 export const ZEITRAEUME = [["woche", "Woche"], ["monat", "Monat"], ["halbjahr", "6 Monate"], ["jahr", "Jahr"]];
 const MONATE = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
@@ -112,6 +112,23 @@ export function achse(groesse, werte) {
   const km = hoch >= 1000;
   const text = { distanz_m: (v) => (!v ? "0" : km ? `${zahlText(v / 1000)} km` : `${v} m`), dauer_s: zeitMarke, tempo: dauerText, gewicht_kg: (v) => `${zahlText(v)} kg` }[groesse] || ((v) => zahlText(v));
   return { min, max: min + 2 * schritt, marken: [0, 1, 2].map((i) => ({ wert: min + i * schritt, text: text(min + i * schritt) })) };
+}
+
+/**
+ * Trainingsdauer in der Auswertung: ein Balken je Tag des Monats („2026-12“) oder je Monat des Jahres („2026“).
+ * @returns {{ spalten: object[], diagramm: object }} `diagramm` ist gebaut wie die Diagramme je Übung
+ */
+export function trainingsdauerDiagramm(eintraege, zeitraum) {
+  const jahr = zeitraum.length === 4;
+  const spalten = jahr
+    ? MONATE.map((m, i) => { const von = `${zeitraum}-${String(i + 1).padStart(2, "0")}-01`; return { von, bis: plusTage(monatVerschoben(von.slice(0, 7), 1) + "-01", -1), titel: `${m} ${zeitraum}`, achse: m[0] }; })
+    : Array.from({ length: teile(plusTage(monatVerschoben(zeitraum, 1) + "-01", -1))[2] }, (_, i) => {
+      const von = plusTage(zeitraum + "-01", i);
+      return { von, bis: von, titel: spanneText(von, von), achse: i % 7 === 0 ? `${i + 1}.` : "" };
+    });
+  const werte = spalten.map((s) => eintraege.reduce((n, e) => n + (e.status === "fertig" && e.datum >= s.von && e.datum <= s.bis ? e.dauer_s || 0 : 0), 0) || null);
+  const text = (v) => { const t = trainingsdauerTeile(v); return `${t.zahl} ${t.einheit}`; };
+  return { spalten, diagramm: { groesse: "dauer_s", name: "Trainingsdauer", form: "balken", text, umgekehrt: false, werte, gesamt: werte.reduce((a, b) => a + (b || 0), 0) || null, achse: achse("dauer_s", werte.filter((w) => w != null)) } };
 }
 
 /** Erster und letzter Tag, an dem die Übung einen gezählten Satz hat. Ohne Satz null. */

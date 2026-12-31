@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import * as w from "../js/workout.js";
+import { werteText } from "../js/eintrag.js";
 
 const ids = () => { let n = 0; return () => "id" + ++n; };
 const pushup = { id: "u-push", name: "Push-up", trainingsart_id: "t-kraft", messgroessen: ["wiederholungen"], je_seite: false };
@@ -606,4 +607,15 @@ test("Aufbau aus einem alten Workout: gewählte Blöcke, neue IDs, Werte als off
   ohneUndefined(e);
   // aus einer Vorlage: Verweis bleibt
   assert.equal(w.aufbauAusWorkout({ ...alt, vorlage_id: "v1" }, [], neueId).vorlage_id, "v1");
+});
+
+test("Satzübersicht: gleiches Gewicht nur einmal, ○ für nicht gemachte Sätze", () => {
+  const js = (x) => werteText(x, true), s = (gewicht_kg, wiederholungen) => ({ gewicht_kg, wiederholungen }), o = { zuletzt_offen: true };
+  assert.equal(w.satzUebersicht([s(12, 10), s(12, 8), o], js), "12 kg · 10, 8, ○ Wdh je Seite");
+  assert.equal(w.satzUebersicht([s(12, 10), s(12, 10)], js), "2 × 12 kg · 10 Wdh je Seite");
+  assert.equal(w.satzUebersicht([s(12, 10), s(16, 8)], (x) => werteText(x)), "12 kg · 10 Wdh, 16 kg · 8 Wdh");
+  assert.equal(w.satzUebersicht([{ wiederholungen: 12 }, { wiederholungen: 9 }], (x) => werteText(x)), "12, 9 Wdh");
+  assert.equal(w.satzUebersicht([{ dauer_s: 25 }, { dauer_s: 30 }], (x) => werteText(x)), "0:25, 0:30");
+  assert.equal(w.satzUebersicht([s(10, 10), s(10, 8)], (x) => werteText(x)), "10 kg · 10, 8 Wdh");
+  assert.equal(w.satzUebersicht([o, o], js), "2 × ○");
 });

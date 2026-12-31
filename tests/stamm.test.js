@@ -231,7 +231,7 @@ test("Übung mit Einträgen oder in einer Vorlage (auch archiviert) wird archivi
   b.uebungen.push({ id: "row", name: "Row", trainingsart_id: "kraft", messgroessen: ["wiederholungen"] });
   assert.equal(verwendungText("row", b), null);
   b.vorlagen = [{ id: "v1", archiviert: true, bloecke: [{ uebungen: [{ uebung_id: "row" }] }] }];
-  assert.equal(verwendungText("row", b), "1 Vorlage");
+  assert.equal(verwendungText("row", b), "1 Workout");
   assert.equal(planeUebungLoeschen("row", b, { zeit }).archiviert, true);
   assert.throws(() => planeUebungLoeschen("laufen", b, { zeit }), /eigenständigen/);
 });

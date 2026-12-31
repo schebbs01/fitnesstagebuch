@@ -37,7 +37,7 @@ input, textarea, select { font: inherit; color: inherit; }
 }
 #app { flex: 1; display: flex; flex-direction: column; gap: 20px; padding-block: 14px 0; }
 /* Ansichten ohne Knopfleiste unten (z. B. Abschluss mit „Workout verwerfen“): Abstand zum Home-Balken des iPhones. */
-#app > :last-child:not(.actions) { margin-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+#app > :last-child:not(.actions, .leiste) { margin-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
 .eyebrow, .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 h1, h2 { font-family: var(--display); font-weight: 700; margin: 0; line-height: 1; text-wrap: balance; }
 h1 { font-size: 44px; letter-spacing: .01em; }
@@ -52,8 +52,10 @@ h2 { font-size: 24px; }
 .btn.secondary { background: var(--surface); border: 1.5px solid var(--line); }
 .btn.danger { background: var(--warn); color: var(--surface); }
 .btn:disabled { opacity: .4; cursor: default; }
-.link { color: var(--accent); font-weight: 700; min-height: 44px; padding: 0 4px; }
+/* Kleine Aktionen: immer mit Rahmen, damit sie als Knopf zu erkennen sind. */
+.link { color: var(--accent); font-weight: 700; font-size: 14px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); }
 .link.warn { color: var(--warn); }
+.link:disabled { opacity: .4; cursor: default; }
 .actions {
   position: sticky; bottom: 0; z-index: 5; margin-inline: -16px;
   padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
@@ -61,9 +63,25 @@ h2 { font-size: 24px; }
 }
 
 /* Kopf */
-.hrow { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.ghost { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 14px; white-space: nowrap; }
-.bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+/* Die Kopfzeile bleibt beim Scrollen stehen, „Abbrechen“ ist so immer erreichbar. */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; margin: -14px -16px -8px; padding: 10px 16px; min-height: 64px;
+  background: var(--bg); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+}
+.bar .link { border-radius: 999px; color: var(--ink); white-space: nowrap; }
+.bar > .link:last-child { justify-self: end; }
+
+/* Leiste unten: Heute, Verlauf, Auswertung, Verwalten */
+:root { --leiste: calc(62px + env(safe-area-inset-bottom, 0px)); }
+.leiste {
+  position: sticky; bottom: 0; z-index: 7; height: var(--leiste); flex: none; margin: 0 -16px; padding: 6px 6px 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); align-items: start; background: var(--surface); border-top: 1px solid var(--line);
+}
+.leiste button { min-height: 48px; padding: 0; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.leiste button[aria-current] { color: var(--accent); background: var(--accent-soft); }
+.actions + .leiste { margin-top: -20px; }
+.mitleiste .actions { bottom: var(--leiste); padding-bottom: 12px; }
+.mitleiste #meldung { bottom: calc(var(--leiste) + 90px); }
 .bar > :first-child { justify-self: start; }
 .bar h2 { text-align: center; font-size: 22px; }
 
@@ -73,7 +91,8 @@ h2 { font-size: 24px; }
 .hinweis { border-radius: var(--r); padding: 12px 14px; background: var(--warn-soft); color: var(--ink); display: flex; flex-direction: column; gap: 8px; }
 .hinweis b { color: var(--warn); }
 /* Abstand beim Hereinscrollen: die Knöpfe unten am Rand (.actions) dürfen eine Rückfrage nicht verdecken. */
-.hinweis { scroll-margin-top: 16px; scroll-margin-bottom: 130px; }
+.hinweis { scroll-margin-top: calc(80px + env(safe-area-inset-top, 0px)); scroll-margin-bottom: 130px; }
+#f-folge { scroll-margin-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .backup { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0; flex-wrap: wrap; }
 .backup .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--done); flex: none; }
 .backup.offen .dot { background: var(--muted); }
@@ -99,6 +118,19 @@ dl.angaben dd { margin: 0; font-weight: 700; word-break: break-word; }
 .zeile .stack { display: flex; flex-direction: column; min-width: 0; }
 .zeile .sub { font-size: 13px; color: var(--muted); }
 .zeile .go { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+/* Lange Namen und Aufzählungen: höchstens zwei Zeilen, damit die Liste ruhig bleibt. */
+.zeile .stack > b, .zeile .stack > .sub { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+/* Mehrere Zeilen in einem Kasten: Übungsliste, Archiv, Auswertung */
+.block-liste { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.block-liste .zeile { border: 0; border-radius: 0; background: none; min-height: 54px; padding: 8px 14px; }
+.block-liste .zeile + .zeile { border-top: 1px solid var(--line); }
+.block-liste .zeile.kopf { background: var(--surface-2); color: inherit; }
+.block-liste .zeile.unter b { font-weight: 400; }
+.block-liste .zeile small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.block-liste :focus-visible { outline-offset: -3px; }
+.archivliste { margin-top: 12px; }
+.filter { display: flex; flex-direction: column; gap: 8px; }
 
 /* Vergleich in der Vorschau */
 table.vergleich { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -141,6 +173,16 @@ select.auswahl {
   background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat;
 }
 
+/* Übungen im Schnelleintrag: festes Raster, alle Felder gleich groß */
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kachel { min-height: 52px; min-width: 0; padding: 4px 8px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.kachel[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+/* Antworten auf eine Frage */
+.wahl { display: flex; align-items: center; gap: 12px; min-height: 52px; width: 100%; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; text-align: left; }
+.wahl .pkt { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.wahl[aria-pressed="true"] { border-color: var(--accent); }
+.wahl[aria-pressed="true"] .pkt { border: 7px solid var(--accent); }
+
 /* Schnelleintrag: große Zahlenfelder (wie Skizze v5), Tempo, Fehlertext */
 .grossfelder { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .grossfeld { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; } /* Feld unten bündig, auch wenn eine Beschriftung umbricht */
@@ -171,22 +213,38 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 /* Bearbeiten-Ansicht: Satzzeilen mit Haken und Satzmenü */
 .block { gap: 8px; }
 .bkopf { display: flex; align-items: center; gap: 8px; font-size: 17px; }
-.pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-.satz { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 8px; align-items: end; padding: 6px 0; border-top: 1px solid var(--line); }
-.satz .nr { font-weight: 700; color: var(--muted); font-size: 14px; padding-bottom: 14px; }
-.satzfelder { display: flex; gap: 8px; min-width: 0; }
+.pill { white-space: nowrap; display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.satz { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
+.satz .nr { flex: none; width: 34px; font-weight: 700; color: var(--muted); font-size: 13px; }
+.satz .nr.name { width: 96px; color: var(--ink); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.satz .nr small, .rname small { font-weight: 700; color: var(--muted); }
+.satzkopf { display: flex; gap: 6px; padding: 0 100px 0 40px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.satzkopf.plan { padding-right: 46px; }
+.satzkopf span { flex: 1; min-width: 0; }
+.satzfelder { display: flex; gap: 6px; min-width: 0; flex: 1; }
+/* Zwei Werte nebeneinander: enger, damit „12,35 km“ und „1:12:34“ ganz zu lesen sind. */
+.satzfeld:not(:only-child) .in { padding: 0 7px; gap: 2px; }
+.satzfeld:not(:only-child) em { font-size: 12px; }
+/* Ab drei Werten bekommen die Felder eine eigene Zeile, Nummer und Haken stehen darunter. */
+.satzkopf.viele { padding: 0; }
+.satz.viele { flex-wrap: wrap; }
+.satz.viele .satzfelder { order: -1; flex: 1 0 100%; }
+.satz.viele .haken { margin-left: auto; }
 .satzfeld { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; flex: 1; min-width: 0; }
-.satzfeld .lbl { font-size: 10px; }
+.satzfeld .in { padding: 0 10px; gap: 4px; }
+.satzfeld em { font-size: 13px; }
 .satzfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-family: var(--display); font-weight: 700; font-size: 24px; min-height: 44px; padding: 0; }
 .satz.offen input { color: var(--muted); }
 /* Beim letzten Durchlauf der Vorlage nicht gemacht: gestrichelt, Vorschlag blasser als ein eingetragener Wert. */
 .satz .zeichen { margin-left: 3px; font-size: 16px; color: var(--accent); }
 .satz.zuletztoffen .in { border-style: dashed; }
 .satz.zuletztoffen input::placeholder { color: var(--muted); opacity: .55; }
-.haken { min-height: 44px; min-width: 80px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--done); color: var(--done); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.haken { flex: none; width: 48px; height: 47px; padding: 0; display: grid; place-items: center; border-radius: 10px; border: 2px solid var(--done); color: var(--done); background: var(--surface); }
 .haken[aria-pressed="true"] { background: var(--done); color: var(--done-ink); }
-.mehr { min-height: 44px; min-width: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 18px; }
-.satzmenue { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px 42px; }
+.mehr { flex: none; width: 40px; height: 47px; padding: 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 18px; }
+.satzmenue, .wbfuss { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.satzmenue { padding: 4px 0 8px; }
+.satzmenue .link, .wbfuss .link { padding: 4px 6px; }
 
 /* Laufendes Workout (Etappe B, Teilschritt 1; nach Skizze v5) */
 .laeuft { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: var(--r); background: var(--strip); color: var(--strip-ink); text-align: left; }
@@ -211,22 +269,23 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .wtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: -8px; }
 .leer { margin: 0; padding: 18px 14px; border: 1.5px dashed var(--line); border-radius: var(--r); color: var(--muted); text-align: center; }
 .wblock { gap: 10px; }
-.wbkopf { display: flex; align-items: center; gap: 8px; }
+.wbkopf { display: flex; align-items: center; gap: 6px; }
 .wbkopf .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 8px; background: var(--ink); color: var(--bg); flex: none; }
 .wbkopf .fuell { flex: 1; }
 input.bez { width: 100%; min-height: 40px; font-size: 17px; border: 0; border-bottom: 1.5px dashed var(--line); background: none; font-weight: 700; padding: 0 2px; }
 input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .mini { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.wbkopf .mini { padding: 0 8px; }
 .mini.warn { color: var(--warn); }
-.ablauf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .seg { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg.voll { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.seg.voll button { min-height: 44px; padding: 0 4px; }
 .seg button { min-height: 38px; padding: 0 10px; border-radius: 8px; font-weight: 700; font-size: 14px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .wuebung { display: flex; flex-direction: column; gap: 2px; }
 .ukopf { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .runde { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
 .rname { font-size: 14px; margin-top: 4px; }
-.wbfuss { display: flex; gap: 16px; }
 .optionen { display: flex; flex-direction: column; gap: 10px; }
 .option { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--r); background: var(--surface); border: 1.5px solid var(--line); text-align: left; width: 100%; }
 .option b { font-size: 18px; }
@@ -248,11 +307,15 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .zeile.swahl[aria-pressed="true"] { border-color: var(--accent); }
 .sblocks { display: flex; flex-direction: column; gap: 6px; padding: 0 0 4px 12px; }
 .sblock { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
-.sblock .box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line); margin-top: 1px; }
-.sblock[aria-pressed="true"] .box { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); }
+.sblock .box { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--muted); color: transparent; display: grid; place-items: center; }
+.sblock .box svg { width: 18px; height: 18px; }
+.sblock[aria-pressed="true"] .box { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .sblock[aria-pressed="false"] { opacity: .6; }
-.sblock .sub { display: block; font-size: 14px; color: var(--muted); }
+.sblock .inh { flex: 1; min-width: 0; }
+.sblock .ue { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 14px; color: var(--muted); }
+.sblock .ue span:last-child { text-align: right; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 .btn.big { padding: 0 8px; }
 .blockdauer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .blockdauer small { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .blockdauer input { width: 110px; text-align: right; font-family: var(--display); font-weight: 700; font-size: 22px; border: 1.5px solid var(--line); border-radius: 10px; padding: 4px 10px; background: var(--surface); }
@@ -262,7 +325,6 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .vfneu { display: flex; flex-direction: column; gap: 10px; }
 
 /* Wochenüberblick und Auswertung (wie Skizze v5) */
-.sechead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .woche { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .woche > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
 .woche b { font-family: var(--display); font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -273,18 +335,7 @@ input.bez:focus { outline: none; border-bottom-color: var(--accent); }
 .blaettern button { min-height: 44px; font-size: 14px; font-weight: 700; color: var(--accent); justify-self: start; }
 .blaettern button:last-child { justify-self: end; }
 .blaettern button:disabled { color: var(--muted); opacity: .4; }
-.trainiert { margin: 0; }
 .ausw { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-.ausz { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 10px 14px; }
-.ausz + .ausz { border-top: 1px solid var(--line); }
-.ausz.kopf { background: var(--surface-2); }
-.ausz.kopf .nm { font-weight: 700; font-size: 17px; }
-.ausz.sub .nm { padding-left: 12px; }
-.ausz.archiviert, .ausz.archiviert .summen b { color: var(--muted); }
-.ausz .nm small { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
-.summen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; margin-left: auto; font-size: 13px; color: var(--muted); }
-.summen b { font-family: var(--display); font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 3px; }
-.ausz .link { flex-basis: 100%; min-height: 44px; margin: -6px 0; font-size: 14px; text-align: right; }
 
 /* Läufe aus Garmin: Liste der Vorschau */
 .alle summary { color: var(--accent); font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; }

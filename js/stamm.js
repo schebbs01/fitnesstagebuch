@@ -252,13 +252,13 @@ export function anzahlVorlagenMit(uebungId, vorlagen) {
   return (vorlagen || []).filter((v) => (v.bloecke || []).some((b) => (b.uebungen || []).some((x) => x.uebung_id === uebungId))).length;
 }
 
-/** Wo die Übung steckt („3 Einträgen und 1 Vorlage“), oder null, wenn nirgends. */
+/** Wo die Übung steckt („3 Einträgen und 1 Workout“), oder null, wenn nirgends. */
 export function verwendungText(uebungId, bestand) {
   const e = anzahlEintraegeMit(uebungId, bestand.eintraege);
   const v = anzahlVorlagenMit(uebungId, bestand.vorlagen);
   const teile = [];
   if (e) teile.push(`${e} ${e === 1 ? "Eintrag" : "Einträgen"}`);
-  if (v) teile.push(`${v} ${v === 1 ? "Vorlage" : "Vorlagen"}`);
+  if (v) teile.push(`${v} ${v === 1 ? "Workout" : "Workouts"}`);
   return teile.join(" und ") || null;
 }
 

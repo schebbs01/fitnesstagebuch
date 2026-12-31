@@ -56,7 +56,7 @@ export function tagText(datum, heute, gestern) {
  * `name(uebung_id)` liefert den angezeigten Namen der Übung (die versteckte Übung heißt wie ihre Trainingsart).
  * - Grease the Groove: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“
  * - Schnelleintrag: „Push-ups · 50 Wdh“ bzw. „Laufen · 6,2 km · 36:10“
- * - Workout: „Kettlebell A · 3 Übungen · 45:00“ (ohne Namen „Workout“)
+ * - Workout: „Kettlebell A · 3 Übungen · 45:00“ (ohne Namen „Training“)
  */
 export function zeilenText(e, name) {
   const bloecke = e.bloecke || [];
@@ -69,7 +69,7 @@ export function zeilenText(e, name) {
   }
   const ids = new Set();
   for (const b of bloecke) for (const x of b.uebungen || []) ids.add(x.uebung_id);
-  const teile = [e.name || "Workout", `${ids.size} ${ids.size === 1 ? "Übung" : "Übungen"}`];
+  const teile = [e.name || "Training", `${ids.size} ${ids.size === 1 ? "Übung" : "Übungen"}`];
   if (e.dauer_s != null) teile.push(dauerText(e.dauer_s));
   return teile.join(" · ");
 }

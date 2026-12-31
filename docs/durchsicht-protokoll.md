@@ -689,25 +689,40 @@ Anlass: Michas Anmerkungen an Screenshots. Maßstab: Stehen bleibt nur, was an d
 - **Bewusst geblieben:** Hinweise zu Löschen, Wiederherstellen, Import, Abmelden und zum Abwählen von Messgrößen, Texte in leeren Listen, die Beschreibungen der Formate.
 - **Rückmeldung (Micha, 31.12.2026):** sieht erstmal gut aus. **Für Schritt 3 vorgemerkt:** „Vorlagen“ heißt in der App künftig „Workouts“, überall gleich (Reiter in Verwalten, „Neue Vorlage“, „Vorlage bearbeiten“, „Als Vorlage speichern?“, Meldungen).
 
+### 31.12.2026, Optik und Orientierung (Fassung 0.22.0)
+
+Grundlage: Bildschirmskizzen v6 (`01_Design\Bildschirmskizzen\bildschirmskizzen-v6.html`), von Micha mit den Vorschlägen freigegeben („Ja, so bauen“).
+
+- **Entschieden (Micha):** Leiste unten; Schnelleintrag mit vier gleich großen Feldern (Variante A); „Workout“ für den gespeicherten Aufbau, „Training“ für das Gemachte; dritte Kachel wahlweise mit Distanz, Dauer oder Einträgen.
+- **Kachelwert, Schemaversion 4:** neues Feld `startseite_wert` an der Trainingsart, ergänzt mit `distanz_m`, damit sich an bestehenden Kacheln nichts ändert. „Einträge“ zählt Einträge mit mindestens einem gezählten Satz der Trainingsart. „Dauer“ ist die Zeit in den Sätzen, nicht die Trainingsdauer.
+- **Startseite:** „Verwalten“, „Auswertung“ und „Ganzer Verlauf“ entfallen als Knöpfe, sie stehen in der Leiste. Die Leiste fehlt im Training und in Formularen, damit niemand versehentlich hinausspringt.
+- **Knöpfe und Kopfzeile:** Kleine Aktionen haben einen Rahmen. Die Kopfzeile mit „Abbrechen“ bleibt beim Scrollen stehen.
+- **Training erfassen:** Haken als Zeichen (Umriss offen, gefüllt erledigt), Überschriften einmal über den Sätzen, „+ Satz“, „+ Übung“ und „+ Notiz“ in einer Zeile. Im Wechsel stehen Name und Wert nebeneinander; bei zwei Werten steht der Name darüber, weil sonst „12,35 km“ nicht ins Feld passt. Ab drei Werten bekommen die Felder eine eigene Zeile.
+- **Meine Workouts:** unter dem Namen nur die Zahl der Übungen, beim gewählten je Übung eine Zeile, gleiches Gewicht nur einmal („12 kg · 10, 8, ○ Wdh je Seite“).
+- **Verwalten:** Suche, Auswahl nach Trainingsart, eigenes Archiv. Von der Trainingsart führt „Ansehen“ zu ihren Übungen.
+- **Auswertung:** Diagramm der Trainingsdauer, Trainingsarten auf- und zuklappbar.
+- **Abweichungen von der Skizze:** Je Übung steht in der Auswertung „Ansehen“ statt „Verlauf“, weil „Verlauf“ schon in der Leiste steht. „Noch nie gemacht“ fehlt weiter, das hatte Micha für 0.21.0 gestrichen.
+- **Bezeichnungen nur in der Oberfläche geändert.** Gespeicherte Daten, Feldnamen und dieses Protokoll behalten „Vorlage“ und „Workout“.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
 
 - **Angefangene Runde einfacher** (22.12.2026, Micha: später): Wer angefangene Runden ohnehin nachträglich bearbeiten kann, braucht kein eigenes Feld beim Ergebniseintrag. Beim Umbau beachten: „Einzelne Runden ändern“ muss dann auch eine angefangene Runde anlegen können.
 
-- **„Abhaken“ als Haken** statt als Wort (22.12.2026, Micha): für die Optik-Runde.
+- *Erledigt mit 0.22.0:* **„Abhaken“ als Haken** statt als Wort (22.12.2026, Micha): für die Optik-Runde.
 - **Puls aus Garmin zu den Einträgen holen** (22.12.2026, Micha: später). Garmin bietet seit Herbst 2026 doch eine Schnittstelle für Privatanwender ([Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/)), nur lesend, Schlüssel höchstens ein Jahr gültig. Michas Wunsch: Schlüssel in der App eingeben, die App holt und ergänzt den Puls. Hindernis: Garmin lehnt Anfragen von fremden Webseiten ab (Test ohne Schlüssel am 22.12.2026, Antwort 403), die App bräuchte deshalb einen kleinen Vermittlungsdienst. Übungen und Gewichte kommen nie aus Garmin.
 
 *Ideen, die während der Durchsicht auftauchen und zu keinem aktuellen Bereich gehören.*
 
-- **Auswahlfrage bei „Je Seite“ schöner gestalten** (22.12.2026, Micha, in der Runde zu Optik und Layout): „Für welche Einträge gilt das?“ sieht nicht gut aus. Am iPhone stehen die zwei Knöpfe verschieden breit untereinander, und „Speichern“ verdeckt die letzte Zeile des Hinweises.
-- **„Abbrechen“ in der Kopfzeile besser erkennbar machen** (22.12.2026, Micha, in der Runde zu Optik und Layout): Es ist manchmal schwer zu erkennen, und beim Scrollen verschwindet die Kopfzeile ganz.
+- *Erledigt mit 0.22.0:* **Auswahlfrage bei „Je Seite“ schöner gestalten** (22.12.2026, Micha, in der Runde zu Optik und Layout): „Für welche Einträge gilt das?“ sieht nicht gut aus. Am iPhone stehen die zwei Knöpfe verschieden breit untereinander, und „Speichern“ verdeckt die letzte Zeile des Hinweises.
+- *Erledigt mit 0.22.0:* **„Abbrechen“ in der Kopfzeile besser erkennbar machen** (22.12.2026, Micha, in der Runde zu Optik und Layout): Es ist manchmal schwer zu erkennen, und beim Scrollen verschwindet die Kopfzeile ganz.
 - **Timer in der App** (22.12.2026, Micha): Bildschirm anlassen und piepen, solange die App offen ist. Nach den Formaten am iPhone ausprobieren (Ton neben Musik und bei Stummschaltung). Native App verworfen: kostenlos nur 7 Tage gültig, kein Mac, Oberfläche neu.
 - **Freie Messgrößen** (aus Bereich 1): nach Version 0 prüfen, ob sie überhaupt noch eingebaut werden. Bisher fehlt kein Anwendungsfall.
 - *Erledigt mit 0.17.0:* **Neue Bestwerte anzeigen** (aus Bereich 1, für Version 1): Wird ein Bestwert erreicht (meiste Wiederholungen, weiteste Distanz, höchstes Gewicht usw.), soll das je Übung bzw. Aktivität sichtbar werden.
 - **Schlagworte** (aus Bereich 1): erster Anwendungsfall „Kettlebell“ für Kettlebell-Übungen innerhalb von Krafttraining. Später einbauen, wirkt rückwirkend.
-- **Runde zu Optik und Layout nach Etappe B** (28.11.2026, Micha): eigener Durchgang, wenn ein paar Wochen echte Trainings erfasst sind. Bis dahin gilt das Aussehen der Skizze v5. Beobachtungen hier sammeln. Ausnahme: Was die Eingabe schneller oder langsamer macht, wird beim Bau des jeweiligen Bildschirms besprochen. Dazu gehören die beiden folgenden Punkte.
-- **Optik** (aus Bereich 2, in der Runde zu Optik und Layout): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
+- *Erledigt mit 0.22.0:* **Runde zu Optik und Layout nach Etappe B** (28.11.2026, Micha): eigener Durchgang, wenn ein paar Wochen echte Trainings erfasst sind. Bis dahin gilt das Aussehen der Skizze v5. Beobachtungen hier sammeln. Ausnahme: Was die Eingabe schneller oder langsamer macht, wird beim Bau des jeweiligen Bildschirms besprochen. Dazu gehören die beiden folgenden Punkte.
+- *Erledigt mit 0.22.0:* **Optik** (aus Bereich 2, in der Runde zu Optik und Layout): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
 - **Optik** (aus Bereich 4): Zeichen für „beim letzten Mal nicht gemacht“ an einer Satzzeile festlegen. Kurz, kein Text. Darf nicht mit dem Haken oder einer gesperrten Zeile verwechselbar sein.
 - **Grease the Groove mit mehreren Übungen gleichzeitig** (aus Bereich 3): erst, wenn es vorkommt.
 - **Aktivität samt Übungen ausblenden** (aus Bereich 5): erst, wenn das Einzeln-Archivieren der Übungen nervt.
@@ -716,5 +731,5 @@ Anlass: Michas Anmerkungen an Screenshots. Maßstab: Stehen bleibt nur, was an d
 - **Auswertung am PC** (aus Bereich 7): Mit der Spiegelung in Firebase grundsätzlich möglich, erst nach Version 0.
 - **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. *(Überholt am 22.12.2026, siehe oben:)* Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
 - *Erledigt mit 0.18.0:* **Einmalige Übernahme der Läufe aus Garmin:** vorgezogen, frischer Export mit 90 Läufen liegt seit 22.12.2026 vor (siehe „Bau“, Fassung 0.17.0).
-- **Vorschau unter „Meine Workouts“ und „Workout wiederholen“** (22.12.2026, Micha, in der Runde zu Optik und Layout): Alle Sätze einer Übung in einer Textzeile („12 kg · 10 Wdh je Seite, 12 kg · 8 Wdh je Seite, ○“) sind schon bei einer Übung unübersichtlich, bei mehreren reicht das nicht. Andere Darstellung finden, z. B. je Übung eine eigene Zeile mit Name und Satzzahl, gleiches Gewicht nur einmal genannt.
+- *Erledigt mit 0.22.0:* **Vorschau unter „Meine Workouts“ und „Workout wiederholen“** (22.12.2026, Micha, in der Runde zu Optik und Layout): Alle Sätze einer Übung in einer Textzeile („12 kg · 10 Wdh je Seite, 12 kg · 8 Wdh je Seite, ○“) sind schon bei einer Übung unübersichtlich, bei mehreren reicht das nicht. Andere Darstellung finden, z. B. je Übung eine eigene Zeile mit Name und Satzzahl, gleiches Gewicht nur einmal genannt.
 - *Erledigt mit 0.21.0:* **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.

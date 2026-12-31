@@ -79,5 +79,5 @@ test("Zeilentext Workout: Name, Zahl der Übungen, Trainingsdauer", () => {
   const w = { id: "w", art: "workout", status: "fertig", datum: "2026-11-28", name: "Kettlebell A", dauer_s: 2700,
     bloecke: [{ uebungen: [{ uebung_id: "u-push" }, { uebung_id: "u-getup" }] }, { uebungen: [{ uebung_id: "u-push" }] }] };
   assert.equal(v.zeilenText(w, name), "Kettlebell A · 2 Übungen · 45:00");
-  assert.equal(v.zeilenText({ ...w, name: undefined, dauer_s: undefined }, name), "Workout · 2 Übungen");
+  assert.equal(v.zeilenText({ ...w, name: undefined, dauer_s: undefined }, name), "Training · 2 Übungen");
 });

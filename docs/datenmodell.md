@@ -14,6 +14,7 @@ Stand: 26.11.2026. Grundlage für den Bau von Version 0. Beschreibt, was die App
 - **Laufendes Workout** ist ein normaler Eintrag mit `status` = `laufend`. Offene Zeilen werden mitgespeichert.
 - **Abhaken mit Uhrzeit** (`abgehakt_am`). Daraus berechnet die App die Blockdauer bei Klassisch und Frei.
 - **Ablauf am Block:** `nacheinander` oder `im_wechsel`.
+- **Bezeichnungen in der App** (31.12.2026): Der gespeicherte Aufbau heißt dort „Workout“, das laufende oder gemachte „Training“. In diesem Dokument und in den Feldnamen heißt der Aufbau weiter „Vorlage“ und das Gemachte „Workout“ (`art: "workout"`). Aus „Als Vorlage speichern?“ wird in der App also „Als Workout speichern?“.
 - **Vorlagen:** Name optional, Entstehung nur auf ausdrückliche Wahl, Aufbau als Liste geplanter Zeilen, Werte beim Start vom letzten Durchlauf.
 - **Gestrichen für Version 0:** freie Messgrößen, `tempo_mindestdistanz_m`, `je_seite` pro Eintrag änderbar, `rahmen`, `ergebnis_block`, `runde`, `vorgabe`, `zusatzdaten`, `quelle`, `externe_id`, `archiviert` an der Trainingsart, `vorlage_id` am Block, Feld `schnelleintrag`. Was davon später kommt, steht im Anhang (Abschnitt 17).
 
@@ -141,7 +142,7 @@ Regeln:
 - **`je_seite` ändern:** Der Schalter heißt „Einseitige Übung“ (31.12.2026), an den Werten steht weiter „je Seite“. Hat die Übung Einträge, fragt die App „Nur für neue Einträge“ oder „Auch für die bisherigen N Einträge“. Bei „auch bisherige“ ändert sie `je_seite` in allen Übungen im Block, die auf diese Übung verweisen. Vorher legt sie eine Vollkopie an (Anlass „vor Ändern von ‚je Seite‘“), das braucht Netz; ohne Kopie ändert sie nichts. N zählt die Einträge mit dem alten Wert; gibt es keine, entfällt die Frage. Ein angelegtes, noch nicht gestartetes Workout bekommt immer den neuen Wert (ergänzt 22.12.2026).
 - **Hinweis im Formular:** „Umbenennen und Wechsel der Trainingsart wirken sich auf alle bisherigen und zukünftigen Einträge aus.“
 - **Löschen:** ein Knopf „Löschen“ mit Rückfrage. Ohne Einträge und ohne Verwendung in einer Vorlage (auch einer archivierten) wird die Übung wirklich gelöscht, sonst archiviert. Die Meldung sagt, was passiert ist.
-- **Archivierte Übungen** stehen in der Verwaltung am Ende ihrer Gruppe mit „Wieder einblenden“. Sie fehlen in allen Auswahllisten, bleiben aber in Vorlagen erhalten und zählen in der Auswertung (grau mit „archiviert“).
+- **Archivierte Übungen** stehen in der Verwaltung unter der Übungsliste in einem eigenen Archiv mit „Wieder einblenden“ (31.12.2026). Die Suche findet auch sie. Sie fehlen in allen Auswahllisten, bleiben aber in Vorlagen erhalten und zählen in der Auswertung (grau mit „archiviert“).
 
 ## 8. Eintrag
 
@@ -425,7 +426,7 @@ Die Blockdauer dient in Version 0 nur der Anzeige.
   - *Distanz, Dauer oder Einträge* der Trainingsart mit `auf_startseite`, je nach `startseite_wert`. Die Kachel trägt deren Namen. Ohne eine solche Trainingsart entfällt die Kachel.
   - Archivierte Übungen zählen mit, ohne Kennzeichnung.
 - **„Zuletzt“:** drei Einträge, jede Zeile antippbar mit beschriftetem Weg, dazu ein beschrifteter Weg zur ganzen Verlaufsliste.
-- **Knopf „Auswertung“.**
+- **Leiste unten** (31.12.2026): Heute, Verlauf, Auswertung, Verwalten. Sie steht nur in diesen vier Bereichen, nicht im Training und nicht in Formularen.
 - **Sicherungszeile** (Abschnitt 13).
 
 ### Verlaufsliste
@@ -435,7 +436,8 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 ### Summentabelle
 
 - Umschalter **Monat / Jahr**, Wechsel mit ‹ November 2026 › bzw. ‹ 2026 ›.
-- Kopfzeile: „Trainiert: 14:30 Std. · 18 Einträge“.
+- Oben ein Diagramm der **Trainingsdauer** (31.12.2026, statt „Trainiert: …“): im Monat ein Balken je Tag, im Jahr einer je Monat, dazu Summe und Zahl der Einträge. Summe von `dauer_s` aller fertigen Einträge.
+- Die Übungen je Trainingsart sind zugeklappt und lassen sich mit „Übungen zeigen“ öffnen (31.12.2026).
 - Je Trainingsart eine Summenzeile (Wiederholungen, Distanz, Dauer im Satz), darunter eingerückt ihre Übungen. Eine eigenständige Trainingsart steht als eine Zeile.
 - Spalten nur für Messgrößen, die die Übung hat. Höchstgewicht nur je Übung. Bei Distanz und Dauer zusätzlich **Tempo** (min/km) aus den Summen. Bei Intervallläufen enthält es die Trabpausen.
 - Das Tempo rechnet nur mit Durchgängen, die Distanz **und** Dauer haben (ergänzt 22.12.2026). Ein Lauf ohne Zeit machte es sonst zu schnell.
@@ -444,7 +446,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 
 ### Bestwerte und Verlauf je Übung (ergänzt 22.12.2026, vorgezogen aus Version 1)
 
-- **Weg:** In der Summentabelle trägt jede Übung „Bestwerte und Verlauf“, eine eigenständige Trainingsart an ihrer Zeile. Oben stehen die Diagramme, darunter die Bestwerte, dann „Alle Einträge ansehen“ (neueste zuerst, je Eintrag nur die Summe, mit „Bearbeiten“).
+- **Weg:** In der Summentabelle trägt jede Übung „Ansehen“ (31.12.2026), eine eigenständige Trainingsart an ihrer Zeile. Oben stehen die Diagramme, darunter die Bestwerte, dann „Alle Einträge ansehen“ (neueste zuerst, je Eintrag nur die Summe, mit „Bearbeiten“).
 - **Je Messgröße der Übung ein Diagramm** (Micha), dazu Tempo, wenn Distanz und Dauer erfasst werden. Wiederholungen, Distanz und Dauer als Balken mit der Summe je Abschnitt, Gewicht (Höchstgewicht) und Tempo als Linie über die Abschnitte, in denen trainiert wurde. Nie zwei Maßstäbe in einem Diagramm. Beim Tempo ist oben schneller.
 - **Zeiträume:** Woche (7 Tage), Monat (31 Tage), 6 Monate (26 Wochen, ein Balken je Woche Montag bis Sonntag), Jahr (12 Kalendermonate). Der letzte endet heute, „Früher“ und „Später“ blättern um ganze Zeiträume. Geöffnet wird der Monat; liegt darin nichts, der kürzeste längere mit Werten.
 - **Die große Zahl** gilt für den ganzen Zeitraum: Summe, Höchstgewicht oder Tempo über alle Strecken. Antippen eines Abschnitts zeigt dessen Wert in allen Diagrammen. Gerechnet wird mit der einen Summenregel.

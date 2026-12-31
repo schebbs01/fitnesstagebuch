@@ -24,7 +24,7 @@ export const laufendesWorkout = (eintraege) => eintraege.find((e) => e.art === "
  * Blöcken des Entwurfs; deren Zeilen sind alle offen. Läuft schon eins, Fehler (nur eins gleichzeitig).
  */
 export function planeWorkoutStart({ datum, bloecke = [], vorlage_id = null, abgewaehlt = null, name = "" }, eintraege, { zeit, neueId }) {
-  if (laufendesWorkout(eintraege)) throw new Error("Es läuft schon ein Workout.");
+  if (laufendesWorkout(eintraege)) throw new Error("Es läuft schon ein Training.");
   if (!datum) throw new Error("Bitte einen Tag angeben.");
   const offen = nummeriere(kopie(bloecke)).map((b) => ({ ...b, uebungen: nummeriere(b.uebungen || []).map((x) => ({
     ...x, durchgaenge: (x.durchgaenge || []).map((d) => ({ ...d, abgehakt_am: null })) })) }));
@@ -393,6 +393,20 @@ export function blockzeitUebernehmen(e, blockId, jetztMs = Date.now()) {
 
 /** Messgrößen einer Übung im Block, in der festen Reihenfolge (für Zeilen und Plan). */
 export const messgroessenVon = (uebung, x) => ordneMessgroessen(uebung?.messgroessen || Object.keys(x?.durchgaenge?.[0]?.werte || {}));
+
+/**
+ * Kurzform für die Vorschau: gleiches Gewicht nur einmal, „12 kg · 10, 8, ○ Wdh je Seite“.
+ * „○“ steht für einen beim letzten Mal nicht gemachten Satz (`zuletzt_offen`). `einText` schreibt einen einzelnen Satz.
+ */
+export function satzUebersicht(saetze, einText) {
+  const da = saetze.filter((w) => !w.zuletzt_offen), gewicht = da[0]?.gewicht_kg ?? null;
+  const text = (w) => (w.zuletzt_offen ? "○" : einText(w));
+  const nurZahlen = da.length > 0 && da.every((w) => w.wiederholungen != null && w.distanz_m == null && w.dauer_s == null && (w.gewicht_kg ?? null) === gewicht);
+  if (!nurZahlen || new Set(saetze.map(text)).size === 1) return letztesMalText({ saetze }, text);
+  // Der erste Satz liefert Gewicht und Endung („12 kg · 10 Wdh je Seite“), an die Stelle seiner Zahl kommen alle.
+  const zahlen = saetze.map((w) => (w.zuletzt_offen ? "○" : w.wiederholungen)).join(", ");
+  return einText(da[0]).replace(`${da[0].wiederholungen} Wdh`, `${zahlen} Wdh`);
+}
 
 /** Kurzer Text zu den Werten vom letzten Mal: „3 × 10 · 16 kg“ bzw. „10, 8, 6“. */
 export function letztesMalText(l, werteText) {

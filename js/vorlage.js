@@ -230,7 +230,7 @@ export function planeNeueVorlage(geplant, eintrag, name, { zeit, neueId }) {
  */
 export function planeVorlageAktualisieren(v, geplant, eintrag, { zeit, neueId }) {
   const quelle = (geplant.bloecke || []).filter((b) => (b.uebungen || []).length);
-  if (!quelle.length) throw new Error("Das Workout hat keinen Block.");
+  if (!quelle.length) throw new Error("Das Training hat keinen Block.");
   const alt = (v.bloecke || []).map((b) => b.id);
   const idJeBlock = new Map(quelle.map((b) => [b.id, alt.includes(b.vorlage_block_id) ? b.vorlage_block_id : neueId()]));
   const bloecke = quelle.map((b) => vorlagenBlock(b, idJeBlock.get(b.id), neueId));

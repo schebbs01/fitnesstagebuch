@@ -93,3 +93,18 @@ test("Zeitraum beim Öffnen: der kürzeste ab Monat, in dem etwas liegt", () => 
   const a = (...tage) => di.anfangsZeitraum(u("wiederholungen"), tage.map((t) => e(t, [d({ wiederholungen: 1 })])), HEUTE);
   assert.deepEqual([a(), a("2026-12-01"), a("2026-09-01"), a("2026-02-01"), a("2021-02-01")], ["monat", "monat", "halbjahr", "jahr", "jahr"]);
 });
+
+test("Trainingsdauer: ein Balken je Tag oder Monat, nur fertige Einträge, Summe wie in der Auswertung", () => {
+  const es = [["2026-12-01", 1800], ["2026-12-01", 600], ["2026-12-31", 3600], ["2026-11-30", 900], ["2027-01-01", 999]].map(([datum, dauer_s]) => ({ status: "fertig", datum, dauer_s, bloecke: [] }));
+  es.push({ status: "laufend", datum: "2026-12-02", dauer_s: 500 }, { status: "fertig", datum: "2026-12-03", bloecke: [] });
+  const m = di.trainingsdauerDiagramm(es, "2026-12");
+  assert.equal(m.spalten.length, 31);
+  assert.deepEqual([m.diagramm.werte[0], m.diagramm.werte[1], m.diagramm.werte[2], m.diagramm.werte[30], m.diagramm.gesamt], [2400, null, null, 3600, 6000]);
+  assert.equal(m.diagramm.text(m.diagramm.gesamt), "1:40 Std.");
+  assert.deepEqual(m.spalten.filter((s) => s.achse).map((s) => s.achse), ["1.", "8.", "15.", "22.", "29."]);
+  const j = di.trainingsdauerDiagramm(es, "2026");
+  assert.deepEqual([j.spalten.length, j.diagramm.werte[10], j.diagramm.werte[11], j.diagramm.gesamt], [12, 900, 6000, 6900]);
+  assert.equal(j.spalten[1].bis, "2026-02-28");
+  assert.equal(di.trainingsdauerDiagramm([], "2028-02").spalten.length, 29);
+  assert.equal(di.trainingsdauerDiagramm([], "2028-02").diagramm.gesamt, null);
+});

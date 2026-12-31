@@ -38,6 +38,7 @@ const st = {
   verlaufY: 0,                // Scrollstand der Verlaufsliste, damit man nach dem Bearbeiten an derselben Stelle landet
   ue: null,                   // Seite einer Übung: { id, y (Scrollstand), auswY (Scrollstand der Auswertung) }
   reiter: "uebungen",         // Verwalten: uebungen | trainingsarten | vorlagen | sicherung
+  uf: { suche: "", ta: "", archiv: false }, // Übungsliste: Suche, Trainingsart, Archiv aufgeklappt
   form: null,                 // offenes Formular für Übung oder Trainingsart (siehe „Formulare“)
   dauerhaft: true,
   abmeldenFragen: false,
@@ -82,7 +83,7 @@ let dateiLesen = null; // läuft gerade das Einlesen einer gewählten Datei? Dan
 /** Was den Neustart überleben muss: alles, was nur im Speicher der Seite liegt und nicht in Firestore. */
 function zustandZumMerken(nachholen) {
   return {
-    ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter,
+    ansicht: st.ansicht, herkunft: st.herkunft, verlaufY: st.ansicht === "verlauf" ? window.scrollY : st.verlaufY, reiter: st.reiter, uf: st.uf,
     form: st.form, wh: st.wh, schnell: st.schnell, bearb: st.bearb, gtgAndere: st.gtgAndere, workout: st.workout, start: st.start, ausw: st.ausw, ue: st.ue, gi: st.gi,
     kopieVorUmstellung, nachholen,
   };
@@ -143,7 +144,7 @@ function setzeZustandFort(u) {
   const z = neu.entpackeZustand(wiederaufnahme, { uid: u.uid, jetztMs: Date.now() });
   wiederaufnahme = null;
   if (!z) return;
-  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw", "ue", "gi"]) if (z[k] !== undefined) st[k] = z[k];
+  for (const k of ["ansicht", "herkunft", "verlaufY", "reiter", "uf", "form", "wh", "schnell", "bearb", "gtgAndere", "workout", "start", "ausw", "ue", "gi"]) if (z[k] !== undefined) st[k] = z[k];
   if (z.kopieVorUmstellung) kopieVorUmstellung = z.kopieVorUmstellung;
   nachzuholen = z.nachholen;
   const dateiFehlt = !!st.wh?.dateiFehlt;
@@ -277,8 +278,7 @@ function sicherungsZeile() {
 
 function vHeute() {
   return `
-  <header class="hrow"><div><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : st.nutzer.email === TESTKONTO ? " · Testkonto" : ""}</div><h1>Heute</h1></div>
-    <button class="ghost" data-a="verwalten">Verwalten</button></header>
+  <header><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : st.nutzer.email === TESTKONTO ? " · Testkonto" : ""}</div><h1>Heute</h1></header>
   ${schemaHinweis()}
   ${gtgKarte()}
   ${vWoche()}
@@ -296,12 +296,12 @@ function heuteKnoepfe() {
   const schnell = `<button class="btn big secondary" data-a="schnellOeffnen" ${bereit ? "" : "disabled"}>Schnelleintrag</button>`;
   const lw = st.geladen.has("eintraege") ? laufendes() : null;
   if (lw) {
-    if (wo.istBeendet(lw)) return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">Workout beendet, noch nicht gespeichert</span>
+    if (wo.istBeendet(lw)) return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">Training beendet, noch nicht gespeichert</span>
       <b>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Abschließen</span></button>${schnell}`;
     const vg = vVergessen(lw);
     if (vg) return vg + schnell;
     const p = wo.istPausiert(lw);
-    return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">${p ? "Workout pausiert" : "Workout läuft"}</span>
+    return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">${p ? "Training pausiert" : "Training läuft"}</span>
       <b data-uhr>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Fortsetzen</span></button>${schnell}`;
   }
   const ew = st.nutzer ? entwurf() : null;
@@ -311,8 +311,12 @@ function heuteKnoepfe() {
       <b>${z} ${z === 1 ? "Block" : "Blöcke"}</b></span><span class="btn primary">Öffnen</span></button>
       <div class="row2">${schnell}<button class="btn big secondary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button></div>`;
   }
-  return `${schnell}<button class="btn big primary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button>`;
+  return `<div class="row2">${schnell}<button class="btn big primary" data-a="workoutStartseite" ${bereit ? "" : "disabled"}>Workout starten</button></div>`;
 }
+
+/** Feste Leiste unten: die vier Bereiche der App. Nicht im Training und nicht in Formularen. */
+const BEREICHE = [["heute", "Heute"], ["verlauf", "Verlauf"], ["auswertung", "Auswertung"], ["verwalten", "Verwalten"]];
+const vLeiste = () => `<nav class="leiste" aria-label="Bereiche">${BEREICHE.map(([a, name]) => `<button data-a="${a}" ${st.ansicht === a ? `aria-current="page"` : ""}>${name}</button>`).join("")}</nav>`;
 
 // ---------- „Zuletzt“ und Verlaufsliste (Datenmodell, Abschnitt 12) ----------
 // Jede Zeile trägt den beschrifteten Weg „Bearbeiten“. Schnelleintrag öffnet sein Formular,
@@ -332,8 +336,7 @@ function vZuletzt() {
   if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return `<p class="small">Lädt …</p>`;
   const liste = verlauf.zuletzt(st.bestand.eintraege);
   if (!liste.length) return `<p class="small">Noch keine Einträge.</p>`;
-  return `<div class="zeilen">${liste.map(verlaufZeile).join("")}</div>
-    <button class="link" style="align-self:flex-start" data-a="verlauf">Ganzer Verlauf</button>`;
+  return `<div class="zeilen">${liste.map(verlaufZeile).join("")}</div>`;
 }
 
 // ---------- Wochenüberblick und Auswertung (Datenmodell, Abschnitt 12; Etappe D, Teilschritt 1) ----------
@@ -357,34 +360,40 @@ function vWoche() {
     kacheln = kachel(String(w.anzahl), "", w.anzahl === 1 ? "Eintrag" : "Einträge") + kachel(t.zahl, t.einheit, "Trainingsdauer") +
       (w.kachel ? kachel(...kachelTeile(w.kachel), w.kachel.name) : "");
   }
-  return `<section class="sec"><div class="sechead"><span class="eyebrow">Diese Woche</span><button class="ghost" data-a="auswertung" ${w ? "" : "disabled"}>Auswertung</button></div>
+  return `<section class="sec"><span class="eyebrow">Diese Woche</span>
     <div class="woche">${kacheln}</div></section>`;
 }
 
 /** Summen einer Zeile, nur was die Übung erfasst: Wdh, Distanz, Übungszeit, Tempo, Höchstgewicht. */
 function summenText(s) {
-  const o = [], wert = (zahl, einheit) => o.push(`<span><b>${esc(zahl)}</b>${esc(einheit)}</span>`);
-  if (s.wiederholungen) wert(ein.zahlText(s.wiederholungen), "Wdh");
-  if (s.distanz_m) wert(...distanzTeile(s.distanz_m));
-  if (s.dauer_s) wert(ein.dauerText(s.dauer_s), "Übungszeit");
   const tempo = ein.tempoText(s.tempo_dauer_s, s.tempo_distanz_m);
-  if (tempo) wert(tempo, "min/km");
-  if (s.hoechstgewicht) wert(ein.zahlText(s.hoechstgewicht), "kg max.");
-  return `<span class="summen">${o.join("") || "–"}</span>`;
+  return [
+    s.wiederholungen && `${ein.zahlText(s.wiederholungen)} Wdh`,
+    s.distanz_m && ein.distanzText(s.distanz_m),
+    s.dauer_s && ein.dauerText(s.dauer_s) + (s.distanz_m ? "" : " Übungszeit"),
+    tempo && `${tempo} min/km`,
+    s.hoechstgewicht && `höchstens ${ein.zahlText(s.hoechstgewicht)} kg`,
+  ].filter(Boolean).join(" · ") || "–";
 }
 
 function vAuswertung() {
-  const kopf = `<header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Auswertung</h2><span></span></header>`;
-  if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p>`;
+  const kopf = `<header class="bar"><span></span><h2>Auswertung</h2><span></span></header>`;
+  if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p><div class="spacer"></div>`;
   const z = st.ausw, bl = aw.blaettern(z.art, z.monat, heute(), st.bestand.eintraege);
-  const t = aw.summentabelle(st.bestand, bl.zeitraum), td = aw.trainingsdauerTeile(t.dauer_s);
-  const zeile = (name, s, klasse, archiviert, id) => `<div class="ausz ${klasse}${archiviert ? " archiviert" : ""}"><span class="nm">${esc(name)}${archiviert ? " <small>archiviert</small>" : ""}</span>${summenText(s)}${id ? `<button class="link" data-a="uebungOeffnen" data-id="${esc(id)}" aria-label="Bestwerte und Verlauf: ${esc(name)}">Bestwerte und Verlauf</button>` : ""}</div>`;
+  const t = aw.summentabelle(st.bestand, bl.zeitraum), td = di.trainingsdauerDiagramm(st.bestand.eintraege, bl.zeitraum);
+  const zeile = (name, s, klasse, archiviert, id) => `<button class="zeile ${klasse}" data-a="uebungOeffnen" data-id="${esc(id)}" aria-label="Bestwerte und Verlauf: ${esc(name)}"><span class="stack"><b>${esc(name)}${archiviert ? " <small>archiviert</small>" : ""}</b><span class="sub">${esc(summenText(s))}</span></span><span class="go">Ansehen</span></button>`;
+  const gruppe = (g) => {
+    if (g.einzeln) return zeile(g.name, g.summe, "kopf", g.archiviert, g.uebung_id);
+    const auf = (z.auf || []).includes(g.id);
+    return `<button class="zeile kopf" data-a="auswGruppe" data-id="${esc(g.id)}" aria-expanded="${auf}"><span class="stack"><b>${esc(g.name)}</b><span class="sub">${esc(summenText(g.summe))}</span></span><span class="go">${auf ? "Übungen ausblenden" : "Übungen zeigen"}</span></button>
+      ${auf ? g.uebungen.map((u) => zeile(u.name, u, "unter", u.archiviert, u.id)).join("") : ""}`;
+  };
   const nav = (r, text) => `<button data-a="auswBlaettern" data-v="${esc(r.ziel || "")}" ${r.ziel ? "" : "disabled"}>${text}</button>`;
   return `${kopf}
   <div class="tabs"><button data-a="auswArt" data-v="monat" aria-pressed="${z.art === "monat"}">Monat</button><button data-a="auswArt" data-v="jahr" aria-pressed="${z.art === "jahr"}">Jahr</button></div>
   <div class="blaettern">${nav(bl.zurueck, `‹ ${esc(bl.zurueck.text)}`)}<b>${esc(bl.titel)}</b>${nav(bl.weiter, `${esc(bl.weiter.text)} ›`)}</div>
-  <p class="trainiert">Trainiert: <b>${td.zahl} ${td.einheit}</b> · <b>${t.anzahl}</b> ${t.anzahl === 1 ? "Eintrag" : "Einträge"}</p>
-  ${t.gruppen.map((g) => `<section class="ausw">${zeile(g.name, g.summe, "kopf", g.archiviert, g.uebung_id)}${g.uebungen.map((u) => zeile(u.name, u, "sub", u.archiviert, u.id)).join("")}</section>`).join("")
+  ${diagramm(td.diagramm, td.spalten, { wahl: z.wahl ?? null, aktion: "auswWahl", gesamtText: mehrzahl(t.anzahl, "Eintrag", "Einträge") })}
+  ${t.gruppen.map((g) => `<section class="block-liste">${gruppe(g)}</section>`).join("")
     || `<p class="small">In diesem Zeitraum gibt es keine Sätze.</p>`}
   <div class="spacer"></div>`;
 }
@@ -407,7 +416,7 @@ function vUebung() {
   return `${kopf}
   <div class="tabs">${di.ZEITRAEUME.map(([v, name]) => `<button data-a="ueZeitraum" data-v="${v}" aria-pressed="${v === art}">${name}</button>`).join("")}</div>
   <div class="blaettern spanne"><button data-a="ueBlaettern" data-v="1" ${frueher ? "" : "disabled"}>‹ Früher</button><b>${esc(di.spanneText(spalten[0].von, spalten.at(-1).bis))}</b><button data-a="ueBlaettern" data-v="-1" ${n ? "" : "disabled"}>Später ›</button></div>
-  ${di.diagramme(u, es, spalten).map((x) => diagramm(x, spalten)).join("")}
+  ${di.diagramme(u, es, spalten).map((x) => diagramm(x, spalten, { wahl: st.ue.wahl, aktion: "ueWahl" })).join("")}
   <p class="small">Antippen zeigt die Werte für ${{ halbjahr: "diese Woche", jahr: "diesen Monat" }[art] || "diesen Tag"}.</p>
   ${best ? `<section class="sec"><div class="eyebrow">Bestwerte</div><div class="ausw">${best}</div></section>` : ""}
   ${tage ? `<button class="btn secondary" data-a="ueAlle">Alle Einträge ansehen</button>` : ""}
@@ -417,7 +426,7 @@ function vUebung() {
 /** Alle Einträge mit der Übung, neueste zuerst, je Eintrag nur die Summe. */
 function uebungEintraege(u, tag) {
   const zeilen = bw.verlaufJeUebung(u, st.bestand.eintraege).map((z) => {
-    const wo_ = z.eintrag.art === "gtg" ? "Grease the Groove" : z.eintrag.art === "workout" ? z.eintrag.name || "Workout" : "";
+    const wo_ = z.eintrag.art === "gtg" ? "Grease the Groove" : z.eintrag.art === "workout" ? z.eintrag.name || "Training" : "";
     const sub = [tag(z.eintrag.datum), wo_, z.saetze > 1 ? `${z.saetze} Sätze` : "", z.tempo ? `${z.tempo} min/km` : ""].filter(Boolean).join(" · ");
     return `<button class="zeile" data-a="eintragOeffnen" data-id="${esc(z.eintrag.id)}"><span class="stack"><b>${esc(z.text)}</b><span class="sub">${esc(sub)}</span>${z.bestwert ? `<span class="marke">Bestwert</span>` : ""}</span><span class="go">Bearbeiten</span></button>`;
   }).join("");
@@ -426,12 +435,12 @@ function uebungEintraege(u, tag) {
 }
 
 /** Ein Diagramm. Die Spalten darüber sind Knöpfe: Der angetippte Abschnitt steht in allen Diagrammen oben als Zahl. */
-function diagramm(x, spalten) {
-  const wahl = st.ue.wahl ?? null, zahl = wahl == null ? x.gesamt : x.werte[wahl];
+function diagramm(x, spalten, { wahl = null, aktion, gesamtText }) {
+  const zahl = wahl == null ? x.gesamt : x.werte[wahl];
   const B = 300, H = 120, breit = B / spalten.length, a = x.achse;
   const mitte = (i) => (i + 0.5) * breit;
   const y = (v) => { const t = (v - a.min) / (a.max - a.min); return 6 + (H - 6) * (x.umgekehrt ? t : 1 - t); };
-  const kopf = `<div class="dkopf"><span class="nm">${esc(x.name)}</span><b>${zahl == null ? "–" : esc(x.text(zahl))}</b><span class="sub">${wahl == null ? (x.groesse === "tempo" ? "Durchschnitt im Zeitraum" : "im ganzen Zeitraum") : esc(spalten[wahl].titel)}</span></div>`;
+  const kopf = `<div class="dkopf"><span class="nm">${esc(x.name)}</span><b>${zahl == null ? "–" : esc(x.text(zahl))}</b><span class="sub">${wahl == null ? esc(gesamtText || (x.groesse === "tempo" ? "Durchschnitt im Zeitraum" : "im ganzen Zeitraum")) : esc(spalten[wahl].titel)}</span></div>`;
   if (!a) return `<section class="karte dia">${kopf}<p class="small">In diesem Zeitraum nichts erfasst.</p></section>`;
   const blass = (i) => (wahl != null && wahl !== i ? ` class="blass"` : "");
   const balken = (v, i) => {
@@ -443,7 +452,7 @@ function diagramm(x, spalten) {
     : `<polyline points="${punkte.map(([v, i]) => `${mitte(i)},${y(v)}`).join(" ")}"/>${punkte.map(([v, i]) => `<circle${blass(i)} cx="${mitte(i)}" cy="${y(v)}" r="4"/>`).join("")}`;
   return `<section class="karte dia">${kopf}
     <div class="plot"><svg viewBox="0 0 ${B} ${H + 2}" aria-hidden="true">${a.marken.map((m) => `<line x1="0" x2="${B}" y1="${y(m.wert)}" y2="${y(m.wert)}"/>`).join("")}${inhalt}</svg>
-      <div class="spalten">${spalten.map((s, i) => `<button data-a="ueWahl" data-v="${i}" aria-pressed="${wahl === i}" aria-label="${esc(`${s.titel}: ${x.werte[i] == null ? "nichts erfasst" : x.text(x.werte[i])}`)}"></button>`).join("")}</div>
+      <div class="spalten">${spalten.map((s, i) => `<button data-a="${aktion}" data-v="${i}" aria-pressed="${wahl === i}" aria-label="${esc(`${s.titel}: ${x.werte[i] == null ? "nichts erfasst" : x.text(x.werte[i])}`)}"></button>`).join("")}</div>
       <div class="ymarken" aria-hidden="true">${a.marken.map((m) => `<span style="top:${(y(m.wert) / (H + 2)) * 100}%">${esc(m.text)}</span>`).join("")}</div>
       <div class="xmarken" aria-hidden="true">${spalten.map((s, i) => (s.achse ? `<span style="left:${(mitte(i) / B) * 100}%">${esc(s.achse)}</span>` : "")).join("")}</div></div></section>`;
 }
@@ -455,7 +464,7 @@ function vVerlauf() {
     : !gruppen.length ? `<p class="small">Noch keine Einträge.</p>`
     : gruppen.map((g) => `<div class="ghead">${esc(g.titel)}</div>${g.eintraege.map(verlaufZeile).join("")}`).join("");
   return `
-  <header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Verlauf</h2><span></span></header>
+  <header class="bar"><span></span><h2>Verlauf</h2><span></span></header>
   <div class="zeilen">${inhalt}</div>
   <div class="spacer"></div>`;
 }
@@ -655,10 +664,9 @@ function vSchnell() {
   // Feste Reihenfolge, damit kein Knopf unter dem Finger wegrutscht: zuletzt benutzt, dann nach letzter Verwendung,
   // dann nach Name. Eine über die Suche gewählte Übung kommt als letzter Knopf dazu.
   const reihe = [s.zuletzt, ...ein.zuletztBenutzt(st.bestand.eintraege), ...[...alle].sort((a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de-DE")).map((x) => x.id)];
-  const knoepfe = [...new Set(reihe)].filter((id) => id && alle.some((x) => x.id === id)).slice(0, 5);
-  if (s.uebung_id && !knoepfe.includes(s.uebung_id)) knoepfe.splice(4, 1, s.uebung_id);
-  const chips = knoepfe.map((id) => chip("qWahl", id, id === s.uebung_id, esc(anzeigeName(uebungMit(id))) + (id === s.zuletzt ? " <small>zuletzt</small>" : ""), `data-id="${esc(id)}"`)).join("");
-  const tagChip = (v, l) => chip("qTag", v, s.tag === v, l);
+  const knoepfe = [...new Set(reihe)].filter((id) => id && alle.some((x) => x.id === id)).slice(0, 4);
+  if (s.uebung_id && !knoepfe.includes(s.uebung_id)) knoepfe.splice(3, 1, s.uebung_id);
+  const kacheln = knoepfe.map((id) => `<button class="kachel" data-a="qWahl" data-id="${esc(id)}" aria-pressed="${id === s.uebung_id}">${esc(anzeigeName(uebungMit(id)))}</button>`).join("");
   const mg = schnellMessgroessen(s, u);
   // Ein gespeicherter Eintrag behält sein eigenes „je Seite“, auch wenn die Übung inzwischen anders steht.
   const gespeichert = s.bearbeitet && st.bestand.eintraege.find((e) => e.id === s.bearbeitet)?.bloecke?.[0]?.uebungen?.[0];
@@ -679,23 +687,23 @@ function vSchnell() {
   // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
   return `
   <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>${s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag"}</h2><span></span></header>
-  <div class="feld"><span class="lbl">Was?</span>
-    ${chips ? `<div class="chips">${chips}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
+  <div class="feld"><span class="lbl">Übung</span>
+    ${kacheln ? `<div class="kacheln">${kacheln}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
     <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
     <div class="zeilen" id="q-treffer">${schnellTreffer()}</div></div>
   ${u ? `<div class="grossfelder">${mg.map(feld).join("")}</div>
     ${mg.includes("distanz_m") && mg.includes("dauer_s") ? `<p class="tempo" id="q-tempo">${tempoHtml()}</p>` : ""}
     <p class="fehler" id="q-fehler">${esc(p.fehler || "")}</p>
     <button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.gtg ? "Grease the Groove starten" : "Speichern"}</button>
-    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, gtgGesperrt) : ""}
-    ${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+    ${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span>${tagWahl("qTag", s.tag)}
       ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
       ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
-        : `<button class="link" style="align-self:flex-start" data-a="qNotiz">+ Notiz</button>`}`}` : ""}
+        : `<button class="link" data-a="qNotiz">+ Notiz</button>`}`}
+    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, gtgGesperrt) : ""}` : ""}
   ${s.bearbeitet ? (s.loeschFrage
     ? `<div class="hinweis"><span>Diesen Schnelleintrag wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="qLoeschen">Löschen</button><button class="btn secondary" data-a="qLoeschNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:flex-start" data-a="qLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Schnelleintrag löschen</button>`) : ""}
+    : `<button class="link warn" data-a="qLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Schnelleintrag löschen</button>`) : ""}
   <div class="spacer"></div>`;
 }
 
@@ -830,25 +838,32 @@ function pruefeBearbeiten() {
 
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
+const HAKEN = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+/** Überschriften einmal über den Satzzeilen einer Übung. */
+const satzKopf = (mg, ohneHaken = false) => `<div class="satzkopf${ohneHaken ? " plan" : ""}${mg.length > 2 ? " viele" : ""}" aria-hidden="true">${mg.map((k) => `<span>${mg.length > 1 && k === "wiederholungen" ? "Wdh" : esc(stamm.MESSGROESSE_NAME[k])}</span>`).join("")}</div>`;
+
 /**
  * Eine Satzzeile mit Werten, Haken und Satzmenü „…“. Gemeinsam für Bearbeiten (Aktionen „b…“) und das laufende
  * Workout (Aktionen „w…“). `felder`: getippte Werte je Zeile; fehlt eine Zeile dort, zeigt sie ihre gespeicherten Werte.
  */
-function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false, ohneAufw = false, loeschen = "Satz löschen" }) {
+function vSatzZeile(d, nr, mg, { felder, menue, p, name = "", ohneHaken = false, ohneAufw = false, loeschen = "Satz löschen" }) {
   const f = felder[d.id] || ein.felderAusWerten(d.werte);
   const offen = !d.abgehakt_am;
   // Beim letzten Durchlauf der Vorlage nicht gemacht: leeres Feld, Wert der Vorlage grau, Zeichen „○“ (Abschnitt 10).
   const zuletztOffen = offen && !!d.zuletzt_offen;
   const grau = offen && d.platzhalter ? ein.felderAusWerten(d.platzhalter) : null;
-  const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld"><span class="lbl">${esc(stamm.MESSGROESSE_NAME[k])}</span><span class="in">
-      <input data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${esc((grau && feldWert(k, grau)) || e.platzhalter)}" value="${esc(feldWert(k, f))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
+  const eingabe = (k) => { const e = EINGABE[k]; const einheit = e.einheit || (name && k === "wiederholungen" ? "Wdh" : ""); return `<label class="satzfeld"><span class="in">
+      <input aria-label="${esc(stamm.MESSGROESSE_NAME[k])}" data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${esc((grau && feldWert(k, grau)) || e.platzhalter)}" value="${esc(feldWert(k, f))}">${einheit ? `<em>${einheit}</em>` : ""}</span></label>`; };
   const menueHtml = menue === d.id
-    ? `<div class="satzmenue">${ohneAufw ? "" : `<button class="btn secondary" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Markierung Aufwärmsatz aufheben" : "Als Aufwärmsatz markieren"}</button>`}
-        <button class="btn danger" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">${loeschen}</button></div>` : "";
-  return `<div class="satz${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
-    <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zuletztOffen ? `<span class="zeichen" role="img" aria-label="Beim letzten Mal nicht gemacht" title="Beim letzten Mal nicht gemacht">○</span>` : ""}</span>
+    ? `<div class="satzmenue">${ohneAufw ? "" : `<button class="link" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Kein Aufwärmsatz" : "Aufwärmsatz"}</button>`}
+        <button class="link warn" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">${loeschen}</button></div>` : "";
+  const zeichen = zuletztOffen ? `<span class="zeichen" role="img" aria-label="Beim letzten Mal nicht gemacht" title="Beim letzten Mal nicht gemacht">○</span>` : "";
+  // Mit Name (im Wechsel, je Runde): neben einem einzelnen Wert, bei mehreren Werten in einer eigenen Zeile darüber.
+  const wer = name && `${name}${d.aufwaermsatz ? ` <small>Aufw.</small>` : ""}${zeichen}`, darueber = !!name && mg.length > 1;
+  return `${darueber ? `<div class="rname">${wer}</div>` : ""}<div class="satz${mg.length > 2 ? " viele" : ""}${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
+    ${darueber ? "" : name ? `<span class="nr name">${wer}</span>` : `<span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zeichen}</span>`}
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
-    ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `<span role="img" aria-label="Abgehakt">✓</span>`}</button>`}
+    ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}" aria-label="Abhaken">${HAKEN}</button>`}
     <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">…</button>
   </div>${menueHtml}`;
 }
@@ -857,24 +872,23 @@ function vBearbeiten() {
   const b = st.bearb, e = b.entwurf;
   const gtg = e.art === "gtg";
   const tagText = datumLang(new Date(e.datum + "T12:00"));
-  const tagChip = (v, l) => chip("bTag", v, b.tagWahl === v, l);
-  const tagNotiz = gtg ? `<div class="feld"><span class="lbl">Tag ändern</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+  const tagNotiz = gtg ? `<div class="feld"><span class="lbl">Tag ändern</span>${tagWahl("bTag", b.tagWahl)}
       ${b.tagWahl === "anders" ? `<input class="textin" type="date" id="b-datum" data-b="bDatum" max="${heute()}" value="${esc(b.datum)}">` : ""}</div>
     ${b.notizOffen || e.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="b-notiz" data-b="bNotiz" rows="2">${esc(e.notiz || "")}</textarea></label>`
-      : `<button class="link" style="align-self:flex-start" data-a="bNotizAuf">+ Notiz</button>`}` : "";
+      : `<button class="link" data-a="bNotizAuf">+ Notiz</button>`}` : "";
   const bloecke = e.bloecke.map((bl) => `<article class="karte block">${bl.uebungen.map((x) => {
     const u = uebungMit(x.uebung_id);
     const mg = bearbMessgroessen(x);
     let nr = 0;
     return `<div class="bkopf"><b>${esc(anzeigeName(u))}</b>${x.je_seite ? `<span class="pill">je Seite</span>` : ""}</div>
-      ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
-      <button class="link" style="align-self:flex-start" data-a="bPlusSatz" data-id="${esc(x.id)}">+ Satz</button>`;
+      ${x.durchgaenge.length ? satzKopf(mg) : ""}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
+      <button class="link" data-a="bPlusSatz" data-id="${esc(x.id)}">+ Satz</button>`;
   }).join("")}</article>`).join("");
   const p = pruefeBearbeiten();
   const loeschen = b.loeschFrage
     ? `<div class="hinweis"><span>${gtg ? "Diesen Grease-the-Groove-Tag" : "Diesen Eintrag"} wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="bLoeschen">Löschen</button><button class="btn secondary" data-a="bLoeschNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:flex-start" data-a="bLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>${gtg ? "Tag löschen" : "Eintrag löschen"}</button>`;
+    : `<button class="link warn" data-a="bLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>${gtg ? "Tag löschen" : "Eintrag löschen"}</button>`;
   return `
   <header class="bar"><button class="link" data-a="bAbbrechen">Abbrechen</button><h2>${gtg ? "Grease the Groove" : "Eintrag bearbeiten"}</h2><span></span></header>
   <p class="small">${esc(tagText)}${gtg && e.datum === heute() ? ". Der Tag endet automatisch um Mitternacht." : ""}</p>
@@ -964,7 +978,7 @@ function schreibeWorkout(e) {
 function aendereWorkout(f) {
   if (!darfSchreiben()) { melde("In diesem Konto speichert die App nichts."); return null; }
   const e = aktuelles();
-  if (!e) { melde(imEntwurf() ? "Das angelegte Workout gibt es nicht mehr." : "Es läuft kein Workout mehr."); return null; }
+  if (!e) { melde(imEntwurf() ? "Das angelegte Workout gibt es nicht mehr." : "Es läuft kein Training mehr."); return null; }
   let neu;
   try { neu = f(e); } catch (err) { melde(err.message, { dauer: 5000 }); return null; }
   schreibeWorkout(neu);
@@ -1069,7 +1083,7 @@ const vergessen = (e) => wo.vergessenZuStoppen(e, Date.now(), ls.get(laeuftNochS
 function vVergessen(e) {
   const v = vergessen(e);
   if (!v) return "";
-  const seit = v.grund === "pause" ? `Pause seit ${esc(uhrzeit(wo.pauseSeit(e)))}` : `Workout läuft seit ${esc(uhrzeit(e.startzeit))}`;
+  const seit = v.grund === "pause" ? `Pause seit ${esc(uhrzeit(wo.pauseSeit(e)))}` : `Training läuft seit ${esc(uhrzeit(e.startzeit))}`;
   const wann = (t) => (kalendertag(new Date(t)) === heute() ? "" : `${esc(verlauf.tagText(kalendertag(new Date(t)), heute(), gestern()))}, `) + esc(uhrzeit(t));
   const frage = v.vorschlag
     ? `Beendet um ${wann(v.vorschlag)}${wo.letzterHaken(e) === v.vorschlag ? " (letzter Haken)" : " (Beginn der Pause)"}?`
@@ -1108,17 +1122,17 @@ function vWAbschluss(e) {
         <span>Was offen bleibt, wird nicht gespeichert.</span>
         ${abhakbar ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>` : weiterKnopf;
   const verwerfen = a.frage === "verwerfen"
-    ? `<div class="hinweis"><span>Workout verwerfen? Alle Blöcke und Sätze dieses Workouts gehen verloren. Das lässt sich nicht rückgängig machen.</span>
+    ? `<div class="hinweis"><span>Training verwerfen? Alle Blöcke und Sätze dieses Trainings gehen verloren. Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:center" data-a="wAbVerwerfenFrage">Workout verwerfen</button>`;
+    : `<button class="link warn" data-a="wAbVerwerfenFrage">Training verwerfen</button>`;
   return `
-  <header class="bar"><span></span><h2>Workout beenden</h2><span></span></header>
+  <header class="bar"><span></span><h2>Training beenden</h2><span></span></header>
   ${schemaHinweis()}
   <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
     <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
   ${warnung}
   <input class="textin" id="ab-name" data-b="wAbName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(a.name)}">
-  <textarea class="textin" id="ab-notiz" data-b="wAbNotiz" rows="2" placeholder="Notiz zum Workout (optional)">${esc(a.notiz)}</textarea>
+  <textarea class="textin" id="ab-notiz" data-b="wAbNotiz" rows="2" placeholder="Notiz zum Training (optional)">${esc(a.notiz)}</textarea>
   <button class="btn big primary" data-a="wAbSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button>
   ${verwerfen}
   <div class="spacer"></div>`;
@@ -1148,7 +1162,7 @@ function speichereAbschluss() {
   st.workout = null;
   st.ansicht = "heute"; // steht die Frage an, zeigt `zeichne` sie statt der Startseite
   window.scrollTo(0, 0);
-  melde(`Workout gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}${best}`, { dauer: best ? 10000 : 3500 });
+  melde(`Training gespeichert · ${ein.dauerText(plan.eintrag.dauer_s)}${best}`, { dauer: best ? 10000 : 3500 });
 }
 
 // ---------- Frage „Als Vorlage speichern?“ (Etappe C, Teilschritt 3) ----------
@@ -1189,13 +1203,13 @@ function vVorlagenFrage() {
   const { f, frage } = offeneVFrage();
   const t = frage.vorlage, titel = t ? esc(vorlageTitel(t)) : "";
   return `
-  <header class="bar"><span></span><h2>Als Vorlage speichern?</h2><span></span></header>
+  <header class="bar"><span></span><h2>Als Workout speichern?</h2><span></span></header>
   ${t ? `<div class="feld"><span>Anders als in „${titel}“:</span><ul class="abw">${frage.abweichungen.map((a) => `<li>${esc(abweichungText(a))}</li>`).join("")}</ul></div>` : ""}
   <p class="small">Gespeichert wird der ganze Aufbau, auch nicht abgehakte Sätze.</p>
-  ${frage.aktualisieren ? `<button class="btn big primary" data-a="vfAktualisieren">Vorlage aktualisieren</button>` : ""}
-  <div class="feld vfneu"><label class="lbl" for="vf-name">Name der ${t ? "neuen " : ""}Vorlage</label>
+  ${frage.aktualisieren ? `<button class="btn big primary" data-a="vfAktualisieren">Workout aktualisieren</button>` : ""}
+  <div class="feld vfneu"><label class="lbl" for="vf-name">Name des ${t ? "neuen " : ""}Workouts</label>
     <input class="textin" id="vf-name" data-b="vfName" data-markieren placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(f.name || "")}">
-    <button class="btn big ${frage.aktualisieren ? "secondary" : "primary"}" data-a="vfNeu">${t ? "Neue Vorlage anlegen" : "Als Vorlage speichern"}</button></div>
+    <button class="btn big ${frage.aktualisieren ? "secondary" : "primary"}" data-a="vfNeu">${t ? "Neues Workout anlegen" : "Als Workout speichern"}</button></div>
   <button class="btn big secondary" data-a="vfNein">Nein</button>
   <div class="spacer"></div>`;
 }
@@ -1240,26 +1254,25 @@ function vWKorrektur(e) {
   const k = st.workout.korr;
   const original = st.bestand.eintraege.find((x) => x.id === k.id);
   const ziffern = k.dauer_ziffern ?? ein.ziffernAusDauer(e.dauer_s);
-  const tagChip = (v, l) => chip("wKTag", v, k.tag === v, l);
   const offen = wo.offeneUebungen(e);
   const loeschen = k.frage === "loeschen"
-    ? `<div class="hinweis"><span>Dieses Workout wirklich löschen? Alle Blöcke und Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</span>
+    ? `<div class="hinweis"><span>Dieses Training wirklich löschen? Alle Blöcke und Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="wKLoeschen">Endgültig löschen</button><button class="btn secondary" data-a="wKFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:flex-start" data-a="wKLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Workout löschen</button>`;
+    : `<button class="link warn" data-a="wKLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Training löschen</button>`;
   return `
-  <header class="bar"><button class="link" data-a="wKAbbrechen">Abbrechen</button><h2>Workout bearbeiten</h2><span></span></header>
+  <header class="bar"><button class="link" data-a="wKAbbrechen">Abbrechen</button><h2>Training bearbeiten</h2><span></span></header>
   ${schemaHinweis()}
-  ${original ? "" : `<div class="hinweis"><span>Dieses Workout gibt es nicht mehr (auf einem anderen Gerät gelöscht?). Speichern legt es wieder an.</span></div>`}
+  ${original ? "" : `<div class="hinweis"><span>Dieses Training gibt es nicht mehr (auf einem anderen Gerät gelöscht?). Speichern legt es wieder an.</span></div>`}
   <p class="small">Änderungen gelten erst mit „Speichern“.</p>
-  ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Keine Blöcke. Das Workout zählt nur mit seiner Trainingsdauer.</p>`}
+  ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Keine Blöcke. Das Training zählt nur mit seiner Trainingsdauer.</p>`}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
   ${offen.length ? `<p class="small">Noch nicht abgehakt, wird nicht gespeichert: ${offen.map((o) => (o.block ? `${esc(blockTitel(o.block))} (Ergebnis fehlt)` : `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`)).join(", ")}.</p>` : ""}
   <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
     <input id="k-dauer" data-b="wKDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
-  <div class="feld"><span class="lbl">Tag ändern</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
+  <div class="feld"><span class="lbl">Tag ändern</span>${tagWahl("wKTag", k.tag)}
     ${k.tag === "anders" ? `<input class="textin" type="date" id="k-datum" data-b="wKDatum" max="${heute()}" value="${esc(k.datum)}">` : ""}</div>
   <input class="textin" id="k-name" data-b="wKName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
-  <textarea class="textin" id="k-notiz" data-b="wKNotiz" rows="2" placeholder="Notiz zum Workout (optional)">${esc(k.notiz)}</textarea>
+  <textarea class="textin" id="k-notiz" data-b="wKNotiz" rows="2" placeholder="Notiz zum Training (optional)">${esc(k.notiz)}</textarea>
   ${loeschen}
   <div class="spacer"></div>
   <div class="actions"><button class="btn big primary" data-a="wKSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
@@ -1293,7 +1306,7 @@ function speichereKorrektur() {
 /** `id` null: neue Vorlage. Gezeigt werden die Werte, mit denen der nächste Start beginnt. */
 function oeffneVorlage(id) {
   const v = id ? st.bestand.vorlagen.find((x) => x.id === id) : null;
-  if (id && !v) return melde("Die Vorlage gibt es nicht mehr.");
+  if (id && !v) return melde("Das Workout gibt es nicht mehr.");
   const kopie = v ? vl.vorlageOeffnen(v, sp.neueId, uebungMit, st.bestand.eintraege) : { bloecke: [] };
   st.workout = { ...neuerWorkoutZustand(), vorl: { alt: v, vorher: structuredClone(kopie.bloecke), kopie, name: v?.name || "", frage: null } };
   st.ansicht = "workout";
@@ -1305,12 +1318,12 @@ function vWVorlage(e) {
   const n = v ? vl.anzahlEintraegeAus(v.id, st.bestand.eintraege) : 0;
   const loeschen = !v ? "" : k.frage === "loeschen"
     ? `<div class="hinweis"><span>„${esc(vorlageTitel(v))}“ löschen? ${n
-      ? `${n} ${n === 1 ? "Workout stammt" : "Workouts stammen"} aus dieser Vorlage. Sie verschwindet aus „Meine Workouts“, die Workouts bleiben unverändert.`
-      : "Sie verschwindet aus „Meine Workouts“."}</span>
+      ? `${n} ${n === 1 ? "Training stammt" : "Trainings stammen"} aus diesem Workout. Es verschwindet aus „Meine Workouts“, gespeicherte Trainings bleiben unverändert.`
+      : "Es verschwindet aus „Meine Workouts“."}</span>
         <div class="zeilen"><button class="btn danger" data-a="wVLoeschen">Löschen</button><button class="btn secondary" data-a="wVFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:flex-start" data-a="wVLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Vorlage löschen</button>`;
+    : `<button class="link warn" data-a="wVLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Workout löschen</button>`;
   return `
-  <header class="bar"><button class="link" data-a="wVAbbrechen">Abbrechen</button><h2>${v ? "Vorlage bearbeiten" : "Neue Vorlage"}</h2><span></span></header>
+  <header class="bar"><button class="link" data-a="wVAbbrechen">Abbrechen</button><h2>${v ? "Workout bearbeiten" : "Neues Workout"}</h2><span></span></header>
   ${schemaHinweis()}
   <input class="textin" id="v-name" data-b="wVName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
   ${v ? `<p class="small">Mit diesen Werten beginnt der nächste Start.</p>` : ""}
@@ -1349,7 +1362,7 @@ function loescheVorlage() {
   schreibe(plan.schreiben);
   if (st.start?.art === "vorlage" && st.start.id === v.id) st.start.id = null;
   schliesseVorlage();
-  melde(plan.archiviert ? `„${vorlageTitel(v)}“ archiviert: Workouts stammen daraus, deshalb bleibt sie im Hintergrund erhalten.` : `„${vorlageTitel(v)}“ gelöscht.`, { dauer: 5000 });
+  melde(plan.archiviert ? `„${vorlageTitel(v)}“ archiviert: Trainings stammen daraus, deshalb bleibt es im Hintergrund erhalten.` : `„${vorlageTitel(v)}“ gelöscht.`, { dauer: 5000 });
 }
 
 // ---------- Start aus dem Verlauf (Etappe B, Teilschritt 3) ----------
@@ -1361,18 +1374,20 @@ function vorlageTitel(v) {
   if (v?.name) return v.name;
   return [...new Set((v?.bloecke || []).flatMap((b) => b.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id)))))].join(", ") || "Workout ohne Namen";
 }
-/** Übungen einer Vorlage in einer Zeile (nur, wenn die Vorlage einen Namen hat; sonst ist das schon der Titel). */
-const vorlageUebungen = (v) => [...new Set(v.bloecke.flatMap((b) => b.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id)))))].join(", ");
+/** „5 Übungen“: Zahl der verschiedenen Übungen in einem Aufbau. */
+const uebungsZahl = (v) => mehrzahl(new Set(v.bloecke.flatMap((b) => b.uebungen.map((x) => x.uebung_id))).size, "Übung", "Übungen");
+/** Zeile unter dem Namen eines gespeicherten Workouts: „5 Übungen · zuletzt heute“. */
+const vorlageUntertitel = (v, zuletzt) => [uebungsZahl(v), zuletzt && "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()).replace("Heute", "heute").replace("Gestern", "gestern")].filter(Boolean).join(" · ");
 /** Blöcke einer Vorlage mit den Werten, mit denen der Start tatsächlich beginnt; `id` bleibt die des Vorlagen-Blocks. */
 const vorlageBloecke = (v) => vl.aufbauAusVorlage(v, v.bloecke.map((b) => b.id), sp.neueId, uebungMit, st.bestand.eintraege).bloecke
   .map((b) => ({ ...b, id: b.vorlage_block_id }));
 
 /** Blöcke zum Abwählen, wenn ein Workout oder eine Vorlage gewählt ist. */
-function vStartBloecke(bloecke, kurz) {
+function vStartBloecke(bloecke) {
   const s = st.start;
   return `<div class="sblocks">${bloecke.map((b) => `<button class="sblock" data-a="sBlock" data-id="${esc(b.id)}" aria-pressed="${!s.ab.includes(b.id)}">
-    <span class="box" aria-hidden="true"></span><span><b>${esc([blockTitel(b), fo.rahmenText(b)].filter(Boolean).join(" · "))}</b>
-    <span class="sub">${fo.eineRunde(b).uebungen.map((x) => esc(kurz(x))).join(" · ")}</span></span></button>`).join("")}
+    <span class="box" aria-hidden="true">${HAKEN}</span><span class="inh"><b>${esc([blockTitel(b), fo.rahmenText(b)].filter(Boolean).join(" · "))}</b>
+    ${fo.eineRunde(b).uebungen.map((x) => `<span class="ue"><span>${esc(anzeigeName(uebungMit(x.uebung_id)))}</span><span>${esc(uebungKurz(x))}</span></span>`).join("")}</span></button>`).join("")}
     <p class="small">Nur ausgewählte starten</p></div>`;
 }
 
@@ -1398,18 +1413,16 @@ function vMeineListe() {
   const liste = vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege);
   const zeilen = liste.map(({ vorlage: v, zuletzt }) => {
     const an = s.art === "vorlage" && s.id === v.id;
-    const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : null;
-    const sub = [v.name ? vorlageUebungen(v) : null, wann].filter(Boolean).join(" · ");
-    return `<button class="zeile swahl" data-a="sWahl" data-art="vorlage" data-id="${esc(v.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
-      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(vorlageBloecke(v), uebungKurz) : ""}`;
+    return `<button class="zeile swahl" data-a="sWahl" data-art="vorlage" data-id="${esc(v.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(vorlageUntertitel(v, zuletzt))}</span></span>
+      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(vorlageBloecke(v)) : ""}`;
   }).join("");
   return `<div class="zeilen">${zeilen || `<p class="small">Noch keine gespeicherten Workouts. „Workout anlegen“ und dann „Speichern“ legt eins hier ab.</p>`}</div>`;
 }
 
-/** Kurzer Text zu einer Übung im Block: „Push-up: 3 × 20“; „○“ steht für einen beim letzten Mal nicht gemachten Satz. */
+/** Kurzer Text zu den Sätzen einer Übung im Block: „3 × 20 Wdh“; „○“ steht für einen beim letzten Mal nicht gemachten Satz. */
 function uebungKurz(x) {
   const ws = x.durchgaenge.filter((d) => !d.aufwaermsatz).map((d) => (d.zuletzt_offen ? { zuletzt_offen: true } : d.werte));
-  return `${anzeigeName(uebungMit(x.uebung_id))}${ws.some((w) => w.zuletzt_offen || ein.hatWert(w)) ? ": " + wo.letztesMalText({ saetze: ws }, (w) => (w.zuletzt_offen ? "○" : ein.werteText(w, x.je_seite))) : ""}`;
+  return ws.some((w) => w.zuletzt_offen || ein.hatWert(w)) ? wo.satzUebersicht(ws, (w) => ein.werteText(w, x.je_seite)) : "";
 }
 
 function vStartVerlauf(bereit) {
@@ -1419,13 +1432,14 @@ function vStartVerlauf(bereit) {
     const an = s.art !== "vorlage" && s.id === e.id;
     const titel = [verlauf.tagText(e.datum, heute(), gestern()), e.dauer_s != null ? ein.dauerText(e.dauer_s) : null, e.name].filter(Boolean).join(" · ");
     const namen = [...new Set(e.bloecke.flatMap((b) => b.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id)))))].join(", ") || "ohne Übungen";
-    const detail = an ? vStartBloecke(e.bloecke, uebungKurz) : "";
-    return `<button class="zeile swahl" data-a="sWahl" data-art="verlauf" data-id="${esc(e.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(titel)}</b><span class="sub">${esc(namen)}</span></span>
+    const sub = e.name ? uebungsZahl(e) : namen; // ohne Namen sagen die Übungen, welches Training es war
+    const detail = an ? vStartBloecke(e.bloecke) : "";
+    return `<button class="zeile swahl" data-a="sWahl" data-art="verlauf" data-id="${esc(e.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(titel)}</b><span class="sub">${esc(sub)}</span></span>
       <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${detail}`;
   }).join("");
-  return `<section class="sec"><div class="eyebrow">Workout wiederholen · ${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</div>
-    <div class="zeilen">${zeilen || `<p class="small">Kein Workout in diesem Zeitraum.</p>`}</div>
-    ${s.tage === 7 ? `<button class="link" style="align-self:flex-start" data-a="sAelter">Ältere anzeigen</button>` : ""}</section>`;
+  return `<section class="sec"><div class="eyebrow">Training wiederholen · ${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</div>
+    <div class="zeilen">${zeilen || `<p class="small">Kein Training in diesem Zeitraum.</p>`}</div>
+    ${s.tage === 7 ? `<button class="link" data-a="sAelter">Ältere anzeigen</button>` : ""}</section>`;
 }
 
 function startGewaehlt() {
@@ -1464,13 +1478,13 @@ function starteAusVerlauf() {
   st.workout = neuerWorkoutZustand();
   st.ansicht = "workout";
   window.scrollTo(0, 0);
-  melde("Workout gestartet.");
+  melde("Training gestartet.");
 }
 
 /** „Anpassen“: der Aufbau wird zum angelegten Workout, die Stoppuhr startet erst mit „Starten“. */
 function passeAusVerlaufAn(ersetzen = false) {
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
-  if (laufendes()) return melde("Es läuft schon ein Workout.");
+  if (laufendes()) return melde("Es läuft schon ein Training.");
   const a = aufbauGewaehlt();
   if (!a) return melde("Bitte mindestens einen Block wählen.");
   const ew = entwurf();
@@ -1490,14 +1504,14 @@ function vWEntwurf(e) {
   const verwerfen = st.workout.frage === "verwerfen"
     ? `<div class="hinweis"><span>${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen? Die eingetragenen Blöcke gehen verloren.</span>
         <div class="zeilen"><button class="btn danger" data-a="wEntwurfVerwerfen">Verwerfen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" style="align-self:flex-start" data-a="wVerwerfenFrage">${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen</button>`;
+    : `<button class="link warn" data-a="wVerwerfenFrage">${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen</button>`;
   const bereit = darfSchreiben() && e.bloecke.length > 0;
   const starten = `<button class="btn big primary" data-a="wEntwurfStarten" ${bereit ? "" : "disabled"}>Starten</button>`;
   return `
   <header class="bar"><button class="link" data-a="wUebersicht">‹ Übersicht</button><h2>${angepasst ? "Workout anpassen" : "Workout anlegen"}</h2><span></span></header>
   ${schemaHinweis()}
   ${angepasst
-    ? `<p class="small">Änderungen gelten nur für heute.${vorlage ? ` Die Vorlage „${esc(vorlageTitel(vorlage))}“ bleibt, wie sie ist.` : ""}</p>`
+    ? `<p class="small">Änderungen gelten nur für heute.${vorlage ? ` Das Workout „${esc(vorlageTitel(vorlage))}“ bleibt, wie es ist.` : ""}</p>`
     : `<input class="textin" id="w-ename" data-b="wEName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(e.name || "")}">`}
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : ""}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
@@ -1531,7 +1545,7 @@ function vErgebnisFormular(b) {
   }).join("");
   return `<div class="ergebnis"><div class="grossfelder">${zahl("volle", b.format === "amrap" ? "Volle Runden" : "Geschaffte Runden", f.volle, "0")}
       ${b.format === "for_time" ? zahl("zeit", "Deine Zeit", ein.ziffernAnzeige(f.zeit), "m:ss") : ""}</div>
-    ${teilOffen ? `<div class="feld"><span class="lbl">Angefangene Runde</span>${teile}</div>` : `<button class="link" style="align-self:flex-start" data-a="wErgTeilAuf" data-id="${id}">+ Angefangene Runde</button>`}
+    ${teilOffen ? `<div class="feld"><span class="lbl">Angefangene Runde</span>${teile}</div>` : `<button class="link" data-a="wErgTeilAuf" data-id="${id}">+ Angefangene Runde</button>`}
     <button class="btn primary" data-a="wErgOk" data-id="${id}">Ergebnis eintragen</button>
     ${schon ? `<div class="wbfuss"><button class="link" data-a="wErgZu" data-id="${id}">Abbrechen</button><button class="link warn" data-a="wErgWeg" data-id="${id}">Ergebnis zurücknehmen</button></div>` : ""}</div>`;
 }
@@ -1553,10 +1567,10 @@ function vRundenInhalt(b, plan, ctx, name) {
       <div class="wbfuss"><button class="link" data-a="wErgAuf" data-id="${id}">Ergebnis ändern</button>
       <button class="link" data-a="wEinzeln" data-id="${id}">${einzeln ? "Einzelne Runden ausblenden" : "Einzelne Runden ändern"}</button></div>
       ${einzeln ? wo.runden(b).map((r) => `<div class="runde"><div class="lbl">Runde ${r.nr}</div>
-        ${r.zeilen.map((z) => `<div class="rname">${name(z.x)}</div>${vSatzZeile(z.d, "", wMg(z.x), { ...ctx, ohneAufw: true, loeschen: "Aus dieser Runde löschen" })}`).join("")}</div>`).join("") : ""}`;
+        ${r.zeilen.map((z) => `${vSatzZeile(z.d, "", wMg(z.x), { ...ctx, name: name(z.x), ohneAufw: true, loeschen: "Aus dieser Runde löschen" })}`).join("")}</div>`).join("") : ""}`;
   }
-  const zeilen = fo.eineRunde(b).uebungen.map((x) => `<div class="wuebung"><div class="ukopf">${name(x)}</div>
-    ${x.durchgaenge.map((d) => vSatzZeile(d, "", wMg(x), { ...ctx, ohneHaken: true, ohneAufw: true, loeschen: "Übung löschen" })).join("")}</div>`).join("");
+  const zeilen = fo.eineRunde(b).uebungen.map((x) => `<div class="wuebung">
+    ${x.durchgaenge.map((d) => vSatzZeile(d, "", wMg(x), { ...ctx, name: name(x), ohneHaken: true, ohneAufw: true, loeschen: "Übung löschen" })).join("")}</div>`).join("");
   return `${kopf}<div class="lbl">Je Runde</div>${zeilen}${plan ? "" : vErgebnisFormular(b)}`;
 }
 
@@ -1593,32 +1607,33 @@ function vWBlock(e, b) {
     ? `<div class="hinweis"><span>Block löschen? Seine Sätze gehen verloren.</span>
         <div class="zeilen"><button class="btn danger" data-a="wBlockLoeschen" data-id="${esc(b.id)}">Löschen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>` : "";
   const ablauf = !einmal && !mitRunden && b.uebungen.length > 1
-    ? `<div class="ablauf"><span class="lbl">Ablauf</span><div class="seg">
+    ? `<div class="seg voll" role="group" aria-label="Ablauf">
         <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="nacheinander" aria-pressed="${!wechsel}">Nacheinander</button>
-        <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="im_wechsel" aria-pressed="${wechsel}">Im Wechsel</button></div></div>` : "";
+        <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="im_wechsel" aria-pressed="${wechsel}">Im Wechsel</button></div>` : "";
   const name = (x) => `<b>${esc(anzeigeName(uebungMit(x.uebung_id)))}</b>${x.je_seite ? ` <span class="pill">je Seite</span>` : ""}`;
-  let inhalt;
+  let inhalt, plus = ""; // „+ Satz“ steht bei nur einer Übung mit „+ Übung“ und „+ Notiz“ in einer Zeile
   if (mitRunden) inhalt = vRundenInhalt(b, plan, ctx, name);
   else if (wechsel) {
-    inhalt = `<p class="small">${b.uebungen.map((x) => esc(anzeigeName(uebungMit(x.uebung_id)))).join(" · ")}</p>` +
-      wo.runden(b).map((r) => `<div class="runde"><div class="lbl">${pyramide ? "Stufe" : "Runde"} ${r.nr}</div>
-        ${r.zeilen.map((z) => `<div class="rname">${name(z.x)}</div>${vSatzZeile(z.d, z.satzNr, wMg(z.x), ctx)}`).join("")}</div>`).join("") +
-      `<button class="link" style="align-self:flex-start" data-a="wPlusRunde" data-id="${esc(b.id)}">+ ${pyramide ? "Stufe" : "Runde"}</button>`;
+    inhalt = wo.runden(b).map((r) => `<div class="runde"><div class="lbl">${pyramide ? "Stufe" : "Runde"} ${r.nr}</div>
+        ${r.zeilen.map((z) => `${vSatzZeile(z.d, z.satzNr, wMg(z.x), { ...ctx, name: name(z.x) })}`).join("")}</div>`).join("");
+    plus = `<button class="link" data-a="wPlusRunde" data-id="${esc(b.id)}">+ ${pyramide ? "Stufe" : "Runde"}</button>`;
   } else {
     inhalt = b.uebungen.map((x) => {
       const mg = wMg(x);
       let nr = 0;
       const d0 = x.durchgaenge[0];
       const zeit = einmal && !plan && !imKorrektur() && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
-        ? `<button class="link" style="align-self:flex-start" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit übernehmen (<span data-blockzeit>${esc(ein.dauerText(wo.blockzeitSek(e)))}</span>)</button>` : "";
+        ? `<button class="link" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit übernehmen (<span data-blockzeit>${esc(ein.dauerText(wo.blockzeitSek(e)))}</span>)</button>` : "";
+      const plusSatz = einmal ? "" : `<button class="link" data-a="wPlusSatz" data-id="${esc(x.id)}">${b.format === "frei" ? "+ Durchgang" : pyramide ? "+ Stufe" : "+ Satz"}</button>`;
+      if (b.uebungen.length === 1) plus = plusSatz;
       return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
-        ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
+        ${d0 ? satzKopf(mg, plan) : ""}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
         ${zeit}
-        ${einmal ? "" : `<button class="link" style="align-self:flex-start" data-a="wPlusSatz" data-id="${esc(x.id)}">${b.format === "frei" ? "+ Durchgang" : pyramide ? "+ Stufe" : "+ Satz"}</button>`}</div>`;
+        ${b.uebungen.length === 1 ? "" : plusSatz}</div>`;
     }).join("");
   }
   const notizOffen = w.notizOffen.includes(b.id) || textWert("notiz");
-  const fuss = `<div class="wbfuss">${einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
+  const fuss = `<div class="wbfuss">${plus}${einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
       ${notizOffen ? "" : `<button class="link" data-a="wNotizAuf" data-id="${esc(b.id)}">+ Notiz</button>`}</div>
     ${notizOffen ? `<textarea class="textin notiz" id="notiz-${esc(b.id)}" data-b="wText" data-k="notiz:${esc(b.id)}" rows="2" placeholder="${b.format === "frei" ? "Ablauf notieren, z. B. 3 Runden auf Zeit" : "Notiz zum Block"}">${esc(textWert("notiz"))}</textarea>` : ""}`;
   return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() && !(mitRunden && (b.format === "for_time" || !fo.hatErgebnis(b))) ? vBlockdauer(b) : ""}</article>`;
@@ -1719,7 +1734,7 @@ function vWPlan() {
   const mg = wo.messgroessenVon(u).filter((k) => !pyramide || k !== "wiederholungen");
   const l = wo.werteVomLetztenMal(u, st.bestand.eintraege);
   const zuletzt = l
-    ? `Zuletzt ${esc(verlauf.tagText(l.datum, heute(), gestern()))}: ${esc(wo.letztesMalText(l, (w) => ein.werteText(w, u.je_seite)))}${l.ausWorkout ? "" : " (letzter Satz, noch kein Workout mit dieser Übung)"}`
+    ? `Zuletzt ${esc(verlauf.tagText(l.datum, heute(), gestern()))}: ${esc(wo.letztesMalText(l, (w) => ein.werteText(w, u.je_seite)))}${l.ausWorkout ? "" : " (letzter Satz, noch kein Training mit dieser Übung)"}`
     : "";
   const name = (k) => (k === "wiederholungen" || k === "dauer_s") && u.je_seite ? `${stamm.MESSGROESSE_NAME[k]} je Seite` : stamm.MESSGROESSE_NAME[k];
   const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
@@ -1800,7 +1815,7 @@ const blockVon = (id) => aktuelles()?.bloecke.find((b) => b.id === id) || null;
 
 function oeffneEntwurf() {
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
-  if (laufendes()) return melde("Es läuft schon ein Workout.");
+  if (laufendes()) return melde("Es läuft schon ein Training.");
   if (!entwurf()) merkeEntwurf(wo.neuerEntwurf());
   st.workout = { ...neuerWorkoutZustand(), entwurf: true };
   st.ansicht = "workout";
@@ -1818,7 +1833,7 @@ function starteEntwurf() {
   st.workout = neuerWorkoutZustand();
   st.ansicht = "workout";
   window.scrollTo(0, 0);
-  melde("Workout gestartet.");
+  melde("Training gestartet.");
 }
 
 /** „Speichern“ in „Workout anlegen“: Der Entwurf wird eine Vorlage unter „Meine Workouts“ (Abschnitt 11). */
@@ -1865,7 +1880,7 @@ const workoutAktionen = {
     schreibe([{ sammlung: "eintraege", id: st.workout.korr.id, loeschen: true }]);
     st.workout = null;
     zurueck();
-    melde("Workout gelöscht.");
+    melde("Training gelöscht.");
   },
   workoutStarten: starteWorkout,
   wAnlegen: oeffneEntwurf,
@@ -1965,7 +1980,7 @@ const workoutAktionen = {
   wAbVerwerfenFrage: () => { st.workout.abschluss.frage = "verwerfen"; },
   wAbFrageNein: () => { st.workout.abschluss.frage = null; },
   wAbSpeichern: speichereAbschluss,
-  vfAktualisieren: () => beantworteVFrage(({ f, eintrag, frage }) => vl.planeVorlageAktualisieren(frage.vorlage, f, eintrag, zeitUndId()), (n) => `Vorlage „${n}“ aktualisiert.`),
+  vfAktualisieren: () => beantworteVFrage(({ f, eintrag, frage }) => vl.planeVorlageAktualisieren(frage.vorlage, f, eintrag, zeitUndId()), (n) => `Workout „${n}“ aktualisiert.`),
   vfNeu: () => beantworteVFrage(({ f, eintrag }) => vl.planeNeueVorlage(f, eintrag, f.name, zeitUndId()), (n) => `„${n}“ unter „Meine Workouts“ gespeichert.`),
   vfNein: () => { merkeVFrage(null); st.ansicht = "heute"; window.scrollTo(0, 0); },
   wVerwerfen: () => {
@@ -1975,7 +1990,7 @@ const workoutAktionen = {
     clearTimeout(uebernahmeTimer);
     st.workout = null;
     st.ansicht = "heute";
-    melde("Workout verworfen.");
+    melde("Training verworfen.");
   },
 };
 
@@ -1994,26 +2009,40 @@ function vVerwalten() {
   const reiter = (k, l) => `<button data-a="reiter" data-v="${k}" aria-pressed="${st.reiter === k}">${l}</button>`;
   const inhalt = { uebungen: vReiterUebungen, trainingsarten: vReiterTrainingsarten, vorlagen: vReiterVorlagen, sicherung: vReiterSicherung }[st.reiter]();
   return `
-  <header class="bar"><button class="link" data-a="heute">‹ Zurück</button><h2>Verwalten</h2><span></span></header>
-  <div class="tabs">${reiter("uebungen", "Übungen")}${reiter("trainingsarten", "Trainingsarten")}${reiter("vorlagen", "Vorlagen")}${reiter("sicherung", "Sicherung")}</div>
+  <header class="bar"><span></span><h2>Verwalten</h2><span></span></header>
+  <div class="tabs">${reiter("uebungen", "Übungen")}${reiter("trainingsarten", "Trainingsarten")}${reiter("vorlagen", "Workouts")}${reiter("sicherung", "Sicherung")}</div>
   ${schemaHinweis()}
   ${inhalt}`;
 }
 
 const taName = (id) => st.bestand.trainingsarten.find((t) => t.id === id)?.name || "ohne Trainingsart";
 
-function vReiterUebungen() {
-  const sichtbar = stamm.sichtbareUebungen(st.bestand);
+/** Übungsliste nach Suche und Trainingsart, archivierte darunter im Archiv. Wird beim Tippen allein erneuert. */
+function uebungsListe() {
+  const f = st.uf, q = stamm.vergleichsName(f.suche);
+  const passt = (u) => (!f.ta || u.trainingsart_id === f.ta) && (!q || stamm.vergleichsName(u.name).includes(q));
+  const alle = stamm.sichtbareUebungen(st.bestand).filter((u) => st.bestand.trainingsarten.some((t) => t.id === u.trainingsart_id));
+  const treffer = alle.filter(passt).sort(stamm.nachName);
   const gruppen = [...st.bestand.trainingsarten].sort(stamm.nachName).map((ta) => {
-    const xs = sichtbar.filter((u) => u.trainingsart_id === ta.id).sort((a, b) => !!a.archiviert - !!b.archiviert || stamm.nachName(a, b));
-    if (!xs.length) return "";
-    return `<div class="ghead">${esc(ta.name)}</div>` + xs.map((u) => u.archiviert ? archivZeile(u) : `<button class="zeile" data-a="uebungBearbeiten" data-id="${esc(u.id)}">
+    const xs = treffer.filter((u) => u.trainingsart_id === ta.id && !u.archiviert);
+    return xs.length ? `<div class="ghead">${esc(ta.name)}</div><div class="block-liste">${xs.map((u) => `<button class="zeile" data-a="uebungBearbeiten" data-id="${esc(u.id)}">
       <span class="stack"><b>${esc(u.name)}</b><span class="sub">${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " · je Seite" : ""}</span></span>
-      <span class="go">Bearbeiten</span></button>`).join("");
+      <span class="go">Bearbeiten</span></button>`).join("")}</div>` : "";
   }).join("");
+  const archiv = treffer.filter((u) => u.archiviert), auf = f.archiv || !!q;
+  return (gruppen || (archiv.length ? "" : `<p class="small">${alle.length ? "Keine passende Übung." : "Noch keine Übungen."}</p>`))
+    + (archiv.length ? `<div class="block-liste archivliste"><button class="zeile kopf" data-a="uArchiv" aria-expanded="${auf}" ${q ? "disabled" : ""}><span class="stack"><b>Archiv</b><span class="sub">${mehrzahl(archiv.length, "Übung", "Übungen")}</span></span>
+      ${q ? "" : `<span class="go">${auf ? "Ausblenden" : "Ansehen"}</span>`}</button>${auf ? archiv.map(archivZeile).join("") : ""}</div>` : "");
+}
+
+function vReiterUebungen() {
   const geladen = st.geladen.has("uebungen") && st.geladen.has("trainingsarten");
+  const mitUebungen = [...st.bestand.trainingsarten].filter((t) => stamm.sichtbareUebungen(st.bestand).some((u) => u.trainingsart_id === t.id)).sort(stamm.nachName);
+  if (st.uf.ta && !mitUebungen.some((t) => t.id === st.uf.ta)) st.uf.ta = "";
   return `
-  <div class="zeilen">${!geladen ? `<p class="small">Lädt …</p>` : gruppen || `<p class="small">Noch keine Übungen.</p>`}</div>
+  ${geladen && mitUebungen.length ? `<div class="filter"><input class="textin" id="u-suche" type="search" data-b="uSuche" placeholder="Übung suchen" aria-label="Übung suchen" autocomplete="off" value="${esc(st.uf.suche)}">
+    <select class="textin auswahl" data-b="uFilter" aria-label="Trainingsart"><option value="">Alle Trainingsarten</option>${mitUebungen.map((t) => `<option value="${esc(t.id)}" ${st.uf.ta === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>` : ""}
+  <div class="zeilen" id="u-liste">${geladen ? uebungsListe() : `<p class="small">Lädt …</p>`}</div>
   <div class="spacer"></div>
   <div class="actions"><button class="btn big primary" data-a="uebungNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Übung</button></div>`;
 }
@@ -2022,16 +2051,14 @@ function vReiterUebungen() {
 function vReiterVorlagen() {
   const geladen = ["vorlagen", "eintraege", "uebungen"].every((x) => st.geladen.has(x));
   const zeilen = !geladen ? "" : vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege).map(({ vorlage: v, zuletzt }) => {
-    const wann = zuletzt ? "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()) : null;
-    const sub = [v.name ? vorlageUebungen(v) : null, wann].filter(Boolean).join(" · ");
     return `<button class="zeile" data-a="vorlageBearbeiten" data-id="${esc(v.id)}">
-      <span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(sub)}</span></span>
+      <span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(vorlageUntertitel(v, zuletzt))}</span></span>
       <span class="go">Bearbeiten</span></button>`;
   }).join("");
   return `
-  <div class="zeilen">${!geladen ? `<p class="small">Lädt …</p>` : zeilen || `<p class="small">Noch keine Vorlagen.</p>`}</div>
+  <div class="zeilen">${!geladen ? `<p class="small">Lädt …</p>` : zeilen || `<p class="small">Noch keine Workouts.</p>`}</div>
   <div class="spacer"></div>
-  <div class="actions"><button class="btn big primary" data-a="vorlageNeu" ${geladen && darfSchreiben() ? "" : "disabled"}>Neue Vorlage</button></div>`;
+  <div class="actions"><button class="btn big primary" data-a="vorlageNeu" ${geladen && darfSchreiben() ? "" : "disabled"}>Neues Workout</button></div>`;
 }
 
 function vReiterTrainingsarten() {
@@ -2067,7 +2094,7 @@ function vReiterSicherung() {
     : st.abmeldenFragen
       ? `<div class="hinweis"><span>Wirklich abmelden? Auf diesem Gerät bleiben die Daten, in der Cloud ändert sich nichts.</span>
           <div class="zeilen"><button class="btn danger" data-a="abmeldenJa">Abmelden</button><button class="btn secondary" data-a="abmeldenNein">Angemeldet bleiben</button></div></div>`
-      : `<button class="link warn" style="align-self:flex-start" data-a="abmeldenFrage">Abmelden</button>`;
+      : `<button class="link warn" data-a="abmeldenFrage">Abmelden</button>`;
   return `
   <section class="sec">
     <div class="karte">
@@ -2098,6 +2125,10 @@ const chip = (aktion, wert, gedrueckt, text, extra = "") =>
   `<button class="chip" data-a="${aktion}" data-v="${esc(wert)}" aria-pressed="${!!gedrueckt}" ${extra}>${text}</button>`;
 const schalter = (aktion, an, titel, erklaerung, gesperrt = false) =>
   `<button class="toggle" data-a="${aktion}" aria-pressed="${!!an}" ${gesperrt ? "disabled" : ""}><span>${esc(titel)}<small>${esc(erklaerung)}</small></span><span class="sw"></span></button>`;
+/** Eine Antwort zu einer Frage, mit Punkt wie in einer Auswahlliste. */
+const wahlzeile = (aktion, wert, an, text) => `<button class="wahl" data-a="${aktion}" data-v="${wert}" aria-pressed="${an}"><span class="pkt" aria-hidden="true"></span>${text}</button>`;
+/** Tag wählen: drei gleich breite Knöpfe. */
+const tagWahl = (aktion, tag) => `<div class="seg voll">${[["heute", "Heute"], ["gestern", "Gestern"], ["anders", "Anderer Tag"]].map(([v, l]) => `<button data-a="${aktion}" data-v="${v}" aria-pressed="${tag === v}">${l}</button>`).join("")}</div>`;
 const messgroessenChips = (aktion, liste) =>
   `<div class="chips">${stamm.MESSGROESSEN.map((k) => chip(aktion, k, liste.includes(k), stamm.MESSGROESSE_NAME[k])).join("")}</div>`;
 
@@ -2143,8 +2174,8 @@ function uebungFormRest(f) {
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>
     ${f.trainingsart_id === "eigen" ? "" : schalter("fJeSeite", f.je_seite, "Einseitige Übung", "Gezählt wird für beide Seiten", laeuft)}
     ${betroffen ? `<div class="feld"><span class="lbl">Für welche Einträge gilt das?</span>
-      <div class="chips">${chip("fBisherige", "nein", f.bisherige === false, "Nur für neue Einträge")}${chip("fBisherige", "ja", f.bisherige === true, `Auch für ${betroffen === 1 ? "den bisherigen Eintrag" : `die bisherigen ${betroffen} Einträge`}`)}</div>
-      ${f.bisherige ? `<p class="small">Die bisherigen Wiederholungen und Zeiten zählen dann ${f.je_seite ? "doppelt" : "nur noch einfach"}. Vorher legt die App eine Kopie aller Daten an. Dafür braucht sie Internet.</p>` : ""}</div>` : ""}
+      ${wahlzeile("fBisherige", "nein", f.bisherige === false, "Nur für neue Einträge")}${wahlzeile("fBisherige", "ja", f.bisherige === true, `Auch für ${betroffen === 1 ? "den bisherigen Eintrag" : `die bisherigen ${betroffen} Einträge`}`)}
+      ${f.bisherige ? `<p class="small" id="f-folge">Die bisherigen Wiederholungen und Zeiten zählen dann ${f.je_seite ? "doppelt" : "nur noch einfach"}. Vorher legt die App eine Kopie aller Daten an. Dafür braucht sie Internet.</p>` : ""}</div>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen und Wechsel der Trainingsart wirken sich auf alle bisherigen und zukünftigen Einträge aus.</p>`}
     <div class="spacer"></div>
     ${f.neu ? "" : loeschBereich(f, "Übung", null, "fLoeschen", f.id)}
@@ -2162,7 +2193,7 @@ let jeSeiteLaeuft = null; // Formular, für das gerade die Kopie entsteht. Nicht
 /** Löschen mit Rückfrage. Steckt die Übung irgendwo drin, wird sie archiviert. Geht es nicht, steht dort warum. */
 function loeschBereich(f, was, hindernis, aktion, uebungId) {
   if (hindernis) return `<p class="small">${esc(hindernis)}</p>`;
-  if (!f.loeschFrage) return `<button class="link warn" style="align-self:center" data-a="loeschFrage" ${darfSchreiben() ? "" : "disabled"}>${was} löschen</button>`;
+  if (!f.loeschFrage) return `<button class="link warn" data-a="loeschFrage" ${darfSchreiben() ? "" : "disabled"}>${was} löschen</button>`;
   const drin = uebungId && stamm.verwendungText(uebungId, st.bestand);
   const name = (f.art === "uebung" ? uebungMit(f.id)?.name : taName(f.id)) || f.name.trim();
   if (drin) return `<div class="hinweis"><span>„${esc(name)}“ steckt in ${drin} und wird deshalb archiviert: Sie verschwindet aus den Auswahllisten, alles Gespeicherte bleibt. Du kannst sie jederzeit wieder einblenden.</span>
@@ -2182,6 +2213,7 @@ const kachelWert = (f) => { const w = kachelWerte(f); return w.includes(f.starts
 function taFormRest(f) {
   const versteckt = f.neu ? null : stamm.versteckteUebung(st.bestand.trainingsarten.find((t) => t.id === f.id), st.bestand.uebungen);
   const eigen = f.neu ? f.eigenstaendig : !!versteckt;
+  const uebungen = f.neu || eigen ? [] : st.bestand.uebungen.filter((u) => u.trainingsart_id === f.id).sort(stamm.nachName);
   const werte = kachelWerte(f), wert = kachelWert(f);
   const andere = st.bestand.trainingsarten.find((t) => t.auf_startseite && t.id !== f.id);
   const fertig = f.name.trim() && (!eigen || f.messgroessen.length);
@@ -2189,6 +2221,7 @@ function taFormRest(f) {
     ${aehnlichHinweis(f)}
     ${f.neu && !f.zurueck ? schalter("taEigen", f.eigenstaendig, "Eigenständig, ohne einzelne Übungen", "wie Laufen oder Schwimmen") : ""}
     ${!f.neu && eigen ? `<p class="small">Eigenständig, ohne einzelne Übungen.</p>` : ""}
+    ${uebungen.length ? `<button class="zeile" data-a="taUebungen"><span class="stack"><b>${mehrzahl(uebungen.length, "Übung", "Übungen")}</b><span class="sub">${esc(uebungen.map((u) => u.name + (u.archiviert ? " (archiviert)" : "")).join(", "))}</span></span><span class="go">Ansehen</span></button>` : ""}
     ${eigen ? `<div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("taMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>` : ""}
     ${werte.length ? schalter("taStart", f.auf_startseite, "Auf der Startseite zeigen",
@@ -2413,7 +2446,7 @@ const tagKurz = (t) => (t ? t.split("-").reverse().join(".") : "–");
 
 function vergleichsTabelle(bestandJetzt, bestandDanach) {
   const jetzt = zaehle(bestandJetzt), danach = zaehle(bestandDanach);
-  const namen = { eintraege: "Einträge", uebungen: "Übungen", trainingsarten: "Trainingsarten", vorlagen: "Vorlagen" };
+  const namen = { eintraege: "Einträge", uebungen: "Übungen", trainingsarten: "Trainingsarten", vorlagen: "Workouts" };
   const zeile = (name, a, b) => `<tr><td>${name}</td><td>${esc(a)}</td><td class="${a !== b ? "anders" : ""}">${esc(b)}</td></tr>`;
   return `<table class="vergleich"><thead><tr><th></th><th>Jetzt</th><th>Danach</th></tr></thead><tbody>
     ${zeile("Neuester Eintrag", tagKurz(neuesterTag(bestandJetzt)), tagKurz(neuesterTag(bestandDanach)))}
@@ -2593,6 +2626,7 @@ function zeichne() {
   if (st.nutzer === undefined) { app.innerHTML = `<p class="small">Lädt …</p>`; return; }
   if (st.nutzer === null) {
     if (!$("anmeldeformular")) {
+      document.body.classList.remove("mitleiste");
       app.innerHTML = vAnmeldung();
       $("anmeldeformular").onsubmit = beiAnmelden;
     }
@@ -2614,7 +2648,9 @@ function zeichne() {
   if (st.ansicht === "heute" && offeneVFrage()) st.ansicht = "vorlagenfrage";
   if (st.ansicht === "vorlagenfrage" && !offeneVFrage()) st.ansicht = "heute";
   const ansichten = { heute: vHeute, vorlagenfrage: vVorlagenFrage, verwalten: vVerwalten, wiederherstellen: vWiederherstellen, formular: vFormular, schnell: vSchnell, bearbeiten: vBearbeiten, verlauf: vVerlauf, auswertung: vAuswertung, uebung: vUebung, garmin: vGarmin, start: vStart, meine: vMeine, workout: vWorkout };
-  app.innerHTML = ansichten[st.ansicht]();
+  const mitLeiste = BEREICHE.some(([a]) => a === st.ansicht);
+  app.innerHTML = ansichten[st.ansicht]() + (mitLeiste ? vLeiste() : "");
+  document.body.classList.toggle("mitleiste", mitLeiste);
   const datei = $("wh-datei");
   if (datei) datei.onchange = beiDateiGewaehlt;
   const garminDatei = $("gi-datei");
@@ -2745,8 +2781,8 @@ async function stelleWiederHer() {
 const aktionen = {
   ...workoutAktionen,
   heute: () => { st.ansicht = "heute"; st.abmeldenFragen = false; },
-  verwalten: () => { st.ansicht = "verwalten"; },
-  auswertung: () => { st.ausw = { art: "monat", monat: heute().slice(0, 7) }; st.ansicht = "auswertung"; window.scrollTo(0, 0); },
+  verwalten: () => { st.ansicht = "verwalten"; st.uf = { suche: "", ta: "", archiv: false }; },
+  auswertung: () => { st.ausw = { art: "monat", monat: heute().slice(0, 7), auf: st.ausw?.auf || [], wahl: null }; st.ansicht = "auswertung"; window.scrollTo(0, 0); },
   uebungOeffnen: (el) => { st.ue = { id: el.dataset.id, y: 0, auswY: window.scrollY }; st.ansicht = "uebung"; },
   uebungZurueck: () => {
     if (!st.ue.alle) { st.ansicht = "auswertung"; return; }
@@ -2759,8 +2795,10 @@ const aktionen = {
   ueZeitraum: (el) => { Object.assign(st.ue, { art: el.dataset.v, zurueck: 0, wahl: null }); },
   ueBlaettern: (el) => { Object.assign(st.ue, { zurueck: Math.max(0, (st.ue.zurueck || 0) + Number(el.dataset.v)), wahl: null }); },
   ueWahl: (el) => { const i = Number(el.dataset.v); st.ue.wahl = st.ue.wahl === i ? null : i; },
-  auswArt: (el) => { st.ausw.art = el.dataset.v; },
-  auswBlaettern: (el) => { if (el.dataset.v) st.ausw.monat = el.dataset.v; },
+  auswArt: (el) => { st.ausw.art = el.dataset.v; st.ausw.wahl = null; },
+  auswBlaettern: (el) => { if (el.dataset.v) { st.ausw.monat = el.dataset.v; st.ausw.wahl = null; } },
+  auswWahl: (el) => { const i = Number(el.dataset.v); st.ausw.wahl = st.ausw.wahl === i ? null : i; },
+  auswGruppe: (el) => { const l = st.ausw.auf || [], id = el.dataset.id; st.ausw.auf = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; },
   schemaErneut: () => { pruefeSchema(); },
   export: exportiere,
   abmeldenFrage: () => { st.abmeldenFragen = true; },
@@ -2788,6 +2826,7 @@ const aktionen = {
   reiter: (el) => { st.reiter = el.dataset.v; st.abmeldenFragen = false; },
   vorlageNeu: () => oeffneVorlage(null),
   vorlageBearbeiten: (el) => oeffneVorlage(el.dataset.id),
+  uArchiv: () => { st.uf.archiv = !st.uf.archiv; },
   uebungNeu: () => oeffneUebung(null),
   uebungBearbeiten: (el) => oeffneUebung(el.dataset.id),
   taNeu: () => oeffneTrainingsart(null),
@@ -2894,6 +2933,13 @@ const aktionen = {
   taEigen: () => { st.form.eigenstaendig = !st.form.eigenstaendig; },
   taMg: (el) => { umschalten(st.form.messgroessen, el.dataset.v); },
   taStart: () => { st.form.auf_startseite = !st.form.auf_startseite; },
+  taUebungen: () => { // zur Übungsliste dieser Trainingsart
+    const f = st.form, ta = st.bestand.trainingsarten.find((t) => t.id === f.id);
+    if (f.name.trim() !== ta?.name || f.auf_startseite !== !!ta.auf_startseite || (f.auf_startseite && kachelWert(f) !== (ta.startseite_wert || "distanz_m")))
+      return melde("Bitte zuerst speichern oder abbrechen, sonst geht deine Änderung verloren.", { dauer: 5000 });
+    st.uf = { suche: "", ta: f.id, archiv: false };
+    schliesseFormular("uebungen");
+  },
   taWert: (el) => { st.form.startseite_wert = el.dataset.v; },
   taSpeichern: speichereTrainingsart,
 };
@@ -2916,7 +2962,10 @@ document.addEventListener("click", (ev) => {
   const r = f(el);
   if (r instanceof Promise || r === true) return;
   // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
-  if (st.form && st.form === formVorher && st.form.rueckfrage === rueckfrageVorher && zeichneFormRest()) return;
+  if (st.form && st.form === formVorher && st.form.rueckfrage === rueckfrageVorher && zeichneFormRest()) {
+    if (el.dataset.a === "fBisherige") $("f-folge")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); // nicht hinter „Speichern“
+    return;
+  }
   zeichne();
   const springe = st.ansicht === "workout" && st.workout?.springe;
   // Zurück in die Verlaufsliste: an dieselbe Stelle wie vorher. Sonst beim Wechsel der Ansicht nach oben.
@@ -2952,6 +3001,7 @@ document.addEventListener("input", (ev) => {
     aktualisiereSchnell();
     return;
   }
+  if (b === "uSuche") { st.uf.suche = el.value; $("u-liste").innerHTML = uebungsListe(); return; }
   if (b === "vfName") { const f = vFrage(); if (f) merkeVFrage({ ...f, name: el.value }); return; }
   if (st.bearb && b === "bWert") {
     const f = st.bearb.felder[el.dataset.id] ||= ein.felderAusWerten({});
@@ -3029,6 +3079,7 @@ document.addEventListener("input", (ev) => {
 // Auswahlliste Trainingsart im Übungsformular.
 document.addEventListener("change", (ev) => {
   const el = ev.target;
+  if (el.dataset?.b === "uFilter") { st.uf.ta = el.value; $("u-liste").innerHTML = uebungsListe(); return; }
   if (!st.form || el.dataset?.b !== "trainingsart") return;
   if (el.value === "__neu") { oeffneTrainingsart(null, st.form); zeichne(); window.scrollTo(0, 0); return; }
   st.form.trainingsart_id = el.value;

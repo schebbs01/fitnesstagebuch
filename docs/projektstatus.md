@@ -55,7 +55,9 @@ Stand: 31.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Erstes echtes Training erfasst (Micha, 30.12.2026):** alle Punkte unter „Muss klappen (Abnahme Etappe B)“ abgehakt, die Abnahme bestätigt Micha noch. Notizen in der Checkliste im Vault, Anmerkungen zu Optik und Erklärtexten als Screenshots im Projektordner (`01_Design\Screenshots`).
 - **Zeiten im Training überarbeitet und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.20.0:** Blockdauer verkraftet spät gesetzte Haken, „Zeit übernehmen“ ab Blockbeginn, Pausenzeit sichtbar, Haken ohne Uhrzeit (Protokoll, Bau). Fehler aus Michas Prüfung am iPhone (zweiter Block ohne Dauer) mit 0.20.1 behoben, erneut zu prüfen.
 - **Erklärtexte gestrichen und gekürzt, im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.21.0** (Protokoll, Bau). Der Tag eines Workouts lässt sich nur noch unter „Bearbeiten“ ändern (Datenmodell, Abschnitt 8). Am iPhone zu prüfen.
-- **Nächster Schritt:** Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
+- **0.21.0 von Micha angesehen (31.12.2026):** sieht erstmal gut aus.
+- **Optik und Orientierung gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.22.0,** Schemaversion 4 (Datenmodell, Abschnitte 6, 12, 13; Protokoll, Bau). Am iPhone zu prüfen.
+- **Nächster Schritt:** 0.22.0 am iPhone prüfen, dann Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
 
 ## Einstieg
 
