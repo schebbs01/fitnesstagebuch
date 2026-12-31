@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as di from "../js/diagramm.js";
+import { summentabelle } from "../js/auswertung.js";
 
 const HEUTE = "2026-12-22"; // Dienstag
 const d = (werte, extra = {}) => ({ werte, aufwaermsatz: false, abgehakt_am: "x", ...extra });
@@ -103,6 +104,7 @@ test("Trainingsdauer: ein Balken je Tag oder Monat, nur fertige Einträge, Summe
   assert.equal(m.diagramm.text(m.diagramm.gesamt), "1:40 Std.");
   assert.deepEqual(m.spalten.filter((s) => s.achse).map((s) => s.achse), ["1.", "8.", "15.", "22.", "29."]);
   const j = di.trainingsdauerDiagramm(es, "2026");
+  for (const z of ["2026-11", "2026-12", "2026"]) assert.equal(di.trainingsdauerDiagramm(es, z).diagramm.gesamt, summentabelle({ eintraege: es, uebungen: [], trainingsarten: [] }, z).dauer_s, z);
   assert.deepEqual([j.spalten.length, j.diagramm.werte[10], j.diagramm.werte[11], j.diagramm.gesamt], [12, 900, 6000, 6900]);
   assert.equal(j.spalten[1].bis, "2026-02-28");
   assert.equal(di.trainingsdauerDiagramm([], "2028-02").spalten.length, 29);
