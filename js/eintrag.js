@@ -357,13 +357,14 @@ export function gtgStarts(gemerkt, tag, uebungen) {
 export const gtgMitStart = (starts, start) => [...starts.filter((s) => s.uebung_id !== start.uebung_id), start];
 
 /**
- * Die Übungen auf der Karte: erst die mit Sätzen, dann die nur gestarteten. Leer, wenn für heute beendet ist.
+ * Die Übungen auf der Karte, mit Sätzen oder nur gestartet. Leer, wenn für heute beendet ist. Feste Reihenfolge nach
+ * `name(uebung_id)`, damit keine Zeile unter dem Finger wegrutscht, wenn ein erster Satz dazukommt oder entfällt.
  * @returns {{ uebung_id: string, start: object|null }[]}
  */
-export function gtgZeilen(eintrag, starts) {
+export function gtgZeilen(eintrag, starts, name = (id) => id) {
   if (eintrag?.gtg_beendet_am) return [];
   const ids = [...(eintrag?.bloecke?.[0]?.uebungen || []).map((x) => x.uebung_id), ...starts.map((s) => s.uebung_id)];
-  return [...new Set(ids)].map((id) => ({ uebung_id: id, start: starts.find((s) => s.uebung_id === id) || null }));
+  return [...new Set(ids)].sort((a, b) => name(a).localeCompare(name(b), "de-DE")).map((id) => ({ uebung_id: id, start: starts.find((s) => s.uebung_id === id) || null }));
 }
 
 // ---------- Bearbeiten (Abschnitt 8, Kern der Bearbeiten-Ansicht) ----------

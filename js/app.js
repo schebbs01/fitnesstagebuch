@@ -527,7 +527,7 @@ function gtgLage() {
   let gemerkt = null;
   try { gemerkt = JSON.parse(ls.get(gtgSchluessel()) || "null"); } catch (_) { gemerkt = null; }
   const e = ein.gtgEintragAm(st.bestand.eintraege, heute()), starts = ein.gtgStarts(gemerkt, heute(), st.bestand.uebungen);
-  return { e, starts, zeilen: ein.gtgZeilen(e, starts) };
+  return { e, starts, zeilen: ein.gtgZeilen(e, starts, (id) => anzeigeName(uebungMit(id))) };
 }
 const gtgLaeuftMit = (uebungId) => gtgLage().zeilen.some((z) => z.uebung_id === uebungId);
 
@@ -678,11 +678,14 @@ function schnellTreffer() {
   const q = s.suche.trim();
   if (!q) return "";
   const n = stamm.vergleichsName(q);
-  const alle = waehlbareUebungen();
+  const alle = s.nurGtg ? gtgWaehlbar() : waehlbareUebungen();
   const enthalten = alle.filter((u) => stamm.vergleichsName(anzeigeName(u)).includes(n));
   const aehnlich = stamm.aehnlicheNamen(q, alle.map((u) => ({ id: u.id, name: anzeigeName(u) })));
   const ids = [...new Set([...enthalten.map((u) => u.id), ...aehnlich.map((x) => x.id)])].slice(0, 6);
   const archiv = archivTreffer(q);
+  // Nicht wählbar, aber vorhanden (läuft schon oder ohne Wiederholungen): sagen statt noch einmal anlegen lassen.
+  const vorhanden = s.nurGtg && waehlbareUebungen().find((u) => stamm.vergleichsName(anzeigeName(u)) === n && !alle.includes(u));
+  if (vorhanden) return `<p class="small">${esc(anzeigeName(vorhanden))} ${gtgLaeuftMit(vorhanden.id) ? "sammelst du heute schon." : "erfasst keine Wiederholungen."}</p>`;
   const gleich = [...alle, ...archiv].some((u) => stamm.vergleichsName(anzeigeName(u)) === n);
   return ids.map((id) => {
     const u = uebungMit(id);

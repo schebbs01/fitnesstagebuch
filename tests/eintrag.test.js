@@ -280,7 +280,7 @@ test("Rückgängig bei mehreren Übungen: Übung ohne Satz entfällt, die andere
 test("Für heute beenden: Karte leer, Sätze bleiben, weiter sammeln geht im selben Eintrag", () => {
   const { e } = gtgTag([pushup, 10], [getup, 3]);
   const start = { uebung_id: swing.id, datum: "2026-11-28", satzgroesse: 20, zeit: "5" };
-  assert.deepEqual(ein.gtgZeilen(e, [start]).map((z) => z.uebung_id), [pushup.id, getup.id, swing.id]);
+  assert.deepEqual(ein.gtgZeilen(e, [start]).map((z) => z.uebung_id).sort(), [pushup.id, getup.id, swing.id].sort());
   const zu = ein.planeGtgBeenden(e, { zeit: "6" }).schreiben[0].daten;
   assert.deepEqual(zu.bloecke, e.bloecke);
   assert.deepEqual(ein.gtgZeilen(zu, [start]), []);
@@ -290,6 +290,18 @@ test("Für heute beenden: Karte leer, Sätze bleiben, weiter sammeln geht im sel
   assert.equal(satz.id, e.id);
   assert.ok(!("gtg_beendet_am" in satz));
   assert.deepEqual(ein.gtgZeilen(null, []), []);
+});
+
+test("Karte: Die Reihenfolge bleibt gleich, wenn ein erster Satz dazukommt oder rückgängig gemacht wird", () => {
+  const tag = "2026-11-28", namen = { [pushup.id]: "Push-up", [getup.id]: "Get-up" }, name = (id) => namen[id];
+  const starts = [pushup, getup].map((u) => ({ uebung_id: u.id, datum: tag, satzgroesse: 5, zeit: "1" }));
+  const reihe = (e) => ein.gtgZeilen(e, starts, name).map((z) => name(z.uebung_id));
+  assert.deepEqual(reihe(null), ["Get-up", "Push-up"]);
+  const p = ein.planeGtgSatz({ uebung: pushup, tag, wiederholungen: 5 }, [], { zeit: "2", neueId: ids() });
+  assert.deepEqual(reihe(p.eintrag), ["Get-up", "Push-up"]);
+  const q = ein.planeGtgSatz({ uebung: getup, tag, wiederholungen: 5 }, [p.eintrag], { zeit: "3", neueId: () => "g" + Math.random() });
+  assert.deepEqual(reihe(q.eintrag), ["Get-up", "Push-up"]);
+  assert.deepEqual(reihe(ein.planeGtgSatzRueckgaengig(q.eintrag.id, p.durchgang.id, [q.eintrag], { zeit: "4" }).schreiben[0].daten), ["Get-up", "Push-up"]);
 });
 
 test("Neuer Start nach dem letzten Satz gibt die Satzgröße vor, danach wieder der letzte Satz", () => {
