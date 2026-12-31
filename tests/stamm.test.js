@@ -298,7 +298,7 @@ test("Löschen der letzten Distanz-Übung nimmt den Startseiten-Schalter", () =>
 
 test("Trainingsart: nur ohne Übungen löschbar, eigenständige samt versteckter Übung", () => {
   const b = bestand();
-  assert.throws(() => planeTrainingsartLoeschen("kraft", b), /keine Übungen mehr.*ihre 2 Übungen/);
+  assert.throws(() => planeTrainingsartLoeschen("kraft", b), /zuerst alle Übungen verschieben oder löschen, auch archivierte/);
   const lauf = planeTrainingsartLoeschen("lauf", b);
   assert.deepEqual(lauf.schreiben.map((s) => s.id), ["lauf", "laufen"]);
   b.eintraege.push({ id: "e3", bloecke: [{ uebungen: [{ uebung_id: "laufen" }] }] });

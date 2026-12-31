@@ -677,6 +677,17 @@ Anlass: Michas echtes Training vom 30.12.2026 und die Notizen dazu.
 
 **Geplant danach (Micha, 31.12.2026):** Schritt 2 Erklärtexte, Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen am Tag. Der Tag lässt sich künftig nur noch unter „Bearbeiten“ ändern, nicht mehr im Abschluss (Schritt 2).
 
+### 31.12.2026, Erklärtexte (Fassung 0.21.0)
+
+Anlass: Michas Anmerkungen an Screenshots. Maßstab: Stehen bleibt nur, was an der Stelle wirklich hilft oder vor Datenverlust warnt.
+
+- **Gestrichen (Micha):** Hinweise zum Zifferntippen, „Werte vom letzten Mal“ und „als neue Übung“ im Schnelleintrag, Texte unter „Workout anlegen“ und „Leeres Workout starten“, „Noch kein Block“, „Noch nie gemacht“, „Jeder Tipp wird gespeichert“, „Weiter oben ist schneller“, „Ohne Aufwärmsätze“, Zusätze in der Auswahl der Trainingsart.
+- **Umformuliert (Micha):** „Einseitige Übung“ statt „Je Seite“ als Schalter, „Nur ausgewählte starten“, „Tag ändern“, Hinweise zum Umbenennen und Löschen, Einleitung der Trainingsarten.
+- **Tag im Abschluss entfällt (Micha):** Es gilt der Starttag, geändert wird er unter „Bearbeiten“. Bekannte Folge: Nachtragen braucht zwei Schritte.
+- **Offene Sätze im Abschluss:** „Diese Übungen sind noch nicht vollständig abgehakt“, darunter „Was offen bleibt, wird nicht gespeichert.“ „Vollständig“, weil auch Übungen mit einzelnen offenen Sätzen dort stehen.
+- **Ohne Rückfrage nach demselben Maßstab:** Ziffernhinweis bei den Vorgaben von EMOM, AMRAP und Intervall; „Noch kein Block“ auch im laufenden Workout und in der Vorlage; „als neue Übung“ auch bei der Übungswahl im Workout; „Die Werte sind übernommen“; „beide Seiten zusammen“ unter den Diagrammen; „Die Stoppuhr läuft erst ab ‚Starten‘“ beim Anpassen; „auf der Startseite“ bei allen Trainingsarten in der Liste; doppelter Hinweis auf Sätze ohne Haken beim Bearbeiten; „Sätze ändern, löschen oder nachtragen“ und „Tag ändern“ bei Grease the Groove; kürzerer Text bei „Eigenständig“; Hinweis zum Umbenennen einer Übung angeglichen.
+- **Bewusst geblieben:** Hinweise zu Löschen, Wiederherstellen, Import, Abmelden und zum Abwählen von Messgrößen, Texte in leeren Listen, die Beschreibungen der Formate.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
@@ -705,4 +716,4 @@ Anlass: Michas echtes Training vom 30.12.2026 und die Notizen dazu.
 - **Puls und andere Uhrwerte aus Garmin ergänzen** (26.11.2026): geparkt. Einziger Nutzen wäre Vollständigkeit, keine geplante Auswertung verwendet den Puls, und Garmin behält die Daten ohnehin. Das Nachtragen je Einheit wäre ein Pflichthandgriff (Export, Import, Zuordnen), wie ihn die App abschaffen soll. *(Überholt am 22.12.2026, siehe oben:)* Eine direkte Garmin-Schnittstelle gibt es für private Projekte nicht (geprüft 14.10.2026), nur Import über Dateien. Wieder anschauen, wenn der Puls in der App konkret fehlt. Dann ist die Zuordnung über die Uhrzeiten der Einträge auch rückwirkend und automatisch möglich.
 - *Erledigt mit 0.18.0:* **Einmalige Übernahme der Läufe aus Garmin:** vorgezogen, frischer Export mit 90 Läufen liegt seit 22.12.2026 vor (siehe „Bau“, Fassung 0.17.0).
 - **Vorschau unter „Meine Workouts“ und „Workout wiederholen“** (22.12.2026, Micha, in der Runde zu Optik und Layout): Alle Sätze einer Übung in einer Textzeile („12 kg · 10 Wdh je Seite, 12 kg · 8 Wdh je Seite, ○“) sind schon bei einer Übung unübersichtlich, bei mehreren reicht das nicht. Andere Darstellung finden, z. B. je Übung eine eigene Zeile mit Name und Satzzahl, gleiches Gewicht nur einmal genannt.
-- **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.
+- *Erledigt mit 0.21.0:* **Runde zu Erklärtexten** (21.12.2026, Micha): Unter vielen Knöpfen und Aktionen stehen Sätze, die eher erklären, warum etwas gebaut wurde („Die Stoppuhr läuft erst ab ‚Starten‘ …“). Durchgehen, welche Erklärung an welcher Stelle wirklich hilft, den Rest kürzen oder streichen. Zusammen mit der Runde zu Optik und Layout oder spätestens vor dem Ende von Version 0.

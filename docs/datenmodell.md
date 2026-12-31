@@ -116,7 +116,7 @@ Regeln:
 - **Zweite Übung für eine eigenständige Trainingsart** (z. B. Laufen und Intervalllauf): Beim Anlegen einer Übung steht die eigenständige Trainingsart normal zur Wahl. Beim ersten Mal fragt die App: „Laufen bekommt eine zweite Übung. Deine bisherigen Läufe stehen dann unter der Übung ‚Laufen‘.“ Ein Namensfeld erlaubt, die bisherige Übung dabei umzubenennen (z. B. „Dauerlauf“). Danach ist `eigenstaendig` = nein, die bisherige Übung wird sichtbar, beide zählen in die Summe der Trainingsart und in die km-Kachel. **Kein Weg zurück:** Wird die zweite Übung später gelöscht, bleibt `eigenstaendig` = nein.
 - **Summen je Trainingsart** gibt es für Wiederholungen, Distanz und Dauer im Satz. **Kein Höchstgewicht je Trainingsart,** weil verschiedene Übungen in einer Zahl nichts bedeuten.
 - **Umbenennen und Verschieben wirken rückwirkend,** weil alle Einträge per ID verweisen. Die Trainingsart ist eine Sicht auf die Daten, kein Teil des Trainings.
-- **Löschen** nur, wenn die Trainingsart keine Übungen hat. Sonst Hinweis „Erst Übungen verschieben oder löschen“. Eine eigenständige Trainingsart folgt der Regel ihrer Übung: ohne Einträge und ohne Vorlage beide gelöscht, sonst die Übung archiviert.
+- **Löschen** nur, wenn die Trainingsart keine Übungen hat. Sonst Hinweis „Zum Löschen zuerst alle Übungen verschieben oder löschen, auch archivierte.“ Eine eigenständige Trainingsart folgt der Regel ihrer Übung: ohne Einträge und ohne Vorlage beide gelöscht, sonst die Übung archiviert.
 - **Kein eigenes Archivieren.** Eine Trainingsart verschwindet aus den Auswahllisten, sobald alle ihre Übungen archiviert sind. In der Auswertung zählt sie weiter. Ihre Distanzkachel auf der Startseite entfällt so lange (ergänzt 22.12.2026).
 
 ## 7. Übung
@@ -137,8 +137,8 @@ Regeln:
 - **Eine Trainingsart je Übung.** Keine Mehrfachzuordnung. Querschnitte wie „Kettlebell“ später über Schlagworte.
 - **Einseitig und beidseitig sind zwei Übungen:** „Kettlebell Swing“ (20 Swings = 20 Wdh) und „Einarmiger Swing“ (je Seite, 10 je Seite = 20 in der Summe).
 - **Messgrößen hinzufügen** ist erlaubt, alte Einträge haben dort keinen Wert. **Entfernen** blendet nur aus, gespeicherte Werte bleiben.
-- **`je_seite` ändern:** Hat die Übung Einträge, fragt die App „Nur für neue Einträge“ oder „Auch für die bisherigen N Einträge“. Bei „auch bisherige“ ändert sie `je_seite` in allen Übungen im Block, die auf diese Übung verweisen. Vorher legt sie eine Vollkopie an (Anlass „vor Ändern von ‚je Seite‘“), das braucht Netz; ohne Kopie ändert sie nichts. N zählt die Einträge mit dem alten Wert; gibt es keine, entfällt die Frage. Ein angelegtes, noch nicht gestartetes Workout bekommt immer den neuen Wert (ergänzt 22.12.2026).
-- **Hinweis im Formular:** „Umbenennen und Wechsel der Trainingsart wirken auch auf alte Einträge.“
+- **`je_seite` ändern:** Der Schalter heißt „Einseitige Übung“ (31.12.2026), an den Werten steht weiter „je Seite“. Hat die Übung Einträge, fragt die App „Nur für neue Einträge“ oder „Auch für die bisherigen N Einträge“. Bei „auch bisherige“ ändert sie `je_seite` in allen Übungen im Block, die auf diese Übung verweisen. Vorher legt sie eine Vollkopie an (Anlass „vor Ändern von ‚je Seite‘“), das braucht Netz; ohne Kopie ändert sie nichts. N zählt die Einträge mit dem alten Wert; gibt es keine, entfällt die Frage. Ein angelegtes, noch nicht gestartetes Workout bekommt immer den neuen Wert (ergänzt 22.12.2026).
+- **Hinweis im Formular:** „Umbenennen und Wechsel der Trainingsart wirken sich auf alle bisherigen und zukünftigen Einträge aus.“
 - **Löschen:** ein Knopf „Löschen“ mit Rückfrage. Ohne Einträge und ohne Verwendung in einer Vorlage (auch einer archivierten) wird die Übung wirklich gelöscht, sonst archiviert. Die Meldung sagt, was passiert ist.
 - **Archivierte Übungen** stehen in der Verwaltung am Ende ihrer Gruppe mit „Wieder einblenden“. Sie fehlen in allen Auswahllisten, bleiben aber in Vorlagen erhalten und zählen in der Auswertung (grau mit „archiviert“).
 
@@ -206,11 +206,13 @@ Regeln:
 
 ### Abschluss (Workout)
 
-Änderbar: **Dauer** (direkt gesetzt, `dauer_quelle` = `eingegeben`), **Tag** (heute, gestern, anderer Tag; Start, Ende, Pausen und `abgehakt_am` werden auf den neuen Tag verschoben), **Name**, **Notiz**.
+Änderbar: **Dauer** (direkt gesetzt, `dauer_quelle` = `eingegeben`), **Name**, **Notiz**.
+
+**Der Tag steht fest** (geändert 31.12.2026, Micha): Es gilt der Tag, an dem das Workout gestartet wurde. Ändern lässt er sich erst danach unter „Bearbeiten“. Ein nachgetragenes Training braucht deshalb zwei Schritte: speichern, dann den Tag ändern.
 
 Außerdem:
 
-- **Offene Zeilen** werden beim Speichern verworfen. Vorher nennt die App die offenen Übungen („Kniebeuge: 1 Satz offen“) und bietet „Alle abhaken“. Übungen und Blöcke ohne Durchgänge entfallen.
+- **Offene Zeilen** werden beim Speichern verworfen. Vorher nennt die App die offenen Übungen („Kniebeuge: 1 Satz offen“), sagt, dass Offenes nicht gespeichert wird, und bietet „Alle abhaken“. Übungen und Blöcke ohne Durchgänge entfallen.
 - **Blockdauer** wird jetzt berechnet und gespeichert (Abschnitt 9).
 - **Frage „Als Vorlage speichern?“** nach der Regel in Abschnitt 11, bevor die offenen Zeilen verworfen werden.
 - **Verwerfen:** Das ganze Workout wird nach Rückfrage gelöscht.
@@ -224,7 +226,8 @@ Außerdem:
 - Änderbar: Werte, Haken, Satzmenü „…“ (Aufwärmsatz, Löschen), Zeilen, Übungen und **Blöcke** hinzufügen (Blöcke ergänzt 21.12.2026, Micha: z. B. der vergessene Lauf am Ende), Blocknotiz, Dauer, Tag, Name, Notiz. Dazu „Löschen“ für den ganzen Eintrag.
 - **Gespeichert wird erst mit „Speichern“**, „Abbrechen“ verwirft alle Änderungen (Micha, 21.12.2026). Ein nachgetragener Haken bekommt die Uhrzeit von jetzt am Tag des Workouts.
 - Es gilt dieselbe Zählregel: Zeilen ohne Haken werden beim Speichern verworfen.
-- **Tag eines Grease-the-Groove-Tags** (ergänzt 28.11.2026): nicht in die Zukunft und nicht auf einen Tag, an dem schon ein Grease-the-Groove-Tag steht (ein Eintrag je Tag). Die `abgehakt_am` wandern wie beim Abschluss auf den neuen Tag, mit gleicher Uhrzeit. Wandert der Tag von heute weg oder auf heute, verfällt der Start auf dem Gerät.
+- **Anderer Tag beim Workout** („Tag ändern“: heute, gestern, anderer Tag, nicht in die Zukunft): Start, Ende, Pausen und `abgehakt_am` wandern auf den neuen Tag, mit gleicher Uhrzeit.
+- **Tag eines Grease-the-Groove-Tags** (ergänzt 28.11.2026): nicht in die Zukunft und nicht auf einen Tag, an dem schon ein Grease-the-Groove-Tag steht (ein Eintrag je Tag). Die `abgehakt_am` wandern wie beim Workout auf den neuen Tag, mit gleicher Uhrzeit. Wandert der Tag von heute weg oder auf heute, verfällt der Start auf dem Gerät.
 - **Die Blockdauer wird beim Bearbeiten nicht neu berechnet.** Sonst ergäbe ein Tage später gesetzter Haken eine Blockdauer von Tagen. Von Hand überschreiben geht.
 - Kein „Als Vorlage speichern“ in dieser Ansicht.
 - Start, Ende und Pausen einzeln korrigieren kommt nicht in Version 0.
@@ -541,7 +544,7 @@ Laufen ist eigenständig, alle Läufe hängen an der versteckten Übung „Laufe
 
 ### Beispiel 6: Training ohne App nachtragen
 
-Abends: „Workout starten“ → aus dem Verlauf → „Starten“ → Werte anpassen → „Fertig“ → „Alle abhaken“ → Tag ändern, Dauer auf 45:00 setzen → Speichern. `dauer_quelle` = `eingegeben`. Keine Blockdauer, weil gesammelt abgehakt.
+Abends: „Workout starten“ → aus dem Verlauf → „Starten“ → Werte anpassen → „Fertig“ → „Alle abhaken“ → Dauer auf 45:00 setzen → Speichern. War das Training an einem anderen Tag: im Verlauf öffnen → „Tag ändern“ → Speichern. `dauer_quelle` = `eingegeben`. Keine Blockdauer, weil gesammelt abgehakt.
 
 ### Einseitige Übung, Aufwärmsätze, nicht abgehakt
 

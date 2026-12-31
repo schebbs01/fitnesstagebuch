@@ -1,6 +1,6 @@
 # Projektstatus Fitness-Tagebuch
 
-Stand: 26.12.2026. Wird bei jedem größeren Schritt aktualisiert.
+Stand: 31.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 
 ## Kurzstand
 
@@ -54,7 +54,8 @@ Stand: 26.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.19.0 und „Daten importieren“ am iPhone geprüft, Garmin-Läufe übernommen (Micha, 26.12.2026).**
 - **Erstes echtes Training erfasst (Micha, 30.12.2026):** alle Punkte unter „Muss klappen (Abnahme Etappe B)“ abgehakt, die Abnahme bestätigt Micha noch. Notizen in der Checkliste im Vault, Anmerkungen zu Optik und Erklärtexten als Screenshots im Projektordner (`01_Design\Screenshots`).
 - **Zeiten im Training überarbeitet und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.20.0:** Blockdauer verkraftet spät gesetzte Haken, „Zeit übernehmen“ ab Blockbeginn, Pausenzeit sichtbar, Haken ohne Uhrzeit (Protokoll, Bau). Fehler aus Michas Prüfung am iPhone (zweiter Block ohne Dauer) mit 0.20.1 behoben, erneut zu prüfen.
-- **Nächster Schritt:** Schritt 2 Erklärtexte, dann Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
+- **Erklärtexte gestrichen und gekürzt, im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.21.0** (Protokoll, Bau). Der Tag eines Workouts lässt sich nur noch unter „Bearbeiten“ ändern (Datenmodell, Abschnitt 8). Am iPhone zu prüfen.
+- **Nächster Schritt:** Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
 
 ## Einstieg
 
@@ -227,7 +228,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | Puls und andere Uhrwerte aus Garmin | geparkt; erst wenn der Puls in der App konkret fehlt. Später über die Uhrzeiten der Einträge auch rückwirkend zuordenbar |
 | CSV/Markdown-Export zum Lesen | Version 1 |
 | Intervall-Timer mit Ton und Ansage der nächsten Übung | später |
-| Runde zu Erklärtexten: welche Hinweise unter Knöpfen und Aktionen wirklich helfen, Rest kürzen oder streichen (Micha, 21.12.2026) | mit der Runde zu Optik und Layout, spätestens vor dem Ende von Version 0 |
+| Runde zu Erklärtexten: welche Hinweise unter Knöpfen und Aktionen wirklich helfen, Rest kürzen oder streichen (Micha, 21.12.2026) | erledigt (31.12.2026, Fassung 0.21.0) |
 | Runde zu Optik und Layout, darin Optik des Hakens (wirkt ausgegraut) und Zeichen für „letztes Mal nicht gemacht“ | nach Etappe B, wenn ein paar Wochen echte Trainings erfasst sind |
 | Diagramme, Volumen (Wdh × Gewicht), HealthKit | nicht geplant |
 

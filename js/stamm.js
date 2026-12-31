@@ -215,7 +215,7 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   if (!bestand.trainingsarten.some((t) => t.id === ziel)) throw new Error("Bitte eine Trainingsart wählen.");
   const neuJeSeite = je_seite === undefined ? alt.je_seite : !!je_seite;
   const andere = neuJeSeite !== !!alt.je_seite ? eintraegeMitAnderemJeSeite(id, neuJeSeite, bestand.eintraege) : [];
-  if (andere.length && bisherige == null) throw new Error("Bitte wählen, ob „Je Seite“ auch für die bisherigen Einträge gilt.");
+  if (andere.length && bisherige == null) throw new Error("Bitte wählen, ob „Einseitige Übung“ auch für die bisherigen Einträge gilt.");
   const schreiben = [];
   if (ziel !== alt.trainingsart_id && zweiteUebungFuer(ziel, bestand, id)) {
     if (!zweiteUebung) throw new Error("Rückfrage zur zweiten Übung fehlt.");
@@ -257,11 +257,8 @@ export function verwendungText(uebungId, bestand) {
 export function loeschHindernisTrainingsart(trainingsartId, bestand) {
   const ta = bestand.trainingsarten.find((t) => t.id === trainingsartId);
   if (versteckteUebung(ta, bestand.uebungen)) return null;
-  const eigene = bestand.uebungen.filter((u) => u.trainingsart_id === trainingsartId);
-  if (!eigene.length) return null;
-  const n = eigene.length;
-  return `Löschen geht erst, wenn die Trainingsart keine Übungen mehr hat. Verschiebe oder lösche vorher ${n === 1 ? "ihre Übung" : `ihre ${n} Übungen`}.${
-    eigene.some((u) => u.archiviert) ? " Archivierte Übungen zählen mit." : ""}`;
+  return bestand.uebungen.some((u) => u.trainingsart_id === trainingsartId)
+    ? "Zum Löschen zuerst alle Übungen verschieben oder löschen, auch archivierte." : null;
 }
 
 const archiviere = (u, zeit) => ({ sammlung: "uebungen", daten: { ...u, archiviert: true, geaendert_am: zeit } });
