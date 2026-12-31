@@ -846,7 +846,7 @@ function vSatzZeile(d, nr, mg, { felder, menue, p, ohneHaken = false, ohneAufw =
   return `<div class="satz${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
     <span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zuletztOffen ? `<span class="zeichen" role="img" aria-label="Beim letzten Mal nicht gemacht" title="Beim letzten Mal nicht gemacht">○</span>` : ""}</span>
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
-    ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `✓ ${esc(uhrzeit(d.abgehakt_am))}`}</button>`}
+    ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}">${offen ? "Abhaken" : `<span role="img" aria-label="Abgehakt">✓</span>`}</button>`}
     <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">…</button>
   </div>${menueHtml}`;
 }
@@ -1047,7 +1047,7 @@ function vWorkout() {
   return `
   <div class="uhrleiste${p ? " pause" : ""}">
     <div class="uhr"><span class="t" data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>
-      <small>${p ? `Pause seit ${esc(uhrzeit(wo.pauseSeit(e)))}` : `läuft seit ${esc(uhrzeit(e.startzeit))}`}</small></div>
+      <small>${p ? `Pause <b data-pause>${esc(ein.dauerText(wo.pauseLaeuftSek(e)))}</b>` : `läuft seit ${esc(uhrzeit(e.startzeit))}${wo.pausenSek(e) ? ` · Pause ${esc(ein.dauerText(wo.pausenSek(e)))}` : ""}`}</small></div>
     <div class="uhrknoepfe">${p ? `<button class="btn primary" data-a="wWeiter">Weiter</button>` : `<button class="btn secondary" data-a="wPause">Pause</button>`}
     <button class="btn inv" data-a="wFertig" ${darfSchreiben() ? "" : "disabled"}>Fertig</button></div>
   </div>
@@ -1090,11 +1090,13 @@ function abschlussZustand(e) {
 }
 const abschlussDatum = (a) => (a.tag === "heute" ? heute() : a.tag === "gestern" ? gestern() : a.datum);
 
+/** Pausenzeit neben der Trainingsdauer; ohne Pause nichts. In der Trainingsdauer ist sie nicht enthalten. */
+const vPausenzeit = (e) => { const s = wo.pausenSek(e); return s ? `<div class="pausenzeit"><span class="lbl">Pause</span><b>${esc(ein.dauerText(s))}</b></div>` : ""; };
+
 function vWAbschluss(e) {
   const a = abschlussZustand(e);
   const uhr = wo.laufzeitSek(e);
   const ziffern = a.dauer_ziffern ?? ein.ziffernAusDauer(uhr);
-  const pausen = (e.pausen || []).reduce((t, p) => t + Math.max(0, Date.parse(p.ende || e.endzeit) - Date.parse(p.beginn)), 0) / 1000;
   const offen = wo.offeneUebungen(e);
   const nichts = !wo.hatHaken(e);
   const abhakbar = offen.some((o) => !["amrap", "for_time"].includes(o.block?.format)); // dort fehlt das Ergebnis
@@ -1114,9 +1116,9 @@ function vWAbschluss(e) {
   return `
   <header class="bar"><span></span><h2>Workout beenden</h2><span></span></header>
   ${schemaHinweis()}
-  <label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
-    <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>
-  <p class="small">${pausen >= 60 ? `Pausen abgezogen: ${Math.round(pausen / 60)} Min. ` : ""}Nur Ziffern tippen: 4500 wird 45:00, 10500 wird 1:05:00.</p>
+  <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
+    <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
+  <p class="small">Nur Ziffern tippen: 4500 wird 45:00, 10500 wird 1:05:00.</p>
   <div class="feld"><span class="lbl">Tag</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
     ${a.tag === "anders" ? `<input class="textin" type="date" id="ab-datum" data-b="wAbDatum" max="${heute()}" value="${esc(a.datum)}">` : ""}</div>
   <p class="small">Dauer und Tag lassen sich korrigieren, etwa wenn du ein Training nachträgst.</p>
@@ -1234,7 +1236,7 @@ const blockTitel = (b) => b.bezeichnung || wo.FORMAT_NAME[b.format];
 function vBlockdauer(b) {
   const k = st.workout.korr;
   const z = k.blockdauer[b.id] ?? ein.ziffernAusDauer(b.dauer_s);
-  const quelle = b.id in k.blockdauer ? "von Hand" : b.dauer_s == null ? "keine" : b.dauer_quelle === "eingegeben" ? "von Hand" : fo.istRundenFormat(b.format) ? "aus den Vorgaben" : "aus den Haken";
+  const quelle = b.id in k.blockdauer ? "von Hand" : b.dauer_s == null ? "keine" : b.dauer_quelle === "eingegeben" ? "von Hand" : fo.istRundenFormat(b.format) ? "aus den Vorgaben" : wo.bekannteDauer(b) === b.dauer_s ? "wie eingetragen" : "aus den Haken";
   return `<label class="blockdauer"><span class="lbl">Blockdauer <small>(${quelle})</small></span>
     <input data-b="wKBlockdauer" data-id="${esc(b.id)}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(z))}"></label>`;
 }
@@ -1257,8 +1259,8 @@ function vWKorrektur(e) {
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Keine Blöcke. Das Workout zählt nur mit seiner Trainingsdauer.</p>`}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
   ${offen.length ? `<p class="small">Nicht abgehakt, wird verworfen: ${offen.map((o) => (o.block ? `${esc(blockTitel(o.block))} (Ergebnis fehlt)` : `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`)).join(", ")}.</p>` : ""}
-  <label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
-    <input id="k-dauer" data-b="wKDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>
+  <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
+    <input id="k-dauer" data-b="wKDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
   <p class="small">Nur Ziffern tippen: 4500 wird 45:00, 10500 wird 1:05:00.</p>
   <div class="feld"><span class="lbl">Tag</span><div class="chips">${tagChip("heute", "Heute")}${tagChip("gestern", "Gestern")}${tagChip("anders", "Anderer Tag")}</div>
     ${k.tag === "anders" ? `<input class="textin" type="date" id="k-datum" data-b="wKDatum" max="${heute()}" value="${esc(k.datum)}">` : ""}</div>
@@ -1615,7 +1617,7 @@ function vWBlock(e, b) {
       let nr = 0;
       const d0 = x.durchgaenge[0];
       const zeit = einmal && !plan && !imKorrektur() && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
-        ? `<button class="link" style="align-self:flex-start" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit seit Start übernehmen (<span data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>)</button>` : "";
+        ? `<button class="link" style="align-self:flex-start" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit übernehmen (<span data-blockzeit>${esc(ein.dauerText(wo.blockzeitSek(e)))}</span>)</button>` : "";
       return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
         ${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
         ${zeit}
@@ -1943,7 +1945,7 @@ const workoutAktionen = {
   wZeitStart: (el) => {
     const b = blockVon(el.dataset.id);
     if (b) delete st.workout.felder[b.uebungen[0]?.durchgaenge[0]?.id];
-    aendereWorkout((e) => wo.zeitSeitStartUebernehmen(e, el.dataset.id));
+    aendereWorkout((e) => wo.blockzeitUebernehmen(e, el.dataset.id));
   },
   wNotizAuf: (el) => { st.workout.notizOffen.push(el.dataset.id); st.fokus = "notiz-" + el.dataset.id; },
   wBlockFrage: (el) => { st.workout.frage = "block:" + el.dataset.id; },
@@ -1989,12 +1991,13 @@ const workoutAktionen = {
 
 // Laufende Uhr: nur die Zahlen erneuern, nie die ganze Ansicht (sonst ginge beim Tippen die Tastatur zu).
 setInterval(() => {
-  const els = document.querySelectorAll("[data-uhr]");
-  if (!els.length || !st.nutzer) return;
+  if (!st.nutzer || !document.querySelector("[data-uhr], [data-pause], [data-blockzeit]")) return;
   const e = laufendes();
   if (!e) return;
-  const t = ein.dauerText(wo.laufzeitSek(e));
-  els.forEach((el) => { if (el.textContent !== t) el.textContent = t; });
+  for (const [wahl, sek] of [["[data-uhr]", wo.laufzeitSek], ["[data-pause]", wo.pauseLaeuftSek], ["[data-blockzeit]", wo.blockzeitSek]]) {
+    const t = ein.dauerText(sek(e));
+    document.querySelectorAll(wahl).forEach((el) => { if (el.textContent !== t) el.textContent = t; });
+  }
 }, 1000);
 
 function vVerwalten() {

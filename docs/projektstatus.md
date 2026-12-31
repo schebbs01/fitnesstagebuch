@@ -52,7 +52,9 @@ Stand: 26.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Läufe aus Garmin übernehmen gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.18.0** (Datenmodell, Abschnitt 13; Protokoll, Bau). Seit 0.18.1 heißt der Knopf „Daten importieren“, und die Übung lässt sich dort neu anlegen (Rückmeldung von Micha). Am iPhone zu prüfen, dann übernimmt Micha die 85 Läufe selbst ins echte Konto.
 - **Diagramme je Übung gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.19.0** (Datenmodell, Abschnitt 12; Protokoll, Bau). Am iPhone zu prüfen.
 - **0.19.0 und „Daten importieren“ am iPhone geprüft, Garmin-Läufe übernommen (Micha, 26.12.2026).**
-- **Nächster Schritt:** Optik und Erklärtexte. Sobald Micha trainieren kann, ein bis zwei echte Trainings (Abnahme Etappe B) nach der Checkliste im Vault, `App_Fitness_Tagebuch\Checkliste echtes Training.md`; Fehler daraus haben Vorrang. Dort steht auch die offene Rückmeldung zum langen Hintergrund (seit 0.5.1).
+- **Erstes echtes Training erfasst (Micha, 30.12.2026):** Abnahme Etappe B erfüllt, Notizen in der Checkliste im Vault, Anmerkungen zu Optik und Erklärtexten als Screenshots im Projektordner (`01_Design\Screenshots`).
+- **Zeiten im Training überarbeitet und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.20.0:** Blockdauer verkraftet spät gesetzte Haken, „Zeit übernehmen“ ab Blockbeginn, Pausenzeit sichtbar, Haken ohne Uhrzeit (Protokoll, Bau). Am iPhone zu prüfen.
+- **Nächster Schritt:** Schritt 2 Erklärtexte, dann Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
 
 ## Einstieg
 

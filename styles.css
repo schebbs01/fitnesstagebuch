@@ -183,7 +183,7 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .satz .zeichen { margin-left: 3px; font-size: 16px; color: var(--accent); }
 .satz.zuletztoffen .in { border-style: dashed; }
 .satz.zuletztoffen input::placeholder { color: var(--muted); opacity: .55; }
-.haken { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--done); color: var(--done); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.haken { min-height: 44px; min-width: 80px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--done); color: var(--done); font-weight: 700; font-size: 14px; white-space: nowrap; }
 .haken[aria-pressed="true"] { background: var(--done); color: var(--done-ink); }
 .mehr { min-height: 44px; min-width: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 18px; }
 .satzmenue { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px 42px; }
@@ -201,6 +201,12 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .uhrleiste .t { font-family: var(--display); font-weight: 700; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
 .uhrleiste small { font-size: 13px; opacity: .8; }
 .uhrleiste.pause .t { opacity: .55; }
+.uhrleiste.pause small { font-size: 18px; opacity: 1; }
+.uhrleiste.pause small b { font-variant-numeric: tabular-nums; }
+.dauerzeile { display: flex; align-items: stretch; gap: 16px; }
+.dauerzeile .grossfeld { flex: 1; min-width: 0; }
+.pausenzeit { display: flex; flex-direction: column; }
+.pausenzeit b { flex: 1; display: flex; align-items: center; font-family: var(--display); font-size: 28px; font-variant-numeric: tabular-nums; }
 .uhrleiste .btn.secondary { background: transparent; color: inherit; border-color: currentColor; }
 .wtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: -8px; }
 .leer { margin: 0; padding: 18px 14px; border: 1.5px dashed var(--line); border-radius: var(--r); color: var(--muted); text-align: center; }

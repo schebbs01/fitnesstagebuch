@@ -663,6 +663,19 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 - **Zeiträume laufen bis heute** statt nach Kalender, damit am Monatsanfang nicht alles leer ist (Micha hat das bestätigt).
 - **Ohne Rückfrage festgelegt:** Balken beginnen bei null; Linien nicht, sonst wäre ein Schritt von 55 auf 60 kg kaum zu sehen.
 
+### 31.12.2026, Zeiten im Training (Fassung 0.20.0)
+
+Anlass: Michas echtes Training vom 30.12.2026 und die Notizen dazu.
+
+- **Falsche Blockdauern:** Der Lauf in Block 1 war erst am Ende abgehakt. Block 1 bekam dadurch das ganze Training, Block 2 nichts. Neue Regel im Datenmodell, Abschnitt 9: Nachgeholte Haken zählen nicht, ein einzelner Satz mit Dauer bringt seine Dauer selbst mit.
+- **Gespeicherte Workouts bleiben, wie sie sind.** Falsche Blockdauern lassen sich unter „Bearbeiten“ von Hand ändern.
+- **„Zeit übernehmen“** zählt ab dem letzten Haken statt ab dem Start des Workouts (Micha).
+- **Pausenzeit** läuft sichtbar mit und steht am Ende neben der Trainingsdauer (Micha).
+- **Uhrzeit am Haken** wird nicht mehr angezeigt, nur noch gespeichert (Micha: verwirrend).
+- **Meldung bei einem Bestwert** bleibt: nicht beim ersten Training mit einer Übung, weil der Vergleich fehlt.
+
+**Geplant danach (Micha, 31.12.2026):** Schritt 2 Erklärtexte, Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen am Tag. Der Tag lässt sich künftig nur noch unter „Bearbeiten“ ändern, nicht mehr im Abschluss (Schritt 2).
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.

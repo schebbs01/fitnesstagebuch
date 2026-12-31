@@ -58,6 +58,15 @@ export function laufzeitSek(e, jetztMs = Date.now()) {
   return Math.max(0, Math.floor((ende - Date.parse(e.startzeit) - pause) / 1000));
 }
 
+/** Summe aller Pausen in Sekunden, eine offene zählt bis zum Ende oder jetzt. */
+export function pausenSek(e, jetztMs = Date.now()) {
+  const ende = e?.endzeit ? Date.parse(e.endzeit) : jetztMs;
+  return Math.floor((e?.pausen || []).reduce((s, p) => s + Math.max(0, (p.ende ? Date.parse(p.ende) : ende) - Date.parse(p.beginn)), 0) / 1000);
+}
+
+/** Dauer der laufenden Pause in Sekunden, sonst 0. */
+export const pauseLaeuftSek = (e, jetztMs = Date.now()) => (istPausiert(e) ? Math.max(0, Math.floor((jetztMs - Date.parse(pauseSeit(e))) / 1000)) : 0);
+
 /** Pause beginnt. Läuft schon eine, bleibt alles, wie es ist. */
 export function pausieren(e, zeit) {
   if (istPausiert(e)) return e;
@@ -367,12 +376,18 @@ export function alleAbhaken(e, blockId, zeit, neueId = () => crypto.randomUUID()
 /** Hat der Block offene Zeilen? */
 export const hatOffeneZeilen = (b) => (b.uebungen || []).some((x) => x.durchgaenge.some((d) => !d.abgehakt_am));
 
-/** Einmal mit Dauer: „Zeit seit Start übernehmen“ setzt die Dauer der (offenen) Zeile auf die Laufzeit. */
-export function zeitSeitStartUebernehmen(e, blockId, jetztMs = Date.now()) {
+/** Zeit seit Blockbeginn in Sekunden, ohne Pausen: seit dem letzten Haken im Workout, sonst seit dem Start. */
+export function blockzeitSek(e, jetztMs = Date.now()) {
+  const ab = letzterHaken(e);
+  return Math.max(0, laufzeitSek(e, jetztMs) - (ab ? laufzeitSek({ ...e, endzeit: null }, Date.parse(ab)) : 0));
+}
+
+/** Einmal mit Dauer: „Zeit übernehmen“ setzt die Dauer der (offenen) Zeile auf die Zeit seit Blockbeginn. */
+export function blockzeitUebernehmen(e, blockId, jetztMs = Date.now()) {
   const b = (e.bloecke || []).find((x) => x.id === blockId);
   const d = b?.uebungen?.[0]?.durchgaenge?.[0];
   if (!d) throw new Error("Den Block gibt es nicht mehr.");
-  const s = laufzeitSek(e, jetztMs);
+  const s = blockzeitSek(e, jetztMs);
   return mitZeile(e, d.id, (z) => { z.werte = { ...z.werte, dauer_s: s }; });
 }
 
@@ -474,29 +489,62 @@ function pauseZwischen(pausen, von, bis) {
   return s;
 }
 
+/** Dauer, die ohne die Uhrzeiten der Haken feststeht: Vorgaben der Runden oder die eingetragene Dauer des einzigen Satzes. */
+export function bekannteDauer(b) {
+  if (istRundenFormat(b.format)) return rahmenDauer(b) ?? null;
+  const ds = b.uebungen.flatMap((x) => x.durchgaenge.filter((d) => d.abgehakt_am));
+  const s = b.format === "einmal" || ds.length === 1 ? ds[0]?.werte?.dauer_s : null;
+  return Number.isFinite(s) ? s : null;
+}
+
+const beieinander = (z) => Math.max(...z) - Math.min(...z) <= GESAMMELT_MS;
+
 /**
- * Blockdauer je Block (Abschnitt 9), auf die abgehakten Zeilen angewandt. Einmal: Dauer im Durchgang, falls vorhanden.
- * Klassisch und Frei: letzter Haken im Block − letzter Haken im vorherigen Block (erster Block: − `startzeit`),
- * Pausen dazwischen abgezogen. Keine Blockdauer, wenn alle Haken (mindestens zwei) innerhalb von 10 Sekunden liegen
- * oder die Haken nicht in der Reihenfolge der Blöcke gesetzt wurden.
+ * Haken je Block, die für die Zeitrechnung gelten. Nachgeholte Haken fallen weg: einzelne oder gesammelt gesetzte,
+ * die erst kamen, als ein späterer Block schon begonnen war, und die vom „Alle abhaken“ im Abschluss (= `endzeit`),
+ * außer sie schließen den letzten Block ab. Verstreute späte Haken heißen: Block wirklich später gemacht oder
+ * zwischen den Blöcken gewechselt; im zweiten Fall ist die Dauer `unklar`.
+ */
+function gueltigeHaken(e) {
+  const ende = e.endzeit ? Date.parse(e.endzeit) : null;
+  const alle = (e.bloecke || []).map((b) => b.uebungen.flatMap((x) => x.durchgaenge.filter((d) => d.abgehakt_am).map((d) => Date.parse(d.abgehakt_am))));
+  const ohneEnde = alle.map((z, i) => (z.every((t) => t === ende) || alle.slice(i + 1).some((s) => s.length) ? z.filter((t) => t !== ende) : z));
+  return ohneEnde.map((z, i) => {
+    const danach = Math.min(...ohneEnde.slice(i + 1).flat());
+    const spaet = z.filter((t) => t > danach), frueh = z.filter((t) => t <= danach);
+    if (!spaet.length) return { zeiten: z, unklar: false };
+    if (beieinander(spaet)) return { zeiten: frueh, unklar: false };
+    return { zeiten: z, unklar: frueh.length > 0 };
+  });
+}
+
+/**
+ * Blockdauer je Block (Abschnitt 9), auf die abgehakten Zeilen angewandt. Steht die Dauer fest (Runden, einziger Satz
+ * mit Dauer), gilt sie. Sonst: letzter Haken im Block − letzter Haken eines anderen Blocks davor (sonst `startzeit`),
+ * ohne Pausen und ohne die bekannte Dauer dazwischenliegender Blöcke, deren Haken nachgeholt wurde. Keine Blockdauer,
+ * wenn alle Haken (mindestens zwei) innerhalb von 10 Sekunden liegen oder die Zeiten nichts Sicheres hergeben.
  * @returns {(number|null)[]} Sekunden je Block
  */
 export function blockdauern(e) {
-  let vorher = Date.parse(e.startzeit);
-  return (e.bloecke || []).map((b) => {
-    const zeiten = b.uebungen.flatMap((x) => x.durchgaenge.filter((d) => d.abgehakt_am).map((d) => Date.parse(d.abgehakt_am)));
-    if (!zeiten.length) return null;
-    const letzter = Math.max(...zeiten), erster = Math.min(...zeiten);
-    const start = vorher;
-    vorher = Math.max(vorher, letzter);
-    if (b.format === "einmal") {
-      const s = b.uebungen[0]?.durchgaenge.find((d) => d.abgehakt_am)?.werte?.dauer_s;
-      return Number.isFinite(s) ? s : null;
+  const bloecke = e.bloecke || [];
+  const haken = gueltigeHaken(e);
+  return bloecke.map((b, i) => {
+    if (b.format === "einmal" || istRundenFormat(b.format)) return bekannteDauer(b);
+    const fest = bekannteDauer(b);
+    if (fest != null) return fest;
+    const { zeiten, unklar } = haken[i];
+    if (!zeiten.length || unklar || (zeiten.length >= 2 && beieinander(zeiten))) return null;
+    const erster = Math.min(...zeiten), letzter = Math.max(...zeiten);
+    let start = Date.parse(e.startzeit), davor = -1;
+    haken.forEach((h, k) => { if (k !== i) for (const t of h.zeiten) if (t < erster && t > start) { start = t; davor = k; } });
+    let ms = letzter - start - pauseZwischen(e.pausen, start, letzter);
+    for (let k = davor + 1; k < i; k++) {
+      if (haken[k].zeiten.length || !bloecke[k].uebungen.some((x) => x.durchgaenge.some((d) => d.abgehakt_am))) continue;
+      const s = bekannteDauer(bloecke[k]);
+      if (s == null) return null;
+      ms -= s * 1000;
     }
-    if (istRundenFormat(b.format)) return rahmenDauer(b);
-    if (zeiten.length >= 2 && letzter - erster <= GESAMMELT_MS) return null;
-    if (letzter <= start) return null;
-    return Math.round((letzter - start - pauseZwischen(e.pausen, start, letzter)) / 1000);
+    return ms > 0 ? Math.round(ms / 1000) : null;
   });
 }
 
