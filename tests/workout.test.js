@@ -433,6 +433,9 @@ test("Blockdauer: Lauf erst am Ende abgehakt (Training vom 30.12.2026)", () => {
   const kraft = ["klassisch", [2460], [2700], [3540]];
   const dehnen = ["einmal", [3766, { dauer_s: 180 }]];
   assert.deepEqual(w.blockdauern(zeitWorkout([lauf, kraft, dehnen])), [2157, 3540 - 2157, 180]);
+  // so war es wirklich: Lauf und Dehnen mit „Alle abhaken“ im Abschluss, Haken = Ende
+  const amEnde = [["klassisch", [3765, { dauer_s: 2157 }]], kraft, ["einmal", [3765, { dauer_s: 180 }]]];
+  assert.deepEqual(w.blockdauern(zeitWorkout(amEnde, { endzeit: plus(T0, 3765) })), [2157, 3540 - 2157, 180]);
   // Pause zwischen Lauf und Kraft zählt nicht
   assert.deepEqual(w.blockdauern(zeitWorkout([lauf, kraft], { pausen: [{ beginn: plus(T0, 2200), ende: plus(T0, 2300) }] })), [2157, 3540 - 2157 - 100]);
   // rechtzeitig abgehakt: der Haken gilt als Beginn des nächsten Blocks
@@ -442,13 +445,15 @@ test("Blockdauer: Lauf erst am Ende abgehakt (Training vom 30.12.2026)", () => {
 test("Blockdauer: ein vergessener Satz nachgeholt, Block später gemacht, Blöcke im Wechsel", () => {
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [60], [180], [900]], ["klassisch", [300], [600]]])), [180, 420]);
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [700], [900]], ["klassisch", [300], [600]]])), [300, 600]);
-  assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [60], [400], [900]], ["klassisch", [300], [600]]]))[0], null);
+  assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [60], [400], [900]], ["klassisch", [300], [600]]])), [null, null]);
 });
 
 test("Blockdauer: Alle abhaken im Abschluss", () => {
   const ende = { endzeit: plus(T0, 1000) };
   // nur der letzte Satz des letzten Blocks fehlte: Block läuft bis zum Ende
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [60], [180]], ["klassisch", [300], [1000]]], ende)), [180, 820]);
+  // „So beenden“: Ende = letzter Haken, der echt gesetzt wurde
+  assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [60], [180]], ["klassisch", [1000]]], ende)), [180, 820]);
   // nichts einzeln abgehakt: keine Blockdauer
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [1000]], ["klassisch", [1000], [1000]]], ende)), [null, null]);
   // Satz in Block 1 vergessen, Block 2 gar nicht abgehakt

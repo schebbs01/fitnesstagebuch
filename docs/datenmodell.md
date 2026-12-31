@@ -293,9 +293,9 @@ Außerdem:
 **Regel für Klassisch und Frei** (geändert 31.12.2026): Blockdauer = letzter Haken im Block − letzter Haken eines anderen Blocks davor, sonst − `startzeit`. Ruhezeiten zwischen den Sätzen zählen zum Block, ebenso der Umbau nach dem vorherigen Block. Pausen (Stoppuhr) in diesem Zeitraum werden abgezogen.
 
 - **Ein einziger Satz mit Dauer** (z. B. ein Lauf): Es gilt die eingetragene Dauer, wie bei `einmal`.
-- **Nachgeholte Haken zählen nicht.** Nachgeholt ist ein einzelner oder gesammelt gesetzter Haken, der erst kam, als ein späterer Block schon begonnen war, ebenso die Haken aus „Alle abhaken“ im Abschluss, außer sie schließen den letzten Block ab.
+- **Nachgeholte Haken zählen nicht.** Nachgeholt ist ein einzelner oder gesammelt gesetzter Haken, der erst kam, als ein späterer Block schon begonnen war, ebenso die Haken aus „Alle abhaken“ im Abschluss, außer sie schließen den letzten Block ab. Folge: Fehlt in einem Block nur der Haken des letzten Satzes, endet der Block einen Satz zu früh und der nächste beginnt entsprechend früher.
 - **Der Block danach** beginnt dann beim Haken davor (oder beim Start) plus der bekannten Dauer des nachgeholten Blocks. Ist diese nicht bekannt, bleibt seine Blockdauer leer.
-- **Blöcke in anderer Reihenfolge gemacht:** Es zählt die Reihenfolge der Haken, nicht die der Blöcke. Wurde zwischen Blöcken hin und her gewechselt, bleibt die Dauer des früher begonnenen Blocks leer.
+- **Blöcke in anderer Reihenfolge gemacht:** Es zählt die Reihenfolge der Haken, nicht die der Blöcke. Wurde zwischen Blöcken hin und her gewechselt, bleibt die Dauer dieser Blöcke leer.
 
 **Keine Blockdauer bei gesammeltem Abhaken:** Hat ein Block mindestens zwei Haken und liegen alle innerhalb von 10 Sekunden (Nachtragen, „Alle abhaken“), bleibt die Blockdauer leer. Der Wert von 10 Sekunden ist ein Vorschlag und wird in Etappe B geprüft.
 

@@ -502,19 +502,18 @@ const beieinander = (z) => Math.max(...z) - Math.min(...z) <= GESAMMELT_MS;
 /**
  * Haken je Block, die für die Zeitrechnung gelten. Nachgeholte Haken fallen weg: einzelne oder gesammelt gesetzte,
  * die erst kamen, als ein späterer Block schon begonnen war, und die vom „Alle abhaken“ im Abschluss (= `endzeit`),
- * außer sie schließen den letzten Block ab. Verstreute späte Haken heißen: Block wirklich später gemacht oder
- * zwischen den Blöcken gewechselt; im zweiten Fall ist die Dauer `unklar`.
+ * außer sie schließen den letzten Block ab. Ein einzelner Haken genau am Ende bleibt („So beenden“ setzt das Ende auf
+ * den letzten Haken). Verstreute späte Haken gelten: Block wirklich später gemacht oder zwischen Blöcken gewechselt.
  */
 function gueltigeHaken(e) {
   const ende = e.endzeit ? Date.parse(e.endzeit) : null;
   const alle = (e.bloecke || []).map((b) => b.uebungen.flatMap((x) => x.durchgaenge.filter((d) => d.abgehakt_am).map((d) => Date.parse(d.abgehakt_am))));
-  const ohneEnde = alle.map((z, i) => (z.every((t) => t === ende) || alle.slice(i + 1).some((s) => s.length) ? z.filter((t) => t !== ende) : z));
+  const nurEiner = alle.flat().filter((t) => t === ende).length === 1;
+  const ohneEnde = alle.map((z, i) => ((!nurEiner && z.every((t) => t === ende)) || alle.slice(i + 1).some((s) => s.length) ? z.filter((t) => t !== ende) : z));
   return ohneEnde.map((z, i) => {
     const danach = Math.min(...ohneEnde.slice(i + 1).flat());
     const spaet = z.filter((t) => t > danach), frueh = z.filter((t) => t <= danach);
-    if (!spaet.length) return { zeiten: z, unklar: false };
-    if (beieinander(spaet)) return { zeiten: frueh, unklar: false };
-    return { zeiten: z, unklar: frueh.length > 0 };
+    return spaet.length && beieinander(spaet) ? frueh : z;
   });
 }
 
@@ -532,14 +531,16 @@ export function blockdauern(e) {
     if (b.format === "einmal" || istRundenFormat(b.format)) return bekannteDauer(b);
     const fest = bekannteDauer(b);
     if (fest != null) return fest;
-    const { zeiten, unklar } = haken[i];
-    if (!zeiten.length || unklar || (zeiten.length >= 2 && beieinander(zeiten))) return null;
+    const zeiten = haken[i];
+    if (!zeiten.length || (zeiten.length >= 2 && beieinander(zeiten))) return null;
     const erster = Math.min(...zeiten), letzter = Math.max(...zeiten);
+    // Haken eines anderen Blocks mittendrin: zwischen den Blöcken gewechselt, die Zeit lässt sich nicht aufteilen.
+    if (haken.some((h, k) => k !== i && h.some((t) => t > erster && t < letzter))) return null;
     let start = Date.parse(e.startzeit), davor = -1;
-    haken.forEach((h, k) => { if (k !== i) for (const t of h.zeiten) if (t < erster && t > start) { start = t; davor = k; } });
+    haken.forEach((h, k) => { if (k !== i) for (const t of h) if (t < erster && t > start) { start = t; davor = k; } });
     let ms = letzter - start - pauseZwischen(e.pausen, start, letzter);
     for (let k = davor + 1; k < i; k++) {
-      if (haken[k].zeiten.length || !bloecke[k].uebungen.some((x) => x.durchgaenge.some((d) => d.abgehakt_am))) continue;
+      if (haken[k].length || !bloecke[k].uebungen.some((x) => x.durchgaenge.some((d) => d.abgehakt_am))) continue;
       const s = bekannteDauer(bloecke[k]);
       if (s == null) return null;
       ms -= s * 1000;
