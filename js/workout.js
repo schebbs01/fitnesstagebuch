@@ -538,12 +538,14 @@ export function blockdauern(e) {
     if (haken.some((h, k) => k !== i && h.some((t) => t > erster && t < letzter))) return null;
     let start = Date.parse(e.startzeit), davor = -1;
     haken.forEach((h, k) => { if (k !== i) for (const t of h) if (t < erster && t > start) { start = t; davor = k; } });
+    // Mindestens die Zeit vom ersten bis zum letzten Haken: Die ist gemessen, auch wenn die nachgeholte Dauer davor
+    // unbekannt ist oder nicht in die Zeit passt (z. B. Lauf vor dem „Starten“ gemacht).
+    const gemessen = letzter - erster - pauseZwischen(e.pausen, erster, letzter);
     let ms = letzter - start - pauseZwischen(e.pausen, start, letzter);
     for (let k = davor + 1; k < i; k++) {
       if (haken[k].length || !bloecke[k].uebungen.some((x) => x.durchgaenge.some((d) => d.abgehakt_am))) continue;
       const s = bekannteDauer(bloecke[k]);
-      if (s == null) return null;
-      ms -= s * 1000;
+      ms = s == null ? gemessen : Math.max(gemessen, ms - s * 1000);
     }
     return ms > 0 ? Math.round(ms / 1000) : null;
   });

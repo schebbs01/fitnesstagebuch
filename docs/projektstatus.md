@@ -53,7 +53,7 @@ Stand: 26.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Diagramme je Übung gebaut und im Browser mit dem Testkonto geprüft (22.12.2026), Fassung 0.19.0** (Datenmodell, Abschnitt 12; Protokoll, Bau). Am iPhone zu prüfen.
 - **0.19.0 und „Daten importieren“ am iPhone geprüft, Garmin-Läufe übernommen (Micha, 26.12.2026).**
 - **Erstes echtes Training erfasst (Micha, 30.12.2026):** alle Punkte unter „Muss klappen (Abnahme Etappe B)“ abgehakt, die Abnahme bestätigt Micha noch. Notizen in der Checkliste im Vault, Anmerkungen zu Optik und Erklärtexten als Screenshots im Projektordner (`01_Design\Screenshots`).
-- **Zeiten im Training überarbeitet und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.20.0:** Blockdauer verkraftet spät gesetzte Haken, „Zeit übernehmen“ ab Blockbeginn, Pausenzeit sichtbar, Haken ohne Uhrzeit (Protokoll, Bau). Am iPhone zu prüfen.
+- **Zeiten im Training überarbeitet und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.20.0:** Blockdauer verkraftet spät gesetzte Haken, „Zeit übernehmen“ ab Blockbeginn, Pausenzeit sichtbar, Haken ohne Uhrzeit (Protokoll, Bau). Fehler aus Michas Prüfung am iPhone (zweiter Block ohne Dauer) mit 0.20.1 behoben, erneut zu prüfen.
 - **Nächster Schritt:** Schritt 2 Erklärtexte, dann Schritt 3 Optik und Orientierung (zuerst Skizzen), Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
 
 ## Einstieg

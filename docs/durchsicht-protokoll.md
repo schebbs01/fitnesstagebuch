@@ -668,6 +668,7 @@ Durchgesehen am 26.11.2026 (alle Vormerkungen aus Bereich 1 bis 7, Datenmodell v
 Anlass: Michas echtes Training vom 30.12.2026 und die Notizen dazu.
 
 - **Falsche Blockdauern:** Der Lauf in Block 1 war erst am Ende abgehakt. Block 1 bekam dadurch das ganze Training, Block 2 nichts. Neue Regel im Datenmodell, Abschnitt 9: Nachgeholte Haken zählen nicht, ein einzelner Satz mit Dauer bringt seine Dauer selbst mit.
+- **Nachtrag 0.20.1 (Micha am iPhone):** War die Dauer des nachgeholten Laufs länger als die Zeit davor, blieb der nächste Block leer. Jetzt zählt dann die Zeit vom ersten bis zum letzten Haken.
 - **Gespeicherte Workouts bleiben, wie sie sind.** Falsche Blockdauern lassen sich unter „Bearbeiten“ von Hand ändern.
 - **„Zeit übernehmen“** zählt ab dem letzten Haken statt ab dem Start des Workouts (Micha).
 - **Pausenzeit** läuft sichtbar mit und steht am Ende neben der Trainingsdauer (Micha).

@@ -442,6 +442,14 @@ test("Blockdauer: Lauf erst am Ende abgehakt (Training vom 30.12.2026)", () => {
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [2200, { dauer_s: 2157 }]], kraft])), [2157, 1340]);
 });
 
+test("Blockdauer: nachgeholter Lauf länger als die Zeit davor oder ohne Dauer: ab dem ersten Haken (Micha, 31.12.2026)", () => {
+  const kraft = ["klassisch", [27.2], [47.4]], pausen = [{ beginn: plus(T0, 4.8), ende: plus(T0, 21.2) }];
+  assert.deepEqual(w.blockdauern(zeitWorkout([["einmal", [53.3, { dauer_s: 50 }]], kraft], { pausen })), [50, 20]);
+  assert.deepEqual(w.blockdauern(zeitWorkout([["einmal", [53.3, { distanz_m: 1000 }]], kraft], { pausen })), [null, 20]);
+  // passt die Dauer, zählt weiter die Zeit nach dem Lauf
+  assert.deepEqual(w.blockdauern(zeitWorkout([["einmal", [53.3, { dauer_s: 5 }]], kraft], { pausen })), [5, 26]);
+});
+
 test("Blockdauer: ein vergessener Satz nachgeholt, Block später gemacht, Blöcke im Wechsel", () => {
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [60], [180], [900]], ["klassisch", [300], [600]]])), [180, 420]);
   assert.deepEqual(w.blockdauern(zeitWorkout([["klassisch", [700], [900]], ["klassisch", [300], [600]]])), [300, 600]);
