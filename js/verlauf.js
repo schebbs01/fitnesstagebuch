@@ -54,14 +54,17 @@ export function tagText(datum, heute, gestern) {
 /**
  * Text einer Zeile in Verlauf und „Zuletzt“.
  * `name(uebung_id)` liefert den angezeigten Namen der Übung (die versteckte Übung heißt wie ihre Trainingsart).
- * - Grease the Groove: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“
+ * - Grease the Groove: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“, bei mehreren Übungen „… · Push-ups, Squats · 5 Sätze“
  * - Schnelleintrag: „Push-ups · 50 Wdh“ bzw. „Laufen · 6,2 km · 36:10“
  * - Workout: „Kettlebell A · 3 Übungen · 45:00“ (ohne Namen „Training“)
  */
 export function zeilenText(e, name) {
   const bloecke = e.bloecke || [];
   const erste = bloecke[0]?.uebungen?.[0];
-  if (e.art === "gtg") return `Grease the Groove · ${name(erste?.uebung_id)} · ${gtgZusammenfassung(e)}`;
+  if (e.art === "gtg") {
+    const xs = bloecke[0]?.uebungen || []; // ab drei Übungen nur ihre Zahl, sonst wird die Zeile zu lang
+    return `Grease the Groove · ${xs.length > 2 ? `${xs.length} Übungen` : xs.map((x) => name(x.uebung_id)).join(", ")} · ${gtgZusammenfassung(e)}`;
+  }
   if (e.art === "schnelleintrag") {
     if (!erste) return "Schnelleintrag ohne Übung";
     const w = werteText(erste?.durchgaenge?.[0]?.werte || {}, !!erste?.je_seite);

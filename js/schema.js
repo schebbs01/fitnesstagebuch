@@ -2,7 +2,7 @@
 // Reine Rechenlogik ohne Firebase, damit die automatischen Tests sie prüfen können.
 
 /** Schemaversion, die diese App-Fassung schreibt und versteht. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /**
  * Umstellungen von einer Version auf die nächste.
@@ -17,6 +17,9 @@ export const UMSTELLUNGEN = {
   3: (bestand) => ({ ...bestand }),
   // 4: `startseite_wert` an der Trainingsart. Bisher zeigte die Kachel immer die Distanz, das bleibt so.
   4: (bestand) => ({ ...bestand, trainingsarten: liste(bestand.trainingsarten).map((t) => mitStandard(t, { startseite_wert: "distanz_m" })) }),
+  // 5: Grease the Groove mit mehreren Übungen und `gtg_beendet_am`. Vorhandene Daten bleiben, wie sie sind. Eine ältere
+  // App-Fassung würde beim nächsten Satz die weiteren Übungen des Tages verwerfen, das verhindert die neue Nummer.
+  5: (bestand) => ({ ...bestand }),
 };
 
 // ---------- Umstellung auf Schemaversion 2: fehlende Felder ergänzen ----------

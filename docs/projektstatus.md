@@ -57,7 +57,9 @@ Stand: 31.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Erklärtexte gestrichen und gekürzt, im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.21.0** (Protokoll, Bau). Der Tag eines Workouts lässt sich nur noch unter „Bearbeiten“ ändern (Datenmodell, Abschnitt 8). Am iPhone zu prüfen.
 - **0.21.0 von Micha angesehen (31.12.2026):** sieht erstmal gut aus.
 - **Optik und Orientierung gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.22.0,** Schemaversion 4 (Datenmodell, Abschnitte 6, 12, 13; Protokoll, Bau). Am iPhone zu prüfen.
-- **Nächster Schritt:** 0.22.0 am iPhone prüfen, dann Schritt 4 Grease the Groove beenden und mit mehreren Übungen (Protokoll, Bau, 31.12.2026).
+- **0.22.0 am iPhone geprüft (Micha, 31.12.2026): passt.**
+- **Grease the Groove mit mehreren Übungen und „Für heute beenden“ gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.23.0,** Schemaversion 5 (Datenmodell, Abschnitt 8; Protokoll, Bau). Am iPhone zu prüfen. Damit sind alle vier Schritte vom 31.12.2026 gebaut.
+- **Nächster Schritt:** 0.23.0 am iPhone prüfen, danach legt Micha fest, was als Nächstes kommt. Die Abnahme von Etappe B hat Micha noch nicht ausdrücklich bestätigt.
 
 ## Einstieg
 

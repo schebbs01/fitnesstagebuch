@@ -244,11 +244,60 @@ test("Grease the Groove: ein neuer Tag bekommt einen neuen Eintrag", () => {
   assert.equal(ein.gtgUebung(heute).durchgaenge.length, 1);
 });
 
-test("Grease the Groove: eine Übung gleichzeitig, Zahl muss eine ganze Zahl über 0 sein", () => {
-  const e = ein.planeGtgSatz({ uebung: pushup, tag: "2026-11-28", wiederholungen: 10 }, [], { zeit: "a", neueId: ids() }).eintrag;
-  assert.throws(() => ein.planeGtgSatz({ uebung: swing, tag: "2026-11-28", wiederholungen: 10 }, [e], { zeit: "b", neueId: ids() }), /anderen Übung/);
-  assert.throws(() => ein.planeGtgSatz({ uebung: pushup, tag: "2026-11-28", wiederholungen: 0 }, [e], { zeit: "b", neueId: ids() }), /über 0/);
-  assert.throws(() => ein.planeGtgSatz({ uebung: pushup, tag: "2026-11-28", wiederholungen: 2.5 }, [e], { zeit: "b", neueId: ids() }), /über 0/);
+test("Grease the Groove: Zahl muss eine ganze Zahl über 0 sein", () => {
+  for (const n of [0, 2.5]) assert.throws(() => ein.planeGtgSatz({ uebung: pushup, tag: "2026-11-28", wiederholungen: n }, [], { zeit: "b", neueId: ids() }), /über 0/);
+});
+
+/** Sätze nacheinander: [Übung, Wiederholungen], Uhrzeiten "1", "2", … */
+function gtgTag(...saetze) {
+  const neueId = ids();
+  let e = null, p;
+  saetze.forEach(([uebung, wiederholungen], i) => { p = ein.planeGtgSatz({ uebung, tag: "2026-11-28", wiederholungen }, e ? [e] : [], { zeit: String(i + 1), neueId }); e = p.eintrag; });
+  return { e, p };
+}
+
+test("Grease the Groove mit mehreren Übungen: ein Eintrag je Tag, Sätze landen bei ihrer Übung", () => {
+  const { e, p } = gtgTag([pushup, 10], [getup, 3], [pushup, 12]);
+  assert.equal(e.bloecke.length, 1);
+  assert.deepEqual(e.bloecke[0].uebungen.map((x) => [x.uebung_id, x.position, x.je_seite, x.durchgaenge.map((d) => d.werte.wiederholungen)]),
+    [[pushup.id, 0, false, [10, 12]], [getup.id, 1, true, [3]]]);
+  assert.equal(p.nummer, 2); // zweiter Satz Push-ups, nicht dritter Satz des Tages
+  assert.equal(ein.gtgZusammenfassung(e, pushup.id), "2 Sätze · 22 Wdh");
+  assert.equal(ein.gtgZusammenfassung(e, getup.id), "1 Satz · 3 Wdh je Seite");
+  assert.equal(ein.gtgZusammenfassung(e), "3 Sätze");
+  assert.equal(ein.gtgKnopf(e, null, pushup.id).wiederholungen, 12);
+  assert.equal(ein.gtgKnopf(e, null, getup.id).wiederholungen, 3);
+});
+
+test("Rückgängig bei mehreren Übungen: Übung ohne Satz entfällt, die anderen bleiben", () => {
+  const { e, p } = gtgTag([pushup, 10], [getup, 3]);
+  const nur = ein.planeGtgSatzRueckgaengig(e.id, p.durchgang.id, [e], { zeit: "9" }).schreiben[0].daten;
+  assert.deepEqual(nur.bloecke[0].uebungen.map((x) => x.uebung_id), [pushup.id]);
+  const andere = ein.planeGtgSatzRueckgaengig(e.id, e.bloecke[0].uebungen[0].durchgaenge[0].id, [e], { zeit: "9" }).schreiben[0].daten;
+  assert.deepEqual(andere.bloecke[0].uebungen.map((x) => [x.uebung_id, x.position]), [[getup.id, 0]]);
+});
+
+test("Für heute beenden: Karte leer, Sätze bleiben, weiter sammeln geht im selben Eintrag", () => {
+  const { e } = gtgTag([pushup, 10], [getup, 3]);
+  const start = { uebung_id: swing.id, datum: "2026-11-28", satzgroesse: 20, zeit: "5" };
+  assert.deepEqual(ein.gtgZeilen(e, [start]).map((z) => z.uebung_id), [pushup.id, getup.id, swing.id]);
+  const zu = ein.planeGtgBeenden(e, { zeit: "6" }).schreiben[0].daten;
+  assert.deepEqual(zu.bloecke, e.bloecke);
+  assert.deepEqual(ein.gtgZeilen(zu, [start]), []);
+  const auf = ein.planeGtgWeiter(zu, { zeit: "7" }).schreiben[0].daten;
+  assert.deepEqual(auf, { ...e, geaendert_am: "7" });
+  const satz = ein.planeGtgSatz({ uebung: pushup, tag: "2026-11-28", wiederholungen: 8 }, [zu], { zeit: "8", neueId: () => "neu" }).eintrag;
+  assert.equal(satz.id, e.id);
+  assert.ok(!("gtg_beendet_am" in satz));
+  assert.deepEqual(ein.gtgZeilen(null, []), []);
+});
+
+test("Neuer Start nach dem letzten Satz gibt die Satzgröße vor, danach wieder der letzte Satz", () => {
+  const { e } = gtgTag([pushup, 10]);
+  const start = { uebung_id: pushup.id, datum: "2026-11-28", satzgroesse: 15, zeit: "5" };
+  assert.equal(ein.gtgKnopf(e, start).wiederholungen, 15);
+  const e2 = ein.planeGtgSatz({ uebung: pushup, tag: "2026-11-28", wiederholungen: 14 }, [e], { zeit: "6", neueId: () => "n" }).eintrag;
+  assert.equal(ein.gtgKnopf(e2, start).wiederholungen, 14);
 });
 
 test("Grease the Groove mit Gewicht und je Seite", () => {
@@ -283,12 +332,14 @@ test("Rückgängig: entfernt genau diesen Satz; war es der einzige, wird der Ein
   assert.deepEqual(ein.planeGtgSatzRueckgaengig("weg", "x", [], { zeit: "e" }).schreiben, []);
 });
 
-test("Start auf dem Gerät gilt nur heute und nur für eine vorhandene Übung", () => {
-  const start = { uebung_id: pushup.id, datum: "2026-11-28", satzgroesse: 10 };
-  assert.equal(ein.gtgStartGueltig(start, "2026-11-28", [pushup]), true);
-  assert.equal(ein.gtgStartGueltig(start, "2026-11-29", [pushup]), false);
-  assert.equal(ein.gtgStartGueltig(start, "2026-11-28", [swing]), false);
-  assert.equal(ein.gtgStartGueltig(null, "2026-11-28", [pushup]), false);
+test("Starts auf dem Gerät gelten nur heute und nur für vorhandene Übungen, auch der alte Einzelstart", () => {
+  const start = { uebung_id: pushup.id, datum: "2026-11-28", satzgroesse: 10 }, zweiter = { ...start, uebung_id: swing.id };
+  assert.deepEqual(ein.gtgStarts(start, "2026-11-28", [pushup]), [start]); // Fassung 0.22.0 und älter
+  assert.deepEqual(ein.gtgStarts([start, zweiter], "2026-11-28", [pushup, swing]), [start, zweiter]);
+  assert.deepEqual(ein.gtgStarts([start, zweiter], "2026-11-28", [swing]), [zweiter]);
+  assert.deepEqual(ein.gtgStarts([start], "2026-11-29", [pushup]), []);
+  assert.deepEqual(ein.gtgStarts(null, "2026-11-28", [pushup]), []);
+  assert.deepEqual(ein.gtgMitStart([start, zweiter], { ...start, satzgroesse: 12 }).map((s) => [s.uebung_id, s.satzgroesse]), [[swing.id, 10], [pushup.id, 12]]);
 });
 
 // ---------- Bearbeiten ----------

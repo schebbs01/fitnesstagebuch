@@ -176,7 +176,7 @@ export function zuletztImSchnelleintrag(eintraege, gueltigeIds = null) {
   let best = null, bestT = "";
   for (const e of eintraege) {
     if (e.art !== "schnelleintrag" && e.art !== "gtg") continue;
-    const x = e.bloecke?.[0]?.uebungen?.[0];
+    const x = e.bloecke?.[0]?.uebungen?.at(-1); // bei Grease the Groove die zuletzt dazugenommene
     if (!x || (gueltigeIds && !gueltigeIds.has(x.uebung_id))) continue;
     const t = e.erstellt_am || "";
     if (t > bestT) { best = x.uebung_id; bestT = t; }
@@ -260,24 +260,31 @@ export function planeSchnelleintragAendern(alt, { uebung, werte, datum, notiz },
 /** Der Grease-the-Groove-Eintrag eines Tages, sonst null. Ein Tag läuft, solange `art` = gtg und `datum` = heute. */
 export const gtgEintragAm = (eintraege, tag) => eintraege.find((e) => e.art === "gtg" && e.datum === tag) || null;
 
-/** Die Übung im Block eines Grease-the-Groove-Eintrags. */
-export const gtgUebung = (e) => e?.bloecke?.[0]?.uebungen?.[0] || null;
+/** Eine Übung im Block eines Grease-the-Groove-Eintrags; ohne `uebungId` die erste. */
+export const gtgUebung = (e, uebungId = null) => {
+  const xs = e?.bloecke?.[0]?.uebungen || [];
+  return (uebungId ? xs.find((x) => x.uebung_id === uebungId) : xs[0]) || null;
+};
 
 /**
- * Was der große Knopf zeigt: Wiederholungen (und Gewicht) des letzten Satzes von heute, beim ersten Satz die
- * Satzgröße aus dem Start. Ohne Eintrag und ohne Start: null.
+ * Was der große Knopf einer Übung zeigt: Wiederholungen (und Gewicht) ihres letzten Satzes von heute, vorher die
+ * Satzgröße aus dem Start. Ein Start nach dem letzten Satz (weiter sammeln nach „Für heute beenden“) geht vor.
+ * Ohne Satz und ohne Start: null.
  */
-export function gtgKnopf(eintrag, start) {
-  const ds = gtgUebung(eintrag)?.durchgaenge || [];
+export function gtgKnopf(eintrag, start, uebungId = start?.uebung_id) {
+  const ds = gtgUebung(eintrag, uebungId)?.durchgaenge || [];
   const letzter = [...ds].reverse().find((d) => d.werte?.wiederholungen > 0);
+  const neuerStart = start?.satzgroesse > 0 && (!letzter || (start.zeit && start.zeit > (letzter.abgehakt_am || "")));
+  if (neuerStart) return { wiederholungen: start.satzgroesse, gewicht_kg: start.gewicht_kg ?? null };
   if (letzter) return { wiederholungen: letzter.werte.wiederholungen, gewicht_kg: letzter.werte.gewicht_kg ?? null };
-  if (start?.satzgroesse > 0) return { wiederholungen: start.satzgroesse, gewicht_kg: start.gewicht_kg ?? null };
   return null;
 }
 
+const ohneEnde = ({ gtg_beendet_am, ...e }) => e;
+
 /**
- * Ein Satz Grease the Groove. Gibt es heute noch keinen Eintrag, entsteht er mit diesem Satz
- * (ein Block `klassisch`, eine Übung, kein `dauer_s`). Sonst kommt der Satz als abgehakter Durchgang dazu.
+ * Ein Satz Grease the Groove. Gibt es heute noch keinen Eintrag, entsteht er mit diesem Satz (ein Block `klassisch`,
+ * kein `dauer_s`). Sonst kommt der Satz als abgehakter Durchgang zu seiner Übung, eine neue Übung in denselben Block.
  */
 export function planeGtgSatz({ uebung, tag, wiederholungen, gewicht_kg = null }, eintraege, { zeit, neueId }) {
   if (!uebung) throw new Error("Die Übung gibt es nicht mehr.");
@@ -286,46 +293,77 @@ export function planeGtgSatz({ uebung, tag, wiederholungen, gewicht_kg = null },
   if (gewicht_kg != null && uebung.messgroessen.includes("gewicht_kg")) werte.gewicht_kg = gewicht_kg;
   const durchgang = neuerDurchgang({ id: neueId(), werte, abgehakt_am: zeit });
   const alt = gtgEintragAm(eintraege, tag);
+  const neueUebung = (position) => ({ id: neueId(), position, uebung_id: uebung.id, je_seite: !!uebung.je_seite, durchgaenge: [durchgang] });
   let e;
   if (alt) {
-    const x = gtgUebung(alt);
-    if (x.uebung_id !== uebung.id) throw new Error("Heute läuft schon Grease the Groove mit einer anderen Übung.");
-    e = { ...alt, geaendert_am: zeit, bloecke: [{ ...alt.bloecke[0], uebungen: [{ ...x, durchgaenge: [...x.durchgaenge, durchgang] }] }] };
+    const xs = alt.bloecke[0].uebungen;
+    const uebungen = gtgUebung(alt, uebung.id)
+      ? xs.map((x) => (x.uebung_id === uebung.id ? { ...x, durchgaenge: [...x.durchgaenge, durchgang] } : x))
+      : [...xs, neueUebung(xs.length)];
+    e = { ...ohneEnde(alt), geaendert_am: zeit, bloecke: [{ ...alt.bloecke[0], uebungen }] };
   } else {
     e = {
       id: neueId(), art: "gtg", status: "fertig", datum: tag, erstellt_am: zeit, geaendert_am: zeit,
-      bloecke: [{ id: neueId(), position: 0, format: "klassisch", ablauf: "nacheinander",
-        uebungen: [{ id: neueId(), position: 0, uebung_id: uebung.id, je_seite: !!uebung.je_seite, durchgaenge: [durchgang] }] }],
+      bloecke: [{ id: neueId(), position: 0, format: "klassisch", ablauf: "nacheinander", uebungen: [neueUebung(0)] }],
     };
   }
-  return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e, durchgang, nummer: gtgUebung(e).durchgaenge.length };
+  return { schreiben: [{ sammlung: "eintraege", daten: e }], eintrag: e, durchgang, nummer: gtgUebung(e, uebung.id).durchgaenge.length };
 }
 
-/** Rückgängig für einen Satz: Durchgang entfernen; war es der einzige, den Eintrag löschen. */
+/** Rückgängig für einen Satz: Durchgang entfernen. Eine Übung ohne Satz entfällt, ein Eintrag ohne Übung wird gelöscht. */
 export function planeGtgSatzRueckgaengig(eintragId, durchgangId, eintraege, { zeit }) {
   const alt = eintraege.find((e) => e.id === eintragId);
-  if (!alt) return { schreiben: [] };
-  const x = gtgUebung(alt);
-  const rest = x.durchgaenge.filter((d) => d.id !== durchgangId);
-  if (rest.length === x.durchgaenge.length) return { schreiben: [] };
-  if (!rest.length) return { schreiben: [{ sammlung: "eintraege", id: eintragId, loeschen: true }] };
-  const e = { ...alt, geaendert_am: zeit, bloecke: [{ ...alt.bloecke[0], uebungen: [{ ...x, durchgaenge: rest }] }] };
+  const xs = alt?.bloecke?.[0]?.uebungen || [];
+  if (!xs.some((x) => x.durchgaenge.some((d) => d.id === durchgangId))) return { schreiben: [] };
+  const uebungen = xs.map((x) => ({ ...x, durchgaenge: x.durchgaenge.filter((d) => d.id !== durchgangId) }))
+    .filter((x) => x.durchgaenge.length).map((x, i) => ({ ...x, position: i }));
+  if (!uebungen.length) return { schreiben: [{ sammlung: "eintraege", id: eintragId, loeschen: true }] };
+  const e = { ...alt, geaendert_am: zeit, bloecke: [{ ...alt.bloecke[0], uebungen }] };
   return { schreiben: [{ sammlung: "eintraege", daten: e }] };
 }
 
-/** „3 Sätze · 30 Wdh“ für Karte und Verlauf (Wdh wie eingegeben, bei je Seite mit „je Seite“). */
-export function gtgZusammenfassung(eintrag) {
-  const x = gtgUebung(eintrag);
-  if (!x) return "noch kein Satz";
-  const saetze = x.durchgaenge.filter((d) => d.abgehakt_am && !d.aufwaermsatz);
-  if (!saetze.length) return "noch kein Satz";
-  const wdh = saetze.reduce((n, d) => n + (d.werte?.wiederholungen || 0), 0);
-  return `${saetze.length} ${saetze.length === 1 ? "Satz" : "Sätze"} · ${wdh} Wdh${x.je_seite ? " je Seite" : ""}`;
+/** „Für heute beenden“: Die Sätze bleiben, nur die Karte verschwindet. */
+export function planeGtgBeenden(eintrag, { zeit }) {
+  return { schreiben: [{ sammlung: "eintraege", daten: { ...eintrag, gtg_beendet_am: zeit, geaendert_am: zeit } }] };
+}
+/** Nach dem Beenden am selben Tag weiter sammeln. */
+export function planeGtgWeiter(eintrag, { zeit }) {
+  return { schreiben: [{ sammlung: "eintraege", daten: { ...ohneEnde(eintrag), geaendert_am: zeit } }] };
 }
 
-/** Ist ein gemerkter Start (nur auf dem Gerät) heute noch gültig? */
-export function gtgStartGueltig(start, tag, uebungen) {
-  return !!start && start.datum === tag && uebungen.some((u) => u.id === start.uebung_id);
+/**
+ * Zusammenfassung für Karte und Verlauf: „3 Sätze · 30 Wdh“ (wie eingegeben, bei je Seite mit „je Seite“).
+ * Mit `uebungId` nur diese Übung. Bei mehreren Übungen nur die Zahl der Sätze, eine Summe über Push-ups und Squats sagt nichts.
+ */
+export function gtgZusammenfassung(eintrag, uebungId = null) {
+  const xs = (eintrag?.bloecke?.[0]?.uebungen || []).filter((x) => !uebungId || x.uebung_id === uebungId);
+  const saetze = xs.flatMap((x) => x.durchgaenge.filter((d) => d.abgehakt_am && !d.aufwaermsatz));
+  if (!saetze.length) return "noch kein Satz";
+  const zahl = `${saetze.length} ${saetze.length === 1 ? "Satz" : "Sätze"}`;
+  if (xs.length > 1) return zahl;
+  const wdh = saetze.reduce((n, d) => n + (d.werte?.wiederholungen || 0), 0);
+  return `${zahl} · ${wdh} Wdh${xs[0].je_seite ? " je Seite" : ""}`;
+}
+
+/**
+ * Die gemerkten Starts (nur auf dem Gerät), die heute noch gelten. Bis Fassung 0.22.0 war es ein einzelner Start,
+ * seitdem eine Liste mit höchstens einem Start je Übung.
+ */
+export function gtgStarts(gemerkt, tag, uebungen) {
+  return (Array.isArray(gemerkt) ? gemerkt : [gemerkt]).filter((s) => !!s && s.datum === tag && uebungen.some((u) => u.id === s.uebung_id));
+}
+
+/** Start dazunehmen; ein früherer Start derselben Übung wird ersetzt. */
+export const gtgMitStart = (starts, start) => [...starts.filter((s) => s.uebung_id !== start.uebung_id), start];
+
+/**
+ * Die Übungen auf der Karte: erst die mit Sätzen, dann die nur gestarteten. Leer, wenn für heute beendet ist.
+ * @returns {{ uebung_id: string, start: object|null }[]}
+ */
+export function gtgZeilen(eintrag, starts) {
+  if (eintrag?.gtg_beendet_am) return [];
+  const ids = [...(eintrag?.bloecke?.[0]?.uebungen || []).map((x) => x.uebung_id), ...starts.map((s) => s.uebung_id)];
+  return [...new Set(ids)].map((id) => ({ uebung_id: id, start: starts.find((s) => s.uebung_id === id) || null }));
 }
 
 // ---------- Bearbeiten (Abschnitt 8, Kern der Bearbeiten-Ansicht) ----------

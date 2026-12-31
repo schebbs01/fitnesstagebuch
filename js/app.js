@@ -521,58 +521,79 @@ const feldWert = (k, felder) => (k === "dauer_s" ? ein.ziffernAnzeige(felder.dau
 // ---------- Grease the Groove: Karte auf der Startseite ----------
 // Der Start wird nur auf dem Gerät gemerkt (Datenmodell, Abschnitt 8), je Konto getrennt.
 const gtgSchluessel = () => "gtg-start-" + st.nutzer.uid;
-function gtgStartHeute() {
-  let s = null;
-  try { s = JSON.parse(ls.get(gtgSchluessel()) || "null"); } catch (_) { s = null; }
-  return ein.gtgStartGueltig(s, heute(), st.bestand.uebungen) ? s : null;
-}
-/** Der laufende Grease-the-Groove-Tag: Eintrag von heute und/oder Start auf dem Gerät. */
+const merkeGtgStarts = (starts) => ls.set(gtgSchluessel(), starts.length ? JSON.stringify(starts) : null);
+/** Grease the Groove heute: Eintrag, Starts auf dem Gerät und die Übungen auf der Karte. */
 function gtgLage() {
-  const e = ein.gtgEintragAm(st.bestand.eintraege, heute());
-  const start = gtgStartHeute();
-  const uebungId = ein.gtgUebung(e)?.uebung_id || start?.uebung_id;
-  if (!uebungId) return null;
-  return { e, start: start && start.uebung_id === uebungId ? start : null, uebung: uebungMit(uebungId) };
+  let gemerkt = null;
+  try { gemerkt = JSON.parse(ls.get(gtgSchluessel()) || "null"); } catch (_) { gemerkt = null; }
+  const e = ein.gtgEintragAm(st.bestand.eintraege, heute()), starts = ein.gtgStarts(gemerkt, heute(), st.bestand.uebungen);
+  return { e, starts, zeilen: ein.gtgZeilen(e, starts) };
 }
+const gtgLaeuftMit = (uebungId) => gtgLage().zeilen.some((z) => z.uebung_id === uebungId);
 
 function gtgKarte() {
   if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return "";
-  const g = gtgLage();
-  if (!g) return "";
-  const k = ein.gtgKnopf(g.e, g.start);
-  const kg = k?.gewicht_kg != null ? ` <small>${esc(ein.zahlText(k.gewicht_kg))} kg</small>` : "";
-  const unten = st.gtgAndere
-    ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${(ein.gtgUebung(g.e) || g.uebung)?.je_seite ? " je Seite" : ""}</span>
+  const g = gtgLage(), aus = darfSchreiben() ? "" : "disabled";
+  if (!g.zeilen.length) return "";
+  const zeile = ({ uebung_id: id, start }) => {
+    const u = uebungMit(id), k = ein.gtgKnopf(g.e, start, id), kid = `data-id="${esc(id)}"`;
+    const kg = k?.gewicht_kg != null ? ` <small>${esc(ein.zahlText(k.gewicht_kg))} kg</small>` : "";
+    const unten = st.gtgAndere?.uebung_id === id
+      ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${(ein.gtgUebung(g.e, id) || u)?.je_seite ? " je Seite" : ""}</span>
         <input class="textin zahl" id="gtg-zahl" data-b="gtgZahl" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(st.gtgAndere.wert)}"></label>
         <div class="gbtns"><button class="btn big primary" data-a="gtgZahlSpeichern">Satz speichern</button><button class="btn big secondary" data-a="gtgZahlAbbrechen">Abbrechen</button></div></div>`
-    : `<div class="gbtns">${k ? `<button class="btn big primary gplus" data-a="gtgPlus" aria-label="Satz mit ${k.wiederholungen} Wiederholungen speichern" ${darfSchreiben() ? "" : "disabled"}>+${k.wiederholungen}${kg}</button>` : ""}
-        <button class="btn big secondary" data-a="gtgAndere" ${darfSchreiben() ? "" : "disabled"}>Andere Zahl</button></div>`;
+      : `<div class="gbtns">${k ? `<button class="btn big primary gplus" data-a="gtgPlus" ${kid} aria-label="${esc(anzeigeName(u))}: Satz mit ${k.wiederholungen} Wiederholungen speichern" ${aus}>+${k.wiederholungen}${kg}</button>` : ""}
+        <button class="btn big secondary" data-a="gtgAndere" ${kid} aria-label="${esc(anzeigeName(u))}: andere Zahl" ${aus}>Andere Zahl</button></div>`;
+    return `<div class="gzeile"><div class="gsum"><b>${esc(anzeigeName(u))}</b><span>${esc(ein.gtgZusammenfassung(g.e, id))}</span></div>${unten}</div>`;
+  };
   return `<section class="karte gtg" aria-label="Grease the Groove">
     <div class="gtop"><span class="eyebrow">Grease the Groove</span>${g.e ? `<button class="link" data-a="gtgBearbeiten">Sätze bearbeiten</button>` : ""}</div>
-    <div class="gsum"><b>${esc(anzeigeName(g.uebung))} heute</b><span>${esc(ein.gtgZusammenfassung(g.e))}</span></div>
-    ${unten}
+    ${g.zeilen.map(zeile).join("")}
+    <div class="gbtns"><button class="link" data-a="gtgUebungDazu" ${aus}>+ Übung</button><button class="link" data-a="gtgBeenden" ${aus}>Für heute beenden</button></div>
   </section>`;
 }
 
-function gtgSatz(wiederholungen, gewicht_kg) {
+function gtgSatz(uebungId, wiederholungen, gewicht_kg) {
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
   // „Heute“ erst beim Tippen bestimmen: Eine Karte von gestern darf nach Mitternacht nichts mehr anhängen.
-  const tag = heute();
-  const g = gtgLage();
-  if (!g) { st.gtgAndere = null; zeichne(); return melde("Grease the Groove ist um Mitternacht zu Ende."); }
+  if (!gtgLaeuftMit(uebungId)) { st.gtgAndere = null; zeichne(); return melde(GTG_ZU_ENDE); }
+  const u = uebungMit(uebungId);
   let plan;
   try {
-    plan = ein.planeGtgSatz({ uebung: g.uebung, tag, wiederholungen, gewicht_kg }, st.bestand.eintraege, zeitUndId());
+    plan = ein.planeGtgSatz({ uebung: u, tag: heute(), wiederholungen, gewicht_kg }, st.bestand.eintraege, zeitUndId());
   } catch (e) { return melde(e.message, { dauer: 6000 }); }
-  const best = bestwertMeldung(plan.eintrag);
+  const best = bestwertMeldung(plan.eintrag), satz = `${anzeigeName(u)}: Satz ${plan.nummer}`;
+  // Den Start behalten, solange er für „Rückgängig“ gebraucht wird: Fällt der erste Satz weg, bleibt die Übung auf der Karte.
+  const g = gtgLage();
+  if (!g.starts.some((s) => s.uebung_id === uebungId)) merkeGtgStarts(ein.gtgMitStart(g.starts, { uebung_id: uebungId, datum: heute(), satzgroesse: wiederholungen, gewicht_kg }));
   schreibe(plan.schreiben);
   st.gtgAndere = null;
   zeichne();
-  melde(`Satz ${plan.nummer} gespeichert · ${wiederholungen} Wdh${best}`, { dauer: best ? 10000 : 6000, knopf: "Rückgängig", aktion: () => {
+  melde(`${satz} gespeichert · ${wiederholungen} Wdh${best}`, { dauer: best ? 10000 : 6000, knopf: "Rückgängig", aktion: () => {
     if (!darfSchreiben()) return;
     schreibe(ein.planeGtgSatzRueckgaengig(plan.eintrag.id, plan.durchgang.id, st.bestand.eintraege, { zeit: sp.jetzt() }).schreiben);
     zeichne();
-    melde(`Satz ${plan.nummer} entfernt.`);
+    melde(`${satz} entfernt.`);
+  } });
+}
+/** Was der Plus-Knopf einer Übung heute trägt, null, wenn sie nicht (mehr) auf der Karte steht. */
+const gtgKnopfFuer = (id) => { const g = gtgLage(), z = g.zeilen.find((x) => x.uebung_id === id); return z ? ein.gtgKnopf(g.e, z.start, id) : null; };
+const GTG_ZU_ENDE = "Grease the Groove läuft nicht mehr. Starte es über „Schnelleintrag“ neu.";
+
+/** „Für heute beenden“: Karte weg, Sätze bleiben. Gestartete Übungen ohne Satz entfallen. */
+function gtgBeenden() {
+  if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
+  const { e, starts } = gtgLage(), id = e?.id;
+  if (e) schreibe(ein.planeGtgBeenden(e, { zeit: sp.jetzt() }).schreiben);
+  merkeGtgStarts([]);
+  st.gtgAndere = null;
+  zeichne();
+  melde(e ? "Grease the Groove für heute beendet. Deine Sätze sind gespeichert." : "Grease the Groove beendet, ohne Satz.", { dauer: 8000, knopf: "Rückgängig", aktion: () => {
+    const jetzt = id && st.bestand.eintraege.find((x) => x.id === id);
+    if (jetzt?.gtg_beendet_am) schreibe(ein.planeGtgWeiter(jetzt, { zeit: sp.jetzt() }).schreiben);
+    merkeGtgStarts(starts);
+    zeichne();
+    melde("Grease the Groove läuft weiter.");
   } });
 }
 
@@ -611,11 +632,21 @@ function oeffneSchnelleintrag(eintrag = null) {
   st.ansicht = "schnell";
 }
 
+/** „+ Übung“ auf der Karte: derselbe Bildschirm, nur für Grease the Groove. Vorgewählt ist die zuletzt gesammelte, die noch fehlt. */
+function oeffneGtgUebung() {
+  oeffneSchnelleintrag();
+  const passt = new Set(gtgWaehlbar().map((u) => u.id));
+  const id = ein.zuletztImSchnelleintrag(st.bestand.eintraege.filter((e) => e.art === "gtg"), passt) || ein.zuletztBenutzt(st.bestand.eintraege).find((x) => passt.has(x)) || null;
+  Object.assign(st.schnell, { nurGtg: true, gtg: true, uebung_id: id, zuletzt: id, felder: felderFuer(id, "gtg") });
+}
+/** Übungen, die sich heute noch dazunehmen lassen. */
+const gtgWaehlbar = () => waehlbareUebungen().filter((u) => u.messgroessen.includes("wiederholungen") && !gtgLaeuftMit(u.id));
+
 function waehleSchnellUebung(id) {
   const s = st.schnell;
   s.uebung_id = id;
   s.suche = "";
-  if (!(uebungMit(id)?.messgroessen || []).includes("wiederholungen")) s.gtg = false;
+  if (!s.nurGtg && !(uebungMit(id)?.messgroessen || []).includes("wiederholungen")) s.gtg = false;
   // Beim Bearbeiten bleiben die getippten Werte stehen, soweit die neue Übung die Messgröße hat.
   if (!s.bearbeitet) s.felder = felderFuer(id, s.gtg ? "gtg" : "schnelleintrag");
   if (!s.bearbeitet) s.getippt = false;
@@ -633,6 +664,8 @@ function pruefeSchnell() {
   if (!u) return { ok: false, fehler: "" };
   const { werte, fehler } = ein.werteAusFeldern(schnellMessgroessen(s, u), s.felder);
   if (fehler) return { ok: false, fehler };
+  if (s.gtg && !u?.messgroessen.includes("wiederholungen")) return { ok: false, fehler: "Grease the Groove geht nur mit Übungen, die Wiederholungen erfassen." };
+  if (s.gtg && gtgLaeuftMit(u.id)) return { ok: false, fehler: `${anzeigeName(u)} sammelst du heute schon.` };
   if (s.gtg) return werte.wiederholungen > 0 ? { ok: true, werte } : { ok: false, fehler: "" };
   const datum = s.tag === "heute" ? heute() : s.tag === "gestern" ? gestern() : s.datum;
   if (!datum) return { ok: false, fehler: "" };
@@ -660,7 +693,7 @@ function schnellTreffer() {
 
 function vSchnell() {
   const s = st.schnell, u = uebungMit(s.uebung_id);
-  const alle = waehlbareUebungen();
+  const alle = s.nurGtg ? gtgWaehlbar() : waehlbareUebungen();
   // Feste Reihenfolge, damit kein Knopf unter dem Finger wegrutscht: zuletzt benutzt, dann nach letzter Verwendung,
   // dann nach Name. Eine über die Suche gewählte Übung kommt als letzter Knopf dazu.
   const reihe = [s.zuletzt, ...ein.zuletztBenutzt(st.bestand.eintraege), ...[...alle].sort((a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de-DE")).map((x) => x.id)];
@@ -675,18 +708,18 @@ function vSchnell() {
     : k === "dauer_s" ? "Dauer" + (jeSeite ? " je Seite" : "") : stamm.MESSGROESSE_NAME[k];
   const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
       <input id="q-${k}" data-b="qWert" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
-  const gtgMoeglich = u && u.messgroessen.includes("wiederholungen") && !s.bearbeitet;
-  const gtgHeute = ein.gtgEintragAm(st.bestand.eintraege, heute());
-  const gtgStart = gtgStartHeute();
-  const gtgGesperrt = !!gtgHeute;
-  const gtgText = gtgHeute ? `Heute läuft schon Grease the Groove mit ${anzeigeName(uebungMit(ein.gtgUebung(gtgHeute).uebung_id))}. Es geht eine Übung gleichzeitig.`
-    : gtgStart ? `Ersetzt den heutigen Start mit ${anzeigeName(uebungMit(gtgStart.uebung_id))}, dort ist noch kein Satz gespeichert.`
+  const gtgMoeglich = u && !s.nurGtg && u.messgroessen.includes("wiederholungen") && !s.bearbeitet;
+  const lage = gtgLage(), laeuft = !!u && gtgLaeuftMit(u.id);
+  const andere = lage.zeilen.map((z) => anzeigeName(uebungMit(z.uebung_id))).join(", ");
+  const gtgText = laeuft ? "Diese Übung sammelst du heute schon, siehe Startseite."
+    : lage.e?.gtg_beendet_am ? "Heute schon beendet. Mit dem Start sammelst du weiter."
+    : andere ? `Kommt auf der Startseite zu ${andere} dazu.`
     : "Grease the Groove: einzelne Sätze über den Tag verteilt";
   const p = pruefeSchnell();
   // Speichern steht direkt unter den Zahlenfeldern und bleibt so auch bei offener Zifferntastatur sichtbar
   // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
   return `
-  <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>${s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag"}</h2><span></span></header>
+  <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>${s.nurGtg ? "Übung dazunehmen" : s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag"}</h2><span></span></header>
   <div class="feld"><span class="lbl">Übung</span>
     ${kacheln ? `<div class="kacheln">${kacheln}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
     <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
@@ -694,12 +727,12 @@ function vSchnell() {
   ${u ? `<div class="grossfelder">${mg.map(feld).join("")}</div>
     ${mg.includes("distanz_m") && mg.includes("dauer_s") ? `<p class="tempo" id="q-tempo">${tempoHtml()}</p>` : ""}
     <p class="fehler" id="q-fehler">${esc(p.fehler || "")}</p>
-    <button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.gtg ? "Grease the Groove starten" : "Speichern"}</button>
+    <button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.nurGtg ? "Dazunehmen" : s.gtg ? "Grease the Groove starten" : "Speichern"}</button>
     ${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span>${tagWahl("qTag", s.tag)}
       ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
       ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
         : `<button class="link" data-a="qNotiz">+ Notiz</button>`}`}
-    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, gtgGesperrt) : ""}` : ""}
+    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, laeuft && !s.gtg) : ""}` : ""}
   ${s.bearbeitet ? (s.loeschFrage
     ? `<div class="hinweis"><span>Diesen Schnelleintrag wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="qLoeschen">Löschen</button><button class="btn secondary" data-a="qLoeschNein">Behalten</button></div></div>`
@@ -727,12 +760,20 @@ function speichereSchnell() {
   const p = pruefeSchnell();
   if (!p.ok) return melde(p.fehler || "Bitte mindestens einen Wert eingeben.");
   if (s.gtg) {
-    if (ein.gtgEintragAm(st.bestand.eintraege, heute())) return melde("Heute läuft schon Grease the Groove.");
-    const start = { uebung_id: u.id, datum: heute(), satzgroesse: p.werte.wiederholungen, gewicht_kg: p.werte.gewicht_kg ?? null };
-    ls.set(gtgSchluessel(), JSON.stringify(start));
+    const g = gtgLage(), zeit = sp.jetzt();
+    const start = { uebung_id: u.id, datum: heute(), satzgroesse: p.werte.wiederholungen, gewicht_kg: p.werte.gewicht_kg ?? null, zeit };
+    merkeGtgStarts(ein.gtgMitStart(g.starts, start));
+    if (g.e?.gtg_beendet_am) schreibe(ein.planeGtgWeiter(g.e, { zeit }).schreiben);
     st.schnell = null;
     zurueck();
-    return melde(`Grease the Groove mit ${anzeigeName(u)}. Ein Tipp auf „+${start.satzgroesse}“ speichert einen Satz.`, { dauer: 6000 });
+    return melde(`Grease the Groove mit ${anzeigeName(u)}. Ein Tipp auf „+${start.satzgroesse}“ speichert einen Satz.`, { dauer: 6000, knopf: "Rückgängig", aktion: () => {
+      const jetzt = gtgLage();
+      if (ein.gtgUebung(jetzt.e, start.uebung_id)?.durchgaenge.some((d) => d.abgehakt_am > zeit)) return melde("Es gibt schon einen Satz. Ändern geht über „Sätze bearbeiten“.");
+      merkeGtgStarts(g.starts);
+      if (g.e?.gtg_beendet_am && jetzt.e && !jetzt.e.gtg_beendet_am) schreibe(ein.planeGtgBeenden(jetzt.e, { zeit: sp.jetzt() }).schreiben);
+      zeichne();
+      melde(`${anzeigeName(u)} wieder entfernt.`);
+    } });
   }
   if (s.bearbeitet) return speichereSchnellGeaendert(u, p);
   let plan;
@@ -891,7 +932,7 @@ function vBearbeiten() {
     : `<button class="link warn" data-a="bLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>${gtg ? "Tag löschen" : "Eintrag löschen"}</button>`;
   return `
   <header class="bar"><button class="link" data-a="bAbbrechen">Abbrechen</button><h2>${gtg ? "Grease the Groove" : "Eintrag bearbeiten"}</h2><span></span></header>
-  <p class="small">${esc(tagText)}${gtg && e.datum === heute() ? ". Der Tag endet automatisch um Mitternacht." : ""}</p>
+  <p class="small">${esc(tagText)}${gtg && e.datum === heute() ? (e.gtg_beendet_am ? ". Für heute beendet." : ". Der Tag endet automatisch um Mitternacht.") : ""}</p>
   ${bloecke}
   <p class="small" id="b-offen">${esc(ein.offeneZeilenText(e))}</p>
   ${tagNotiz}
@@ -916,7 +957,11 @@ function speichereBearbeiten() {
   schreibe(plan.schreiben);
   // Wandert ein Grease-the-Groove-Tag von heute weg oder auf heute, gilt der Start auf dem Gerät nicht mehr.
   const vorher = st.bearb.entwurf.datum, nachher = plan.eintrag.datum;
-  if (plan.eintrag.art === "gtg" && vorher !== nachher && (vorher === heute() || nachher === heute())) ls.set(gtgSchluessel(), null);
+  if (plan.eintrag.art === "gtg" && vorher !== nachher && (vorher === heute() || nachher === heute())) merkeGtgStarts([]);
+  else if (plan.eintrag.art === "gtg" && nachher === heute()) { // Übung ganz herausgenommen: auch ihr Start entfällt
+    const weg = st.bearb.entwurf.bloecke[0].uebungen.map((x) => x.uebung_id).filter((id) => !ein.gtgUebung(plan.eintrag, id));
+    merkeGtgStarts(gtgLage().starts.filter((s) => !weg.includes(s.uebung_id)));
+  }
   st.bearb = null;
   zurueck();
   melde(vorher !== nachher ? `Gespeichert, jetzt am ${tagKurz(nachher)}.` : "Gespeichert.");
@@ -926,7 +971,7 @@ function loescheBearbeitet() {
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
   const e = st.bearb.entwurf;
   schreibe([{ sammlung: "eintraege", id: e.id, loeschen: true }]);
-  if (e.art === "gtg" && e.datum === heute()) ls.set(gtgSchluessel(), null); // Tag gelöscht: Karte verschwindet
+  if (e.art === "gtg" && e.datum === heute()) merkeGtgStarts([]); // Tag gelöscht: Karte verschwindet
   st.bearb = null;
   zurueck();
   melde(e.art === "gtg" ? "Grease-the-Groove-Tag gelöscht." : "Eintrag gelöscht.");
@@ -2860,27 +2905,25 @@ const aktionen = {
   qNotiz: () => { st.schnell.notizOffen = true; st.fokus = "q-notiz"; },
   schnellSpeichern: speichereSchnell,
   // Grease the Groove
-  gtgPlus: () => {
-    const g = gtgLage();
-    const k = g && ein.gtgKnopf(g.e, g.start);
-    if (!k) return melde("Grease the Groove ist um Mitternacht zu Ende.");
-    gtgSatz(k.wiederholungen, k.gewicht_kg);
+  gtgPlus: (el) => {
+    const k = gtgKnopfFuer(el.dataset.id);
+    if (!k) return melde(GTG_ZU_ENDE);
+    gtgSatz(el.dataset.id, k.wiederholungen, k.gewicht_kg);
     return true; // gtgSatz hat schon gezeichnet
   },
-  gtgAndere: () => {
-    const g = gtgLage();
-    const k = g && ein.gtgKnopf(g.e, g.start);
-    st.gtgAndere = { wert: k ? String(k.wiederholungen) : "" };
+  gtgAndere: (el) => {
+    st.gtgAndere = { uebung_id: el.dataset.id, wert: String(gtgKnopfFuer(el.dataset.id)?.wiederholungen ?? "") };
     st.fokus = "gtg-zahl";
   },
   gtgZahlAbbrechen: () => { st.gtgAndere = null; },
   gtgZahlSpeichern: () => {
-    const n = ein.liesZahl(st.gtgAndere.wert);
+    const n = ein.liesZahl(st.gtgAndere.wert), id = st.gtgAndere.uebung_id;
     if (!(Number.isInteger(n) && n > 0)) { melde("Bitte eine ganze Zahl über 0 eingeben."); return true; }
-    const g = gtgLage();
-    gtgSatz(n, g ? ein.gtgKnopf(g.e, g.start)?.gewicht_kg ?? null : null);
+    gtgSatz(id, n, gtgKnopfFuer(id)?.gewicht_kg ?? null);
     return true;
   },
+  gtgUebungDazu: () => { st.gtgAndere = null; oeffneGtgUebung(); },
+  gtgBeenden: () => { gtgBeenden(); return true; },
   gtgBearbeiten: () => {
     const e = ein.gtgEintragAm(st.bestand.eintraege, heute());
     if (!e) return melde("Heute ist noch kein Satz gespeichert.");

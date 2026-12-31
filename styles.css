@@ -200,6 +200,8 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 
 /* Grease the Groove: Karte auf der Startseite */
 .gtg { gap: 10px; }
+.gzeile { display: flex; flex-direction: column; gap: 8px; }
+.gzeile + .gzeile { border-top: 1px solid var(--line); padding-top: 10px; }
 .gtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .gsum { display: flex; flex-direction: column; }
 .gsum b { font-size: 18px; }
@@ -214,6 +216,7 @@ textarea.notiz { padding: 10px 14px; min-height: 64px; resize: vertical; }
 .block { gap: 8px; }
 .bkopf { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .pill { white-space: nowrap; display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.link + .bkopf { margin-top: 10px; }
 .satz { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
 .satz .nr { flex: none; width: 34px; font-weight: 700; color: var(--muted); font-size: 13px; }
 .satz .nr.name { width: 96px; color: var(--ink); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }

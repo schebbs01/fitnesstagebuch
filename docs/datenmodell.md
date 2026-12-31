@@ -149,6 +149,7 @@ Regeln:
 | Feld | Bedeutung |
 |---|---|
 | `art` | `workout`, `schnelleintrag` oder `gtg` (Grease the Groove) |
+| `gtg_beendet_am` | nur bei `gtg`, optional: Zeitpunkt von „Für heute beenden“. Fehlt es, läuft der Tag bis Mitternacht. Seit Schemaversion 5. |
 | `status` | `laufend` oder `fertig`. Nur ein Workout kann `laufend` sein, höchstens eins gleichzeitig. |
 | `datum` | Kalendertag (Abschnitt 4), beim Abschluss und beim Bearbeiten änderbar |
 | `startzeit` | Zeitpunkt „Starten“ (nur Workout) |
@@ -187,12 +188,12 @@ Regeln:
 
 ### Grease the Groove
 
-- **Start:** Schalter „Über den Tag sammeln“ im Schnelleintrag, nur bei Übungen mit Wiederholungen, nur für heute. Satzgröße (und ggf. Gewicht) kommen vom letzten Mal und sind änderbar: vom letzten Satz eines Grease-the-Groove-Tags dieser Übung, sonst vom letzten Satz überhaupt (ergänzt 28.11.2026). Der Start wird **nur auf dem Gerät** gemerkt (Übung, Tag, Satzgröße, Gewicht). Ein Eintrag entsteht erst mit dem ersten Satz.
-- **Gespeichert:** ein Eintrag je Tag mit `art` = `gtg`, `status` = `fertig`, einem Block `klassisch` mit einer Übung. Jeder Satz ist ein abgehakter Durchgang mit `abgehakt_am`. **Kein `dauer_s`,** damit der Tag nicht in die Trainingsdauer eingeht.
+- **Start:** Schalter „Über den Tag sammeln“ im Schnelleintrag, nur bei Übungen mit Wiederholungen, nur für heute. Satzgröße (und ggf. Gewicht) kommen vom letzten Mal und sind änderbar: vom letzten Satz eines Grease-the-Groove-Tags dieser Übung, sonst vom letzten Satz überhaupt (ergänzt 28.11.2026). Der Start wird **nur auf dem Gerät** gemerkt (je Übung: Tag, Satzgröße, Gewicht, Uhrzeit). Ein Eintrag entsteht erst mit dem ersten Satz.
+- **Gespeichert:** ein Eintrag je Tag mit `art` = `gtg`, `status` = `fertig`, einem Block `klassisch` mit einer oder mehreren Übungen (31.12.2026). Jeder Satz ist ein abgehakter Durchgang mit `abgehakt_am`. **Kein `dauer_s`,** damit der Tag nicht in die Trainingsdauer eingeht.
 - **Startseite:** Solange der Tag läuft, zeigt sie eine Karte („Push-ups heute: 3 Sätze · 30 Wdh“) mit einem großen Knopf, der die Wiederholungen des letzten Satzes trägt („+12“), beim ersten Satz die Satzgröße aus dem Start. Daneben „andere Zahl“: öffnet die Zifferntastatur mit der letzten Zahl, danach zeigt der große Knopf die neue Zahl. Die Meldung „Satz 4 gespeichert · Rückgängig“ fängt Fehltipps ab. Der beschriftete Link „Sätze bearbeiten“ öffnet die Bearbeiten-Ansicht.
 - **Keine eigene Vorgabe:** Der Knopf leitet seine Zahl aus dem letzten Durchgang ab.
-- **Ende:** um Mitternacht, ohne Schreibvorgang. Ein Grease-the-Groove-Tag läuft, solange `art` = `gtg` und `datum` = heute ist. Danach steht im Verlauf „Grease the Groove · Push-ups · 8 Sätze · 80 Wdh“.
-- **Eine Übung gleichzeitig.** Läuft schon ein Grease-the-Groove-Tag, ist der Schalter im Schnelleintrag gesperrt mit Hinweis. Gibt es heute nur den Start auf dem Gerät und noch keinen Satz, ersetzt ein neuer Start den alten (ergänzt 28.11.2026).
+- **Ende:** um Mitternacht, ohne Schreibvorgang, oder vorher mit **„Für heute beenden“** (31.12.2026). Das beendet alle Übungen: Die Karte verschwindet, die Sätze bleiben, gestartete Übungen ohne Satz entfallen. Ein neuer Start am selben Tag sammelt im selben Eintrag weiter, dann stehen auch die bisherigen Übungen wieder auf der Karte. Ein Grease-the-Groove-Tag läuft, solange `art` = `gtg`, `datum` = heute und `gtg_beendet_am` leer ist. Danach steht im Verlauf „Grease the Groove · Push-ups · 8 Sätze · 80 Wdh“.
+- **Mehrere Übungen gleichzeitig** (Micha, 31.12.2026; vorher eine). Alle stehen untereinander auf derselben Karte, jede mit eigenem Plus-Knopf und „Andere Zahl“. Dazu kommt eine Übung über „+ Übung“ auf der Karte oder über den Schalter im Schnelleintrag. Eine Übung, die schon läuft, lässt sich nicht noch einmal starten. Im Verlauf steht eine Zeile: bei zwei Übungen „Grease the Groove · Push-ups, Squats · 5 Sätze“, ab drei „Grease the Groove · 3 Übungen · 9 Sätze“.
 - Die Wiederholungen zählen normal in Übung und Trainingsart. Im Wochenüberblick zählt der Tag als ein Eintrag.
 
 ### Stoppuhr (Workout)
@@ -464,7 +465,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - **Ältere Version in der Cloud:** Die App legt zuerst eine Vollkopie unter `sicherungen` ab (wegen der Größengrenze je Dokument in Teilen, mit `erstellt_am`, `schema_version` und Zahl der Teile), stellt dann alle Dokumente um und setzt zuletzt `schema_version`. Die Umstellung braucht Netz. Ohne Netz meldet die App, dass sie auf Netz wartet.
 - **Neuere Version in der Cloud:** Die App schreibt nichts und bittet um ein Update.
 - Es bleiben die letzten drei Kopien (festgelegt 27.11.2026, Etappe A).
-- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, leere Listen `bloecke`, `uebungen`, `durchgaenge`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder. 3 seit 22.12.2026 (Fassung 0.16.0): neue Formate mit `rahmen`, `runde`, `teilrunde`, `vorgabe`. Vorhandene Daten bleiben unverändert; die neue Nummer hält ältere App-Fassungen davon ab, Blöcke zu bearbeiten, die sie nicht kennen. 4 seit 31.12.2026 (Fassung 0.22.0): `startseite_wert` an der Trainingsart, ergänzt mit `distanz_m`. Sonst ändert sich nichts.
+- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, leere Listen `bloecke`, `uebungen`, `durchgaenge`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder. 3 seit 22.12.2026 (Fassung 0.16.0): neue Formate mit `rahmen`, `runde`, `teilrunde`, `vorgabe`. Vorhandene Daten bleiben unverändert; die neue Nummer hält ältere App-Fassungen davon ab, Blöcke zu bearbeiten, die sie nicht kennen. 4 seit 31.12.2026 (Fassung 0.22.0): `startseite_wert` an der Trainingsart, ergänzt mit `distanz_m`. Sonst ändert sich nichts. 5 seit 31.12.2026 (Fassung 0.23.0): mehrere Übungen in einem Grease-the-Groove-Tag und `gtg_beendet_am`. Vorhandene Daten bleiben unverändert; eine ältere App-Fassung würde beim nächsten Satz die weiteren Übungen des Tages verwerfen, das verhindert die neue Nummer.
 
 ### Anzeige und Verwaltung
 
@@ -613,4 +614,4 @@ EMOM, AMRAP, For Time, Intervall und Pyramide sind seit 22.12.2026 eingebaut (Ab
 - **Schlagworte** (erster Fall „Kettlebell“), wirken rückwirkend über die Übungs-ID.
 - **Ungleiche Seiten** (`links`/`rechts` im Durchgang).
 - **Garmin:** Übernahme der Läufe ist eingebaut (Abschnitt 13). Puls und andere Uhrwerte geparkt.
-- **Block-Vorlagen, Übungen zusammenführen, Verlauf filtern, Grease the Groove mit mehreren Übungen, Start/Ende/Pausen einzeln korrigieren, Auswertung am PC, Öffnung für andere Nutzer.** Einzelheiten im Projektstatus unter „Aufgeschoben“.
+- **Block-Vorlagen, Übungen zusammenführen, Verlauf filtern, Start/Ende/Pausen einzeln korrigieren, Auswertung am PC, Öffnung für andere Nutzer.** Einzelheiten im Projektstatus unter „Aufgeschoben“.

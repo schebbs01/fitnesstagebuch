@@ -66,6 +66,11 @@ test("Tagestext: Heute, Gestern, sonst Wochentag und Datum, fremdes Jahr mit Jah
 
 test("Zeilentext Grease the Groove: Sätze und Wiederholungen", () => {
   assert.equal(v.zeilenText(gtg("g", "2026-11-26", "t", [10, 10, 12, 10, 12, 10, 12, 10]), name), "Grease the Groove · Push-ups · 8 Sätze · 86 Wdh");
+  const zwei = gtg("g", "2026-11-26", "t", [10, 12]);
+  zwei.bloecke[0].uebungen.push({ ...zwei.bloecke[0].uebungen[0] });
+  assert.equal(v.zeilenText(zwei, name), "Grease the Groove · Push-ups, Push-ups · 4 Sätze");
+  zwei.bloecke[0].uebungen.push({ ...zwei.bloecke[0].uebungen[0] });
+  assert.equal(v.zeilenText(zwei, name), "Grease the Groove · 3 Übungen · 6 Sätze");
 });
 
 test("Zeilentext Schnelleintrag: Übung und Werte, je Seite und Lauf", () => {

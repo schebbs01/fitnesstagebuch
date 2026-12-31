@@ -704,6 +704,13 @@ Grundlage: Bildschirmskizzen v6 (`01_Design\Bildschirmskizzen\bildschirmskizzen-
 - **Abweichungen von der Skizze:** Je Übung steht in der Auswertung „Ansehen“ statt „Verlauf“, weil „Verlauf“ schon in der Leiste steht. „Noch nie gemacht“ fehlt weiter, das hatte Micha für 0.21.0 gestrichen.
 - **Bezeichnungen nur in der Oberfläche geändert.** Gespeicherte Daten, Feldnamen und dieses Protokoll behalten „Vorlage“ und „Workout“.
 
+### 31.12.2026, Grease the Groove beenden und mehrere Übungen (Fassung 0.23.0)
+
+- **0.22.0 am iPhone geprüft (Micha): passt alles.**
+- **Entschieden (Micha):** alle Übungen untereinander auf einer Karte, damit ein Satz immer einen Tipp kostet; ein Knopf „Für heute beenden“ für alle Übungen; weiter ein Eintrag je Tag.
+- **Schemaversion 5** ohne Änderung an vorhandenen Daten: Eine ältere Fassung kennt nur eine Übung und würde die weiteren beim nächsten Satz überschreiben.
+- **Ohne Rückfrage festgelegt:** „Für heute beenden“ ohne Rückfrage, dafür mit „Rückgängig“. Nach dem Beenden sammelt ein neuer Start im selben Eintrag weiter. Seine Satzgröße geht dem letzten Satz vor. Der Start einer Übung hat „Rückgängig“, falls es die falsche war. Werden unter „Sätze bearbeiten“ alle Sätze einer Übung gelöscht, verschwindet sie von der Karte. Bei mehreren Übungen steht im Verlauf nur die Zahl der Sätze, weil eine Summe über verschiedene Übungen nichts aussagt.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
@@ -724,7 +731,7 @@ Grundlage: Bildschirmskizzen v6 (`01_Design\Bildschirmskizzen\bildschirmskizzen-
 - *Erledigt mit 0.22.0:* **Runde zu Optik und Layout nach Etappe B** (28.11.2026, Micha): eigener Durchgang, wenn ein paar Wochen echte Trainings erfasst sind. Bis dahin gilt das Aussehen der Skizze v5. Beobachtungen hier sammeln. Ausnahme: Was die Eingabe schneller oder langsamer macht, wird beim Bau des jeweiligen Bildschirms besprochen. Dazu gehören die beiden folgenden Punkte.
 - *Erledigt mit 0.22.0:* **Optik** (aus Bereich 2, in der Runde zu Optik und Layout): Der Haken an der Satzzeile wirkt ausgegraut, als wäre er gesperrt. Funktioniert, muss aber klar als antippbar erkennbar sein.
 - **Optik** (aus Bereich 4): Zeichen für „beim letzten Mal nicht gemacht“ an einer Satzzeile festlegen. Kurz, kein Text. Darf nicht mit dem Haken oder einer gesperrten Zeile verwechselbar sein.
-- **Grease the Groove mit mehreren Übungen gleichzeitig** (aus Bereich 3): erst, wenn es vorkommt.
+- *Erledigt mit 0.23.0:* **Grease the Groove mit mehreren Übungen gleichzeitig** (aus Bereich 3): erst, wenn es vorkommt.
 - **Aktivität samt Übungen ausblenden** (aus Bereich 5): erst, wenn das Einzeln-Archivieren der Übungen nervt.
 - **Verlauf filtern und durchsuchen** (aus Bereich 6): nach Übung oder Aktivität, erst wenn die Liste lang wird.
 - **App für andere Nutzer öffnen** (aus Bereich 7): technisch durch Konten und getrennte Daten vorbereitet. Nötig wären Registrierung, Passwort vergessen, Konto löschen, erster Start ohne Daten sowie Impressum, Datenschutzerklärung, Auftragsverarbeitung und rechtliche Klärung zu Gesundheitsdaten. Dann ein eigenes Google-Konto als Projektinhaber.

@@ -13,8 +13,8 @@ test("Versionsvergleich: neu, gleich, umstellen, zu neu, ungültig", () => {
   assert.equal(vergleicheVersion("1", 2), "ungueltig");
 });
 
-test("App schreibt Schemaversion 4", () => {
-  assert.equal(SCHEMA_VERSION, 4);
+test("App schreibt Schemaversion 5", () => {
+  assert.equal(SCHEMA_VERSION, 5);
 });
 
 test("Anheben läuft Schritt für Schritt und lässt das Original unverändert", () => {
@@ -137,9 +137,9 @@ test("Wiederherstellen: Datei mit Schemaversion 2 bekommt nur den Kachelwert, ei
   const b = vollstaendig();
   const zwei = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 2, bestand: b, zeitpunkt: Z })));
   assert.deepEqual(hebeAn(zwei.bestand, zwei.schemaVersion), { ...b, trainingsarten: b.trainingsarten.map((t) => ({ ...t, startseite_wert: "distanz_m" })) });
-  const fuenf = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 5, bestand: b, zeitpunkt: Z })));
-  assert.equal(vergleicheVersion(fuenf.schemaVersion), "zu_neu");
-  assert.throws(() => hebeAn(fuenf.bestand, fuenf.schemaVersion), /neuer als diese App/);
+  const sechs = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 6, bestand: b, zeitpunkt: Z })));
+  assert.equal(vergleicheVersion(sechs.schemaVersion), "zu_neu");
+  assert.throws(() => hebeAn(sechs.bestand, sechs.schemaVersion), /neuer als diese App/);
 });
 
 test("Umstellung 3 → 4: Trainingsarten bekommen den Kachelwert Distanz, sonst ändert sich nichts", () => {
@@ -149,4 +149,9 @@ test("Umstellung 3 → 4: Trainingsarten bekommen den Kachelwert Distanz, sonst 
   assert.deepEqual({ ...neu, trainingsarten: b.trainingsarten }, b);
   neu.trainingsarten[0].startseite_wert = "eintraege";
   assert.equal(hebeAn(neu, 3).trainingsarten[0].startseite_wert, "eintraege"); // zweimal angewendet: gewählter Wert bleibt
+});
+
+test("Umstellung 4 → 5 ändert nichts (nur Schutz vor älteren Fassungen)", () => {
+  const b = hebeAn(vollstaendig(), 3, 4);
+  assert.deepEqual(hebeAn(b, 4), b);
 });
