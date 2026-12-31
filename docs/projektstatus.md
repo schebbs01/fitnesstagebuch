@@ -59,7 +59,8 @@ Stand: 31.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **Optik und Orientierung gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.22.0,** Schemaversion 4 (Datenmodell, Abschnitte 6, 12, 13; Protokoll, Bau). Am iPhone zu prüfen.
 - **0.22.0 am iPhone geprüft (Micha, 31.12.2026): passt.**
 - **Grease the Groove mit mehreren Übungen und „Für heute beenden“ gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.23.0,** Schemaversion 5 (Datenmodell, Abschnitt 8; Protokoll, Bau). Am iPhone zu prüfen. Damit sind alle vier Schritte vom 31.12.2026 gebaut.
-- **Nächster Schritt:** 0.23.0 am iPhone prüfen, danach legt Micha fest, was als Nächstes kommt. Die Abnahme von Etappe B hat Micha noch nicht ausdrücklich bestätigt.
+- **0.23.0 am iPhone geprüft (Micha, 31.12.2026): passt. Etappe B abgenommen (Micha, 31.12.2026).** In 0.23.1 heißt der Schalter im Schnelleintrag „Grease the Groove“ statt „Über den Tag sammeln“ (Protokoll, Bau).
+- **Nächster Schritt:** Alle vier Etappen sind gebaut und am iPhone geprüft. Micha legt fest, was als Nächstes kommt.
 
 ## Einstieg
 
@@ -93,7 +94,7 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 | Etappe | Inhalt | Konto | Stand |
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
-| **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | läuft (seit 20.12.2026), Teilschritte 1 bis 3 gebaut (0.9.0), Abnahme offen |
+| **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | abgenommen (31.12.2026, Fassung 0.23.0) |
 | **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.12.0) |
 | **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | Zuschnitt entschieden (22.12.2026), gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.15.0) |
 
@@ -164,7 +165,7 @@ Begründungen im Durchsicht-Protokoll, Regeln im Datenmodell.
 - „Alle abhaken“ je Block und im Abschluss. Warnung nennt die offenen Übungen. Rückfrage „Vergessen zu stoppen“ nach 3 Stunden bzw. 1 Stunde Pause.
 - Fertige Einträge lassen sich bearbeiten und löschen.
 - Schnelleintrag mit letzter Übung und letzten Werten vorbefüllt (2 Tipps). Vorbefüllte Werte werden durch die erste Eingabe ersetzt, in allen vorbefüllten Feldern. Normale Schnelleinträge werden nie zusammengeführt.
-- Grease the Groove als Tageszähler: Start im Schnelleintrag, Karte mit +-Knopf und Link „Sätze bearbeiten“ auf der Startseite, ein Eintrag pro Tag, Ende um Mitternacht, eine Übung gleichzeitig, kein Tagesziel.
+- Grease the Groove als Tageszähler: Start im Schnelleintrag, Karte mit +-Knopf und Link „Sätze bearbeiten“ auf der Startseite, ein Eintrag pro Tag, Ende um Mitternacht oder mit „Für heute beenden“, mehrere Übungen möglich, kein Tagesziel.
 - „Workout anlegen“ ist für bevorstehende Workouts. Ganze Trainings nachtragen geht über Starten und Korrektur von Tag und Dauer beim Abschluss.
 - Nachträgliches Korrigieren ist für Ausnahmen da, kein regelmäßiger Umweg.
 
@@ -223,7 +224,7 @@ Werden beim Bau oder beim Benutzen geklärt (Datenmodell, Abschnitt 16).
 | Übungen zusammenführen | wenn Doppelte auftauchen |
 | Trainingsart samt Übungen ausblenden | wenn das Einzeln-Archivieren der Übungen nervt |
 | Verlauf filtern und durchsuchen | wenn die Liste lang wird |
-| Grease the Groove mit mehreren Übungen gleichzeitig | wenn es vorkommt |
+| Grease the Groove mit mehreren Übungen gleichzeitig | gebaut (31.12.2026, Fassung 0.23.0) |
 | Start, Ende und Pausen einzeln korrigieren | nach Version 0, falls Dauer und Tag nicht reichen |
 | App für andere Nutzer öffnen | technisch vorbereitet; erst bei konkretem Bedarf, mit Rechtsklärung |
 | „Alle Daten löschen“ / Konto löschen | erst bei Öffnung für andere Nutzer |

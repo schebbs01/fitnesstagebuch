@@ -184,11 +184,11 @@ Regeln:
 - `dauer_s` = Dauer im Durchgang, falls die Übung Dauer erfasst, `dauer_quelle` = `bloecke`. Sonst leer.
 - Die Meldung nach dem Speichern nennt die Übung und bietet „Rückgängig“.
 - **Normale Schnelleinträge werden nie zusammengeführt,** auch nicht bei derselben Übung am selben Tag.
-- **Öffnen aus dem Verlauf:** Das Schnelleintrag-Formular, vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“ (mit Rückfrage). Übung, Werte, Tag und Notiz sind änderbar; es bleibt dasselbe Dokument, `erstellt_am` und `abgehakt_am` bleiben (ergänzt 28.11.2026). Eine gespeicherte, aber abgewählte Dauer bleibt `dauer_s` des Eintrags. Ohne Schalter „Über den Tag sammeln“ und ohne „Rückgängig“.
+- **Öffnen aus dem Verlauf:** Das Schnelleintrag-Formular, vorbefüllt mit dem gespeicherten Eintrag, mit „Löschen“ (mit Rückfrage). Übung, Werte, Tag und Notiz sind änderbar; es bleibt dasselbe Dokument, `erstellt_am` und `abgehakt_am` bleiben (ergänzt 28.11.2026). Eine gespeicherte, aber abgewählte Dauer bleibt `dauer_s` des Eintrags. Ohne Schalter „Grease the Groove“ und ohne „Rückgängig“.
 
 ### Grease the Groove
 
-- **Start:** Schalter „Über den Tag sammeln“ im Schnelleintrag, nur bei Übungen mit Wiederholungen, nur für heute. Satzgröße (und ggf. Gewicht) kommen vom letzten Mal und sind änderbar: vom letzten Satz eines Grease-the-Groove-Tags dieser Übung, sonst vom letzten Satz überhaupt (ergänzt 28.11.2026). Der Start wird **nur auf dem Gerät** gemerkt (je Übung: Tag, Satzgröße, Gewicht, Uhrzeit). Ein Eintrag entsteht erst mit dem ersten Satz.
+- **Start:** Schalter „Grease the Groove“ im Schnelleintrag, nur bei Übungen mit Wiederholungen, nur für heute. Satzgröße (und ggf. Gewicht) kommen vom letzten Mal und sind änderbar: vom letzten Satz eines Grease-the-Groove-Tags dieser Übung, sonst vom letzten Satz überhaupt (ergänzt 28.11.2026). Der Start wird **nur auf dem Gerät** gemerkt (je Übung: Tag, Satzgröße, Gewicht, Uhrzeit). Ein Eintrag entsteht erst mit dem ersten Satz.
 - **Gespeichert:** ein Eintrag je Tag mit `art` = `gtg`, `status` = `fertig`, einem Block `klassisch` mit einer oder mehreren Übungen (31.12.2026). Jeder Satz ist ein abgehakter Durchgang mit `abgehakt_am`. **Kein `dauer_s`,** damit der Tag nicht in die Trainingsdauer eingeht.
 - **Startseite:** Solange der Tag läuft, zeigt sie eine Karte („Push-ups heute: 3 Sätze · 30 Wdh“) mit einem großen Knopf, der die Wiederholungen des letzten Satzes trägt („+12“), beim ersten Satz die Satzgröße aus dem Start. Daneben „andere Zahl“: öffnet die Zifferntastatur mit der letzten Zahl, danach zeigt der große Knopf die neue Zahl. Die Meldung „Satz 4 gespeichert · Rückgängig“ fängt Fehltipps ab. Der beschriftete Link „Sätze bearbeiten“ öffnet die Bearbeiten-Ansicht.
 - **Keine eigene Vorgabe:** Der Knopf leitet seine Zahl aus dem letzten Durchgang ab.
@@ -540,7 +540,7 @@ Morgens gelaufen, nachmittags nachgetragen: Schnelleintrag → Laufen → 6,2 km
 
 ### Beispiel 4: Grease the Groove
 
-Morgens Schnelleintrag → Push-up → „Über den Tag sammeln“, Satzgröße 10 → „Grease the Groove starten“. Die Karte erscheint, noch kein Eintrag. Um 8:10 Tipp auf „+10“ → Eintrag entsteht mit einem Durchgang. Um 9:15 „andere Zahl“ → 12. Ab dann zeigt der Knopf „+12“. Bis zum Abend 8 Sätze, 86 Wdh. Um Mitternacht endet der Tag. Im Verlauf: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“. Keine Trainingsdauer, im Wochenüberblick ein Eintrag.
+Morgens Schnelleintrag → Push-up → Schalter „Grease the Groove“, Satzgröße 10 → „Grease the Groove starten“. Die Karte erscheint, noch kein Eintrag. Um 8:10 Tipp auf „+10“ → Eintrag entsteht mit einem Durchgang. Um 9:15 „andere Zahl“ → 12. Ab dann zeigt der Knopf „+12“. Bis zum Abend 8 Sätze, 86 Wdh. Um Mitternacht endet der Tag. Im Verlauf: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“. Keine Trainingsdauer, im Wochenüberblick ein Eintrag.
 
 ### Beispiel 5: Laufen bekommt eine zweite Übung
 

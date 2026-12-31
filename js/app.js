@@ -604,7 +604,7 @@ function bestwertMeldung(eintrag) {
 }
 
 // ---------- Schnelleintrag (Datenmodell, Abschnitt 8) ----------
-// Felder: Übung, Werte (als Text, wie getippt), Tag, Notiz, Schalter „Über den Tag sammeln“.
+// Felder: Übung, Werte (als Text, wie getippt), Tag, Notiz, Schalter „Grease the Groove“.
 // Eingabefelder werden beim Tippen nicht neu gezeichnet; abhängige Teile (Tempo, Speichern) einzeln erneuert.
 
 function felderFuer(uebungId, art) {
@@ -717,7 +717,7 @@ function vSchnell() {
   const gtgText = laeuft ? "Diese Übung sammelst du heute schon, siehe Startseite."
     : lage.e?.gtg_beendet_am ? "Heute schon beendet. Mit dem Start sammelst du weiter."
     : andere ? `Kommt auf der Startseite zu ${andere} dazu.`
-    : "Grease the Groove: einzelne Sätze über den Tag verteilt";
+    : "Einzelne Sätze über den Tag verteilt";
   const p = pruefeSchnell();
   // Speichern steht direkt unter den Zahlenfeldern und bleibt so auch bei offener Zifferntastatur sichtbar
   // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
@@ -735,7 +735,7 @@ function vSchnell() {
       ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
       ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
         : `<button class="link" data-a="qNotiz">+ Notiz</button>`}`}
-    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Über den Tag sammeln", gtgText, laeuft && !s.gtg) : ""}` : ""}
+    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Grease the Groove", gtgText, laeuft && !s.gtg) : ""}` : ""}
   ${s.bearbeitet ? (s.loeschFrage
     ? `<div class="hinweis"><span>Diesen Schnelleintrag wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="qLoeschen">Löschen</button><button class="btn secondary" data-a="qLoeschNein">Behalten</button></div></div>`

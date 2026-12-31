@@ -711,6 +711,11 @@ Grundlage: Bildschirmskizzen v6 (`01_Design\Bildschirmskizzen\bildschirmskizzen-
 - **Schemaversion 5** ohne Änderung an vorhandenen Daten: Eine ältere Fassung kennt nur eine Übung und würde die weiteren beim nächsten Satz überschreiben.
 - **Ohne Rückfrage festgelegt:** „Für heute beenden“ ohne Rückfrage, dafür mit „Rückgängig“. Nach dem Beenden sammelt ein neuer Start im selben Eintrag weiter. Seine Satzgröße geht dem letzten Satz vor. Der Start einer Übung hat „Rückgängig“, falls es die falsche war. Werden unter „Sätze bearbeiten“ alle Sätze einer Übung gelöscht, verschwindet sie von der Karte. Bei mehreren Übungen steht im Verlauf nur die Zahl der Sätze, weil eine Summe über verschiedene Übungen nichts aussagt.
 
+### 31.12.2026, Etappe B abgenommen, Schalter umbenannt (Fassung 0.23.1)
+
+- **0.23.0 am iPhone geprüft (Micha): passt alles. Etappe B ist abgenommen (Micha).**
+- **Schalter im Schnelleintrag (Micha):** Er heißt „Grease the Groove“, darunter „Einzelne Sätze über den Tag verteilt“. „Über den Tag sammeln“ entfällt. Damit heißen Schalter, Knopf und Karte gleich. Die Hinweise bei schon laufendem oder beendetem Tag bleiben.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
