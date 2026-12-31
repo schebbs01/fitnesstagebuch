@@ -687,6 +687,7 @@ Anlass: Michas Anmerkungen an Screenshots. Maßstab: Stehen bleibt nur, was an d
 - **Offene Sätze im Abschluss:** „Diese Übungen sind noch nicht vollständig abgehakt“, darunter „Was offen bleibt, wird nicht gespeichert.“ „Vollständig“, weil auch Übungen mit einzelnen offenen Sätzen dort stehen.
 - **Ohne Rückfrage nach demselben Maßstab:** Ziffernhinweis bei den Vorgaben von EMOM, AMRAP und Intervall; „Noch kein Block“ auch im laufenden Workout und in der Vorlage; „als neue Übung“ auch bei der Übungswahl im Workout; „Die Werte sind übernommen“; „beide Seiten zusammen“ unter den Diagrammen; „Die Stoppuhr läuft erst ab ‚Starten‘“ beim Anpassen; „auf der Startseite“ bei allen Trainingsarten in der Liste; doppelter Hinweis auf Sätze ohne Haken beim Bearbeiten; „Sätze ändern, löschen oder nachtragen“ und „Tag ändern“ bei Grease the Groove; kürzerer Text bei „Eigenständig“; Hinweis zum Umbenennen einer Übung angeglichen.
 - **Bewusst geblieben:** Hinweise zu Löschen, Wiederherstellen, Import, Abmelden und zum Abwählen von Messgrößen, Texte in leeren Listen, die Beschreibungen der Formate.
+- **Rückmeldung (Micha, 31.12.2026):** sieht erstmal gut aus. **Für Schritt 3 vorgemerkt:** „Vorlagen“ heißt in der App künftig „Workouts“, überall gleich (Reiter in Verwalten, „Neue Vorlage“, „Vorlage bearbeiten“, „Als Vorlage speichern?“, Meldungen).
 
 ## Parkplatz
 
