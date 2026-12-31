@@ -341,6 +341,13 @@ const summenGeladen = () => ["eintraege", "uebungen", "trainingsarten"].every((s
 /** Distanz als Zahl und Einheit; ohne Distanz „0 km“ statt „0 m“. */
 const distanzTeile = (m) => (m ? ein.distanzText(m) : "0 km").split(" ");
 
+/** Zahl und Einheit der dritten Kachel, je nach gewähltem Wert. */
+function kachelTeile(k) {
+  if (k.art === "eintraege") return [String(k.wert), k.wert === 1 ? "Eintrag" : "Einträge"];
+  if (k.art === "dauer_s") { const t = aw.trainingsdauerTeile(k.wert); return [t.zahl, t.einheit]; }
+  return distanzTeile(k.wert);
+}
+
 function vWoche() {
   const w = summenGeladen() ? aw.wochenueberblick(st.bestand, heute()) : null;
   const kachel = (zahl, einheit, name) => `<div><b>${esc(zahl)}${einheit ? `<small>${esc(einheit)}</small>` : ""}</b><span>${esc(name)}</span></div>`;
@@ -348,7 +355,7 @@ function vWoche() {
   if (w) {
     const t = aw.trainingsdauerTeile(w.dauer_s);
     kacheln = kachel(String(w.anzahl), "", w.anzahl === 1 ? "Eintrag" : "Einträge") + kachel(t.zahl, t.einheit, "Trainingsdauer") +
-      (w.distanz ? kachel(...distanzTeile(w.distanz.distanz_m), w.distanz.name) : "");
+      (w.kachel ? kachel(...kachelTeile(w.kachel), w.kachel.name) : "");
   }
   return `<section class="sec"><div class="sechead"><span class="eyebrow">Diese Woche</span><button class="ghost" data-a="auswertung" ${w ? "" : "disabled"}>Auswertung</button></div>
     <div class="woche">${kacheln}</div></section>`;
@@ -2164,10 +2171,18 @@ function loeschBereich(f, was, hindernis, aktion, uebungId) {
     <div class="zeilen"><button class="btn danger" data-a="${aktion}">Löschen</button><button class="btn secondary" data-a="loeschNein">Behalten</button></div></div>`;
 }
 
+/** Kachelwerte, die im Formular zur Wahl stehen, nach dem Stand der gewählten Messgrößen. */
+function kachelWerte(f) {
+  if (!f.eigenstaendig) return f.neu ? [] : stamm.startseiteWerte(f.id, st.bestand.uebungen);
+  return stamm.startseiteWerte("x", [{ trainingsart_id: "x", messgroessen: f.messgroessen }]);
+}
+/** Gewählter Kachelwert. Nichts gewählt oder nicht mehr möglich: der erste mögliche. */
+const kachelWert = (f) => { const w = kachelWerte(f); return w.includes(f.startseite_wert) ? f.startseite_wert : w[0]; };
+
 function taFormRest(f) {
   const versteckt = f.neu ? null : stamm.versteckteUebung(st.bestand.trainingsarten.find((t) => t.id === f.id), st.bestand.uebungen);
   const eigen = f.neu ? f.eigenstaendig : !!versteckt;
-  const distanz = eigen ? f.messgroessen.includes("distanz_m") : stamm.hatDistanz(f.id, st.bestand.uebungen);
+  const werte = kachelWerte(f), wert = kachelWert(f);
   const andere = st.bestand.trainingsarten.find((t) => t.auf_startseite && t.id !== f.id);
   const fertig = f.name.trim() && (!eigen || f.messgroessen.length);
   return `
@@ -2176,8 +2191,9 @@ function taFormRest(f) {
     ${!f.neu && eigen ? `<p class="small">Eigenständig, ohne einzelne Übungen.</p>` : ""}
     ${eigen ? `<div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("taMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>` : ""}
-    ${distanz ? schalter("taStart", f.auf_startseite, "Distanz auf der Startseite zeigen",
+    ${werte.length ? schalter("taStart", f.auf_startseite, "Auf der Startseite zeigen",
       andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") : ""}
+    ${werte.length && f.auf_startseite ? `<div class="feld"><span class="lbl">Welcher Wert?</span><div class="chips">${werte.map((k) => chip("taWert", k, k === wert, stamm.STARTSEITE_NAME[k])).join("")}</div></div>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen wirkt sich auf alle bisherigen und zukünftigen Einträge aus.</p>`}
     <div class="spacer"></div>
     ${f.neu ? "" : loeschBereich(f, "Trainingsart", stamm.loeschHindernisTrainingsart(f.id, st.bestand), "taLoeschen", versteckt?.id)}
@@ -2232,8 +2248,8 @@ function oeffneTrainingsart(id, zurueck = null) {
   const ta = neu ? null : st.bestand.trainingsarten.find((t) => t.id === id);
   const versteckt = neu ? null : stamm.versteckteUebung(ta, st.bestand.uebungen);
   st.form = neu
-    ? { art: "trainingsart", neu: true, id: null, name: "", eigenstaendig: false, messgroessen: ["distanz_m", "dauer_s"], auf_startseite: false, zurueck }
-    : { art: "trainingsart", neu: false, id, name: ta.name, eigenstaendig: !!versteckt, messgroessen: versteckt ? [...versteckt.messgroessen] : [], auf_startseite: !!ta.auf_startseite, zurueck: null };
+    ? { art: "trainingsart", neu: true, id: null, name: "", eigenstaendig: false, messgroessen: ["distanz_m", "dauer_s"], auf_startseite: false, startseite_wert: null, zurueck }
+    : { art: "trainingsart", neu: false, id, name: ta.name, eigenstaendig: !!versteckt, messgroessen: versteckt ? [...versteckt.messgroessen] : [], auf_startseite: !!ta.auf_startseite, startseite_wert: ta.startseite_wert || null, zurueck: null };
   st.ansicht = "formular";
 }
 
@@ -2377,7 +2393,7 @@ function loescheMit(plane, reiter) {
 function speichereTrainingsart() {
   const f = st.form;
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
-  const eingabe = { name: f.name, eigenstaendig: f.eigenstaendig, messgroessen: f.eigenstaendig ? f.messgroessen : undefined, auf_startseite: f.auf_startseite };
+  const eingabe = { name: f.name, eigenstaendig: f.eigenstaendig, messgroessen: f.eigenstaendig ? f.messgroessen : undefined, auf_startseite: f.auf_startseite, startseite_wert: f.auf_startseite ? kachelWert(f) : undefined };
   let plan;
   try {
     plan = f.neu ? stamm.planeNeueTrainingsart(eingabe, st.bestand, zeitUndId()) : stamm.planeTrainingsartAendern(f.id, eingabe, st.bestand, zeitUndId());
@@ -2878,6 +2894,7 @@ const aktionen = {
   taEigen: () => { st.form.eigenstaendig = !st.form.eigenstaendig; },
   taMg: (el) => { umschalten(st.form.messgroessen, el.dataset.v); },
   taStart: () => { st.form.auf_startseite = !st.form.auf_startseite; },
+  taWert: (el) => { st.form.startseite_wert = el.dataset.v; },
   taSpeichern: speichereTrainingsart,
 };
 

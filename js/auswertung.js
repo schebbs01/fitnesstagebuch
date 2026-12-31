@@ -62,20 +62,24 @@ function sichtbar(s, messgroessen) {
 }
 
 /**
- * Wochenüberblick der Startseite: Zahl der Einträge, Trainingsdauer, Distanz der Trainingsart mit `auf_startseite`.
- * @returns {{ von: string, bis: string, anzahl: number, dauer_s: number, distanz: { name: string, distanz_m: number }|null }}
+ * Wochenüberblick der Startseite: Zahl der Einträge, Trainingsdauer, dazu die Trainingsart mit `auf_startseite`
+ * und ihr gewählter Wert: Distanz, Dauer der Sätze oder Zahl der Einträge mit einem gezählten Satz.
+ * @returns {{ von: string, bis: string, anzahl: number, dauer_s: number, kachel: { name: string, art: string, wert: number }|null }}
  */
 export function wochenueberblick(bestand, heute) {
   const { von, bis } = wocheVon(heute);
   const es = zwischen(bestand.eintraege, von, bis);
   const ta = bestand.trainingsarten.find((t) => t.auf_startseite && !istAusgeblendet(t.id, bestand.uebungen));
-  let distanz = null;
+  let kachel = null;
   if (ta) {
+    const art = ta.startseite_wert || "distanz_m", eigene = bestand.uebungen.filter((u) => u.trainingsart_id === ta.id);
     const je = leistungJeUebung(es);
-    distanz = { name: ta.name, distanz_m: bestand.uebungen.filter((u) => u.trainingsart_id === ta.id && je.has(u.id))
-      .reduce((s, u) => s + sichtbar(je.get(u.id), u.messgroessen || []).distanz_m, 0) };
+    const wert = art === "eintraege"
+      ? es.filter((e) => { const m = leistungJeUebung([e]); return eigene.some((u) => m.has(u.id)); }).length
+      : eigene.filter((u) => je.has(u.id)).reduce((s, u) => s + sichtbar(je.get(u.id), u.messgroessen || [])[art], 0);
+    kachel = { name: ta.name, art, wert };
   }
-  return { von, bis, anzahl: es.length, dauer_s: trainingsdauer(es), distanz };
+  return { von, bis, anzahl: es.length, dauer_s: trainingsdauer(es), kachel };
 }
 
 /**

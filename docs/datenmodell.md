@@ -105,7 +105,8 @@ Eintrag (art: workout | schnelleintrag | gtg)
 |---|---|
 | `name` | z. B. „Krafttraining“, „Laufen“, „Aufwärmen“ |
 | `eigenstaendig` | ja/nein: steht für sich, ohne sichtbare einzelne Übungen |
-| `auf_startseite` | ja/nein: ihre Distanz erscheint als Kachel im Wochenüberblick. Höchstens eine Trainingsart. Wird es bei einer gesetzt, entfällt es bei der bisherigen. |
+| `auf_startseite` | ja/nein: sie erscheint als dritte Kachel im Wochenüberblick. Höchstens eine Trainingsart. Wird es bei einer gesetzt, entfällt es bei der bisherigen. |
+| `startseite_wert` | was die Kachel zeigt: `distanz_m`, `dauer_s` (Summe der Dauer im Satz) oder `eintraege` (Einträge mit mindestens einem gezählten Satz dieser Trainingsart). Standard `distanz_m`. Seit Schemaversion 4. Zur Wahl stehen Distanz und Dauer nur, wenn eine ihrer Übungen sie erfasst, Einträge ab der ersten Übung. Fällt der gewählte Wert weg, entfällt `auf_startseite`. |
 
 **Faustregel:** Eine eigene Trainingsart lohnt sich, wenn ihre Zahlen nicht in eine andere Summe gehören. Beispiel: Sprünge beim Seilspringen sollen nicht in die Wiederholungen von Krafttraining zählen.
 
@@ -117,7 +118,7 @@ Regeln:
 - **Summen je Trainingsart** gibt es für Wiederholungen, Distanz und Dauer im Satz. **Kein Höchstgewicht je Trainingsart,** weil verschiedene Übungen in einer Zahl nichts bedeuten.
 - **Umbenennen und Verschieben wirken rückwirkend,** weil alle Einträge per ID verweisen. Die Trainingsart ist eine Sicht auf die Daten, kein Teil des Trainings.
 - **Löschen** nur, wenn die Trainingsart keine Übungen hat. Sonst Hinweis „Zum Löschen zuerst alle Übungen verschieben oder löschen, auch archivierte.“ Eine eigenständige Trainingsart folgt der Regel ihrer Übung: ohne Einträge und ohne Vorlage beide gelöscht, sonst die Übung archiviert.
-- **Kein eigenes Archivieren.** Eine Trainingsart verschwindet aus den Auswahllisten, sobald alle ihre Übungen archiviert sind. In der Auswertung zählt sie weiter. Ihre Distanzkachel auf der Startseite entfällt so lange (ergänzt 22.12.2026).
+- **Kein eigenes Archivieren.** Eine Trainingsart verschwindet aus den Auswahllisten, sobald alle ihre Übungen archiviert sind. In der Auswertung zählt sie weiter. Ihre Kachel auf der Startseite entfällt so lange (ergänzt 22.12.2026).
 
 ## 7. Übung
 
@@ -421,7 +422,7 @@ Die Blockdauer dient in Version 0 nur der Anzeige.
 - **Wochenüberblick** (Montag bis Sonntag, nach `datum`), drei Kacheln:
   - *Einträge:* Workout, Schnelleintrag und Grease-the-Groove-Tag zählen je 1.
   - *Trainingsdauer:* Summe `dauer_s`, unter 1 Stunde „45 Min“, ab 1 Stunde „1:30 Std.“.
-  - *Distanz* der Trainingsart mit `auf_startseite`. Die Kachel trägt deren Namen. Ohne eine solche Trainingsart entfällt die Kachel.
+  - *Distanz, Dauer oder Einträge* der Trainingsart mit `auf_startseite`, je nach `startseite_wert`. Die Kachel trägt deren Namen. Ohne eine solche Trainingsart entfällt die Kachel.
   - Archivierte Übungen zählen mit, ohne Kennzeichnung.
 - **„Zuletzt“:** drei Einträge, jede Zeile antippbar mit beschriftetem Weg, dazu ein beschrifteter Weg zur ganzen Verlaufsliste.
 - **Knopf „Auswertung“.**
@@ -461,7 +462,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 - **Ältere Version in der Cloud:** Die App legt zuerst eine Vollkopie unter `sicherungen` ab (wegen der Größengrenze je Dokument in Teilen, mit `erstellt_am`, `schema_version` und Zahl der Teile), stellt dann alle Dokumente um und setzt zuletzt `schema_version`. Die Umstellung braucht Netz. Ohne Netz meldet die App, dass sie auf Netz wartet.
 - **Neuere Version in der Cloud:** Die App schreibt nichts und bittet um ein Update.
 - Es bleiben die letzten drei Kopien (festgelegt 27.11.2026, Etappe A).
-- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, leere Listen `bloecke`, `uebungen`, `durchgaenge`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder. 3 seit 22.12.2026 (Fassung 0.16.0): neue Formate mit `rahmen`, `runde`, `teilrunde`, `vorgabe`. Vorhandene Daten bleiben unverändert; die neue Nummer hält ältere App-Fassungen davon ab, Blöcke zu bearbeiten, die sie nicht kennen.
+- **Schemaversionen:** 1 seit dem Start (Etappe A). 2 seit 28.11.2026 (Fassung 0.5.0): Die Umstellung ergänzt fehlende Pflichtfelder mit ihrem Standardwert (`eigenstaendig`, `auf_startseite`, `archiviert`, `je_seite`, `ablauf`, `aufwaermsatz`, `werte`, leere Listen `bloecke`, `uebungen`, `durchgaenge`, gegenseitig `erstellt_am` und `geaendert_am`) und ändert keine vorhandenen Werte. Keine neuen Felder. 3 seit 22.12.2026 (Fassung 0.16.0): neue Formate mit `rahmen`, `runde`, `teilrunde`, `vorgabe`. Vorhandene Daten bleiben unverändert; die neue Nummer hält ältere App-Fassungen davon ab, Blöcke zu bearbeiten, die sie nicht kennen. 4 seit 31.12.2026 (Fassung 0.22.0): `startseite_wert` an der Trainingsart, ergänzt mit `distanz_m`. Sonst ändert sich nichts.
 
 ### Anzeige und Verwaltung
 

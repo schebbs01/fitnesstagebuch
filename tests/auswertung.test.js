@@ -32,12 +32,23 @@ test("Wochenüberblick: jeder fertige Eintrag zählt 1, Trainingsdauer aus dem E
     e("2026-12-27", [x("lauf1", [d({ distanz_m: 1200 }), d({ distanz_m: 500 }, { aufwaermsatz: true })])], { dauer_s: 600 }),
     e("2026-12-22", [x("lauf1", [d({ distanz_m: 7000 })])], { status: "laufend", dauer_s: 500 }),
   ), "2026-12-22");
-  assert.deepEqual(w, { von: "2026-12-21", bis: "2026-12-27", anzahl: 3, dauer_s: 2400, distanz: { name: "Laufen", distanz_m: 6200 } });
+  assert.deepEqual(w, { von: "2026-12-21", bis: "2026-12-27", anzahl: 3, dauer_s: 2400, kachel: { name: "Laufen", art: "distanz_m", wert: 6200 } });
   const ohne = { ...mit(), trainingsarten: [{ id: "kraft", name: "Kraft" }] };
-  assert.equal(a.wochenueberblick(ohne, "2026-12-22").distanz, null);
+  assert.equal(a.wochenueberblick(ohne, "2026-12-22").kachel, null);
   const alle = mit();
   alle.uebungen = alle.uebungen.map((u) => ({ ...u, archiviert: true }));
-  assert.equal(a.wochenueberblick(alle, "2026-12-22").distanz, null); // Trainingsart ausgeblendet: keine Kachel
+  assert.equal(a.wochenueberblick(alle, "2026-12-22").kachel, null); // Trainingsart ausgeblendet: keine Kachel
+});
+
+test("Kachel mit Dauer oder Einträgen: nur gezählte Sätze der Trainingsart, je Eintrag 1", () => {
+  const b = mit(
+    e("2026-12-21", [x("push", [d({ wiederholungen: 5 })]), x("plank", [d({ dauer_s: 60 }), d({ dauer_s: 30 }, { aufwaermsatz: true })]), x("lauf1", [d({ distanz_m: 1000, dauer_s: 300 })])], { dauer_s: 3600 }),
+    e("2026-12-22", [x("push", [d({ wiederholungen: 5 }, { abgehakt_am: null })])]),
+    e("2026-12-23", [x("push", [d({ wiederholungen: 5 })])], { art: "gtg" }),
+  );
+  const kachel = (startseite_wert) => a.wochenueberblick({ ...b, trainingsarten: [{ id: "kraft", name: "Kraft", auf_startseite: true, startseite_wert }] }, "2026-12-22").kachel;
+  assert.deepEqual(kachel("eintraege"), { name: "Kraft", art: "eintraege", wert: 2 });
+  assert.deepEqual(kachel("dauer_s"), { name: "Kraft", art: "dauer_s", wert: 60 });
 });
 
 test("Summentabelle: je Seite doppelt, ohne Aufwärmsätze und offene Sätze, Höchstgewicht nur je Übung", () => {

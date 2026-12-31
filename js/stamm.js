@@ -78,10 +78,17 @@ export function anzahlEintraegeMit(uebungId, eintraege) {
   return eintraege.filter((e) => (e.bloecke || []).some((b) => (b.uebungen || []).some((x) => x.uebung_id === uebungId))).length;
 }
 
-/** Hat die Trainingsart eine Distanz, sodass der Schalter „auf der Startseite“ Sinn ergibt? */
-export function hatDistanz(trainingsartId, uebungen) {
-  return uebungen.some((u) => u.trainingsart_id === trainingsartId && (u.messgroessen || []).includes("distanz_m"));
+/** Was die Kachel einer Trainingsart auf der Startseite zeigen kann (Abschnitt 6), in dieser Reihenfolge angeboten. */
+export const STARTSEITE_WERTE = ["distanz_m", "dauer_s", "eintraege"];
+export const STARTSEITE_NAME = { distanz_m: "Distanz", dauer_s: "Dauer", eintraege: "Einträge" };
+
+/** Mögliche Kachelwerte: Distanz und Dauer nur, wenn eine Übung sie erfasst, Einträge ab der ersten Übung. */
+export function startseiteWerte(trainingsartId, uebungen) {
+  const eigene = uebungen.filter((u) => u.trainingsart_id === trainingsartId);
+  return STARTSEITE_WERTE.filter((w) => eigene.some((u) => w === "eintraege" || (u.messgroessen || []).includes(w)));
 }
+/** Kann die Trainingsart ihren gewählten Kachelwert (noch) zeigen? Ältere Daten ohne Angabe: Distanz. */
+const kachelMoeglich = (ta, uebungen) => startseiteWerte(ta.id, uebungen).includes(ta.startseite_wert || "distanz_m");
 
 /** Schreibvorgänge, die `auf_startseite` bei allen anderen Trainingsarten entfernen (höchstens eine, Abschnitt 6). */
 function startseiteBeiAnderenAus(bestand, ausserId, zeit) {
@@ -109,11 +116,12 @@ const neueUebungDaten = ({ id, name, trainingsart_id, messgroessen, je_seite, ze
  * Neue Trainingsart. Eigenständig: dazu die versteckte Übung mit demselben Namen und den Messgrößen.
  * @returns {{ schreiben: Array, trainingsart: object }}
  */
-export function planeNeueTrainingsart({ name, eigenstaendig = false, messgroessen = [], auf_startseite = false }, bestand, { zeit, neueId }) {
+export function planeNeueTrainingsart({ name, eigenstaendig = false, messgroessen = [], auf_startseite = false, startseite_wert = "distanz_m" }, bestand, { zeit, neueId }) {
   const n = pruefeName(name);
-  // Startseite nur mit Distanz. Eine neue, nicht eigenständige Trainingsart hat noch keine Übung, also keine Distanz.
-  const distanz = !!eigenstaendig && ordneMessgroessen(messgroessen).includes("distanz_m");
-  const ta = { id: neueId(), name: n, eigenstaendig: !!eigenstaendig, auf_startseite: !!auf_startseite && distanz, erstellt_am: zeit, geaendert_am: zeit };
+  // Eine neue, nicht eigenständige Trainingsart hat noch keine Übung, also nichts für die Startseite.
+  const id = neueId();
+  const moeglich = !!eigenstaendig && startseiteWerte(id, [{ trainingsart_id: id, messgroessen }]).includes(startseite_wert);
+  const ta = { id, name: n, eigenstaendig: !!eigenstaendig, auf_startseite: !!auf_startseite && moeglich, startseite_wert, erstellt_am: zeit, geaendert_am: zeit };
   const schreiben = [{ sammlung: "trainingsarten", daten: ta }];
   if (ta.eigenstaendig) {
     schreiben.push({ sammlung: "uebungen", daten: neueUebungDaten({ id: neueId(), name: n, trainingsart_id: ta.id, messgroessen: pruefeMessgroessen(messgroessen), je_seite: false, zeit }) });
@@ -126,14 +134,15 @@ export function planeNeueTrainingsart({ name, eigenstaendig = false, messgroesse
  * Trainingsart ändern. Umbenennen einer eigenständigen Trainingsart benennt die versteckte Übung mit um,
  * ihre Messgrößen liegen an der versteckten Übung (Abschnitt 6).
  */
-export function planeTrainingsartAendern(id, { name, messgroessen, auf_startseite }, bestand, { zeit }) {
+export function planeTrainingsartAendern(id, { name, messgroessen, auf_startseite, startseite_wert }, bestand, { zeit }) {
   const alt = bestand.trainingsarten.find((t) => t.id === id);
   if (!alt) throw new Error("Trainingsart nicht gefunden.");
   const n = pruefeName(name);
   const versteckt = versteckteUebung(alt, bestand.uebungen);
   const m = versteckt ? (messgroessen === undefined ? versteckt.messgroessen : pruefeMessgroessen(messgroessen)) : null;
-  const distanz = versteckt ? m.includes("distanz_m") : hatDistanz(id, bestand.uebungen);
-  const ta = { ...alt, name: n, auf_startseite: !!auf_startseite && distanz, geaendert_am: zeit };
+  const wert = startseite_wert || alt.startseite_wert || "distanz_m";
+  const moeglich = kachelMoeglich({ id, startseite_wert: wert }, versteckt ? [{ ...versteckt, messgroessen: m }] : bestand.uebungen);
+  const ta = { ...alt, name: n, auf_startseite: !!auf_startseite && moeglich, startseite_wert: wert, geaendert_am: zeit };
   const schreiben = [{ sammlung: "trainingsarten", daten: ta }];
   if (versteckt) schreiben.push({ sammlung: "uebungen", daten: { ...versteckt, name: n, messgroessen: m, geaendert_am: zeit } });
   if (ta.auf_startseite) schreiben.push(...startseiteBeiAnderenAus(bestand, id, zeit));
@@ -224,10 +233,10 @@ export function planeUebungAendern(id, { name, trainingsart_id, messgroessen, je
   const u = { ...alt, name: n, trainingsart_id: ziel, messgroessen: m, je_seite: neuJeSeite, geaendert_am: zeit };
   schreiben.push({ sammlung: "uebungen", daten: u });
   if (bisherige) for (const e of andere) schreiben.push({ sammlung: "eintraege", daten: { ...mitJeSeite(e, id, neuJeSeite), geaendert_am: zeit } });
-  // Hat die bisherige Trainingsart danach keine Distanz mehr, verliert sie den Startseiten-Schalter.
+  // Kann die bisherige Trainingsart ihren Kachelwert danach nicht mehr zeigen, verliert sie den Startseiten-Schalter.
   const altTa = bestand.trainingsarten.find((t) => t.id === alt.trainingsart_id);
   const danach = bestand.uebungen.map((x) => (x.id === id ? u : x));
-  if (altTa?.auf_startseite && !hatDistanz(altTa.id, danach)) {
+  if (altTa?.auf_startseite && !kachelMoeglich(altTa, danach)) {
     const schonDa = schreiben.find((s) => s.sammlung === "trainingsarten" && s.daten.id === altTa.id);
     if (schonDa) schonDa.daten.auf_startseite = false;
     else schreiben.unshift({ sammlung: "trainingsarten", daten: { ...altTa, auf_startseite: false, geaendert_am: zeit } });
@@ -264,7 +273,7 @@ export function loeschHindernisTrainingsart(trainingsartId, bestand) {
 const archiviere = (u, zeit) => ({ sammlung: "uebungen", daten: { ...u, archiviert: true, geaendert_am: zeit } });
 
 /**
- * Übung löschen, bei Verweisen archivieren. Verliert ihre Trainingsart durch das Löschen die Distanz, verliert sie den Startseiten-Schalter.
+ * Übung löschen, bei Verweisen archivieren. Verliert ihre Trainingsart durch das Löschen den Kachelwert, verliert sie den Startseiten-Schalter.
  * @returns {{ schreiben: object[], uebung: object, archiviert: boolean }}
  */
 export function planeUebungLoeschen(id, bestand, { zeit }) {
@@ -274,7 +283,7 @@ export function planeUebungLoeschen(id, bestand, { zeit }) {
   if (verwendungText(id, bestand)) return { schreiben: [archiviere(u, zeit)], uebung: u, archiviert: true };
   const schreiben = [{ sammlung: "uebungen", id, loeschen: true }];
   const ta = bestand.trainingsarten.find((t) => t.id === u.trainingsart_id);
-  if (ta?.auf_startseite && !hatDistanz(ta.id, bestand.uebungen.filter((x) => x.id !== id))) {
+  if (ta?.auf_startseite && !kachelMoeglich(ta, bestand.uebungen.filter((x) => x.id !== id))) {
     schreiben.push({ sammlung: "trainingsarten", daten: { ...ta, auf_startseite: false, geaendert_am: zeit } });
   }
   return { schreiben, uebung: u, archiviert: false };

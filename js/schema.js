@@ -2,7 +2,7 @@
 // Reine Rechenlogik ohne Firebase, damit die automatischen Tests sie prüfen können.
 
 /** Schemaversion, die diese App-Fassung schreibt und versteht. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /**
  * Umstellungen von einer Version auf die nächste.
@@ -15,6 +15,8 @@ export const UMSTELLUNGEN = {
   // 3: neue Formate mit `rahmen`, `runde` und `teilrunde`. Vorhandene Daten bleiben, wie sie sind. Die neue Nummer
   // verhindert, dass eine ältere App-Fassung Blöcke bearbeitet, die sie nicht kennt.
   3: (bestand) => ({ ...bestand }),
+  // 4: `startseite_wert` an der Trainingsart. Bisher zeigte die Kachel immer die Distanz, das bleibt so.
+  4: (bestand) => ({ ...bestand, trainingsarten: liste(bestand.trainingsarten).map((t) => mitStandard(t, { startseite_wert: "distanz_m" })) }),
 };
 
 // ---------- Umstellung auf Schemaversion 2: fehlende Felder ergänzen ----------

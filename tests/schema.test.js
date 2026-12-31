@@ -13,8 +13,8 @@ test("Versionsvergleich: neu, gleich, umstellen, zu neu, ungültig", () => {
   assert.equal(vergleicheVersion("1", 2), "ungueltig");
 });
 
-test("App schreibt Schemaversion 3", () => {
-  assert.equal(SCHEMA_VERSION, 3);
+test("App schreibt Schemaversion 4", () => {
+  assert.equal(SCHEMA_VERSION, 4);
 });
 
 test("Anheben läuft Schritt für Schritt und lässt das Original unverändert", () => {
@@ -133,11 +133,20 @@ test("Wiederherstellen: Datei oder Kopie mit Schemaversion 1 wird auf 2 angehobe
   assert.deepEqual(neu.eintraege, vollstaendig().eintraege);
 });
 
-test("Wiederherstellen: Datei mit Schemaversion 2 oder 3 bleibt, mit Schemaversion 4 wird abgelehnt", () => {
+test("Wiederherstellen: Datei mit Schemaversion 2 bekommt nur den Kachelwert, eine neuere wird abgelehnt", () => {
   const b = vollstaendig();
   const zwei = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 2, bestand: b, zeitpunkt: Z })));
-  assert.deepEqual(hebeAn(zwei.bestand, zwei.schemaVersion), b);
-  const vier = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 4, bestand: b, zeitpunkt: Z })));
-  assert.equal(vergleicheVersion(vier.schemaVersion), "zu_neu");
-  assert.throws(() => hebeAn(vier.bestand, vier.schemaVersion), /neuer als diese App/);
+  assert.deepEqual(hebeAn(zwei.bestand, zwei.schemaVersion), { ...b, trainingsarten: b.trainingsarten.map((t) => ({ ...t, startseite_wert: "distanz_m" })) });
+  const fuenf = liesSicherung(JSON.stringify(baueSicherung({ konto: null, schemaVersion: 5, bestand: b, zeitpunkt: Z })));
+  assert.equal(vergleicheVersion(fuenf.schemaVersion), "zu_neu");
+  assert.throws(() => hebeAn(fuenf.bestand, fuenf.schemaVersion), /neuer als diese App/);
+});
+
+test("Umstellung 3 → 4: Trainingsarten bekommen den Kachelwert Distanz, sonst ändert sich nichts", () => {
+  const b = vollstaendig();
+  const neu = hebeAn(b, 3);
+  assert.equal(neu.trainingsarten[0].startseite_wert, "distanz_m");
+  assert.deepEqual({ ...neu, trainingsarten: b.trainingsarten }, b);
+  neu.trainingsarten[0].startseite_wert = "eintraege";
+  assert.equal(hebeAn(neu, 3).trainingsarten[0].startseite_wert, "eintraege"); // zweimal angewendet: gewählter Wert bleibt
 });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ordneMessgroessen, messgroessenText, vergleichsName, versteckteUebung, sichtbareUebungen, aehnlicheNamen,
-  voreingestellteTrainingsart, anzahlEintraegeMit, hatDistanz, zweiteUebungFuer,
+  voreingestellteTrainingsart, anzahlEintraegeMit, startseiteWerte, zweiteUebungFuer,
   planeNeueTrainingsart, planeTrainingsartAendern, planeNeueUebung, planeUebungAendern,
   planeUebungLoeschen, planeTrainingsartLoeschen, verwendungText, planeEinblenden, istAusgeblendet, mitJeSeite,
 } from "../js/stamm.js";
@@ -74,14 +74,14 @@ test("Einträge je Übung zählen jeden Eintrag einmal", () => {
 
 test("Distanz der Trainingsart für den Startseiten-Schalter", () => {
   const u = bestand().uebungen;
-  assert.equal(hatDistanz("lauf", u), true);
-  assert.equal(hatDistanz("kraft", u), false);
+  assert.ok(startseiteWerte("lauf", u).includes("distanz_m"));
+  assert.ok(!startseiteWerte("kraft", u).includes("distanz_m"));
 });
 
 test("Neue normale Trainingsart: ein Dokument mit allen Feldern", () => {
   const p = planeNeueTrainingsart({ name: "  Mobility " }, bestand(), opt());
   assert.equal(p.schreiben.length, 1);
-  assert.deepEqual(p.trainingsart, { id: "neu1", name: "Mobility", eigenstaendig: false, auf_startseite: false, erstellt_am: zeit, geaendert_am: zeit });
+  assert.deepEqual(p.trainingsart, { id: "neu1", name: "Mobility", eigenstaendig: false, auf_startseite: false, startseite_wert: "distanz_m", erstellt_am: zeit, geaendert_am: zeit });
 });
 
 test("Neue eigenständige Trainingsart legt die versteckte Übung mit an", () => {
@@ -307,4 +307,26 @@ test("Trainingsart: nur ohne Übungen löschbar, eigenständige samt versteckter
   assert.deepEqual(archiv.schreiben.map((s) => [s.sammlung, s.daten.id, s.daten.archiviert]), [["uebungen", "laufen", true]]);
   b.trainingsarten.push({ id: "leer", name: "Mobility", eigenstaendig: false });
   assert.deepEqual(planeTrainingsartLoeschen("leer", b).schreiben, [{ sammlung: "trainingsarten", id: "leer", loeschen: true }]);
+});
+
+test("Kachelwerte: Distanz und Dauer nur mit passender Messgröße, Einträge ab der ersten Übung", () => {
+  const b = bestand();
+  assert.deepEqual(startseiteWerte("lauf", b.uebungen), ["distanz_m", "dauer_s", "eintraege"]);
+  assert.deepEqual(startseiteWerte("x", [{ trainingsart_id: "x", messgroessen: ["wiederholungen"] }]), ["eintraege"]);
+  assert.deepEqual(startseiteWerte("leer", b.uebungen), []);
+});
+
+test("Kachelwert: Krafttraining mit Einträgen auf die Startseite, Laufen verliert den Schalter", () => {
+  const p = planeTrainingsartAendern("kraft", { name: "Krafttraining", auf_startseite: true, startseite_wert: "eintraege" }, bestand(), { zeit });
+  assert.deepEqual([p.trainingsart.auf_startseite, p.trainingsart.startseite_wert], [true, "eintraege"]);
+  assert.equal(geschrieben(p, "trainingsarten").find((t) => t.id === "lauf").auf_startseite, false);
+});
+
+test("Kachelwert: Die Kachel bleibt, solange ihr Wert möglich ist, auch wenn die Distanz wegfällt", () => {
+  const b = bestand();
+  Object.assign(b.trainingsarten[1], { eigenstaendig: false, startseite_wert: "dauer_s" });
+  const p = planeUebungAendern("laufen", { name: "Laufen", messgroessen: ["dauer_s"] }, b, { zeit });
+  assert.equal(geschrieben(p, "trainingsarten").length, 0);
+  const weg = planeUebungAendern("laufen", { name: "Laufen", messgroessen: ["distanz_m"] }, b, { zeit });
+  assert.equal(geschrieben(weg, "trainingsarten")[0].auf_startseite, false);
 });
