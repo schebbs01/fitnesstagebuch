@@ -787,6 +787,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Ein Feld, in dem gerade getippt wird, ist weiß mit kräftigem Rahmen. Gilt auch bei Vorgaben und Ergebnis, nicht in den Satzzeilen.
 - **Geprüft** im Browser mit dem Testkonto: Grease the Groove mit drei Übungen, Schnelleintrag anlegen, ändern, löschen, Training laufend, pausiert, beendet und angelegt. Ohne Netz erscheint der Hinweis und verschwindet danach. Nur nachgestellt: die leere Übersicht, der graue Hinweis mit Wolke und der Ablauf von 24 Stunden. Alle Testdaten wieder gelöscht.
 - **Nur am iPhone zu klären:** ob „Speichern“ über der echten Zifferntastatur ganz zu sehen ist. Im Browser gemessen sitzt er bei gleichen Übungen nicht tiefer als in 0.26.0, wo er zu sehen war.
+- **0.27.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 
 ## Parkplatz
 
