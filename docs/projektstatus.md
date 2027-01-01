@@ -1,6 +1,6 @@
 # Projektstatus Fitness-Tagebuch
 
-Stand: 31.12.2026. Wird bei jedem größeren Schritt aktualisiert.
+Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 
 ## Kurzstand
 
@@ -60,7 +60,8 @@ Stand: 31.12.2026. Wird bei jedem größeren Schritt aktualisiert.
 - **0.22.0 am iPhone geprüft (Micha, 31.12.2026): passt.**
 - **Grease the Groove mit mehreren Übungen und „Für heute beenden“ gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.23.0,** Schemaversion 5 (Datenmodell, Abschnitt 8; Protokoll, Bau). Am iPhone zu prüfen. Damit sind alle vier Schritte vom 31.12.2026 gebaut.
 - **0.23.0 am iPhone geprüft (Micha, 31.12.2026): passt. Etappe B abgenommen (Micha, 31.12.2026).** In 0.23.1 heißt der Schalter im Schnelleintrag „Grease the Groove“ statt „Über den Tag sammeln“ (Protokoll, Bau).
-- **Nächster Schritt:** Alle vier Etappen sind gebaut und am iPhone geprüft. Micha will das Layout mit Claude Design grundsätzlich gestalten. Das Startpaket (Briefing, Screenshots, `styles.css`) liegt in `01_Design\Claude-Design-Paket` (31.12.2026). Der Einbau des Ergebnisses folgt hier.
+- **Design E entschieden (Micha, 01.01.2027):** Das neue Aussehen liegt in `01_Design\Uebergabe-Design-E`, Plan und Entscheidungen stehen im Protokoll (Bau, 01.01.2027). An der App ist noch nichts geändert, online bleibt Fassung 0.23.1.
+- **Nächster Schritt:** Design E, Schritt 1: Micha prüft die Testseite `statusleiste-test/` am iPhone (Uhrzeit und Akku am oberen Rand). Danach Schritt 2, die Grundlage, auf dem Zweig `design-e`.
 
 ## Einstieg
 

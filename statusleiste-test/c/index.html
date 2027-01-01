@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Test C</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Test C">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#DCE8C3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F4A38">
+<style>
+:root { color-scheme: light; --bg: #F1F1EE; --surface: #FFFFFF; --ink: #121311; --muted: #5F605B; --kopf: #DCE8C3; --kopf-ink: #161A10; --kopf-muted: #4B5539; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #111413; --surface: #262B29; --ink: #F4F5F1; --muted: #BCC2BE; --kopf: #0F4A38; --kopf-ink: #F4F5F1; --kopf-muted: #C2D6CC; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 6; background: var(--kopf); color: var(--kopf-ink); border-radius: 0 0 26px 26px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 18px 18px; }
+h1 { margin: 0; font-size: 34px; font-weight: 300; line-height: 1.15; }
+header p { margin: 4px 0 0; color: var(--kopf-muted); font-size: 14px; }
+main { padding: 14px 14px calc(40px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+section { background: var(--surface); border-radius: 16px; padding: 12px 14px; }
+h2 { margin: 0 0 6px; font-size: 19px; font-weight: 400; }
+p { margin: 0 0 8px; } p:last-child { margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 15px; }
+dt { color: var(--muted); } dd { margin: 0; text-align: right; font-weight: 600; }
+a.knopf { display: block; padding: 12px; border-radius: 21px; background: #BDF24A; color: #14210A; text-align: center; font-weight: 600; text-decoration: none; }
+.hoch { min-height: 110vh; }
+html { background: var(--kopf); }
+</style>
+</head>
+<body>
+<header><h1>Test C</h1><p>neue Einstellung, mit Farbangabe</p></header>
+<main>
+  <section><h2>Darauf achten</h2>
+    <p>Sind Uhrzeit, Netz und Akku ganz oben gut zu lesen?</p>
+    <p>Reicht die grüne Fläche bis an den oberen Rand, oder ist darüber ein anderer Streifen?</p></section>
+  <section><h2>Messwerte</h2><dl>
+    <dt>Vom Home-Bildschirm</dt><dd id="w-heim"></dd>
+    <dt>Modus</dt><dd id="w-modus"></dd>
+    <dt>Einstellung</dt><dd id="w-leiste"></dd>
+    <dt>Abstand oben</dt><dd id="w-oben"></dd>
+    <dt>Höhe Seite / Gerät</dt><dd id="w-hoch"></dd>
+    <dt>Stand der Seite</dt><dd>1</dd></dl></section>
+  <section class="hoch"><h2>Zum Scrollen</h2><p>Bleibt der Kopf oben stehen, wenn du nach unten scrollst?</p></section>
+</main>
+<div id="mess" style="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"></div>
+<script>
+const dunkel = matchMedia("(prefers-color-scheme: dark)"), setze = (id, t) => { document.getElementById(id).textContent = t; };
+function messen() {
+  setze("w-heim", navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "ja" : "nein, im Browser");
+  setze("w-modus", dunkel.matches ? "dunkel" : "hell");
+  setze("w-leiste", document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content);
+  setze("w-oben", getComputedStyle(document.getElementById("mess")).paddingTop);
+  setze("w-hoch", innerHeight + " / " + screen.height);
+}
+messen(); addEventListener("resize", messen); dunkel.addEventListener("change", messen); document.addEventListener("visibilitychange", messen);
+</script>
+</body>
+</html>

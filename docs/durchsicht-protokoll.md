@@ -716,6 +716,23 @@ Grundlage: Bildschirmskizzen v6 (`01_Design\Bildschirmskizzen\bildschirmskizzen-
 - **0.23.0 am iPhone geprüft (Micha): passt alles. Etappe B ist abgenommen (Micha).**
 - **Schalter im Schnelleintrag (Micha):** Er heißt „Grease the Groove“, darunter „Einzelne Sätze über den Tag verteilt“. „Über den Tag sammeln“ entfällt. Damit heißen Schalter, Knopf und Karte gleich. Die Hinweise bei schon laufendem oder beendetem Tag bleiben.
 
+### 01.01.2027, Design E: Plan und Entscheidungen (noch nicht eingebaut)
+
+Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur das Aussehen, Ausnahmen nennt die Anleitung. Gebaut wird auf dem Zweig `design-e`, jeder fertige Schritt wird am iPhone geprüft.
+
+- **Entscheidungen aus der Anleitung (Micha):** Leiste unten nur mit Symbolen; „+ …“ statt „Andere Zahl“; „Übersicht“ statt „Heute“ als Name der Startseite; „GtG beenden“; „Bearbeiten“ statt „Sätze bearbeiten“; kleinere, leisere Knöpfe mit größerer Tippfläche; kein Zusatztext beim „○“; Sicherungszeile auf der Übersicht nur, wenn etwas offen ist; „Start 16:45 Uhr“; Felder werden nicht breiter, nur weil kein Gewicht erfasst wird; Wochenleiste auf der Übersicht.
+- **Regel „Wege sind beschriftet“, neuer Wortlaut (Micha):** „Wege in der Oberfläche sind beschriftet. Kein bloßes ‚›‘, kein unbeschriftetes Antippen einer Karte, kein langes Drücken. Ausgenommen sind nur die Leiste unten (Symbole) und der Knopf ‚+ …‘ bei Grease the Groove. Beide tragen für Vorlesehilfen einen Namen.“ `CLAUDE.md` und Datenmodell ziehen mit Schritt 2 nach.
+- **Ergänzend entschieden (Micha):**
+  - Die Entwürfe 08 bis 11 und 13 gelten.
+  - Die Seite einer Übung bekommt die Leiste unten. Sie ist kein Formular.
+  - Listen zeigen oben den Namen, darunter Tag („29. Dez.“) und Werte. Die Notiz bleibt sichtbar. Trainings ohne Namen zeigen weiter ihre Übungen.
+  - Bei „○“ bleibt der blasse Wert vom letzten Mal, weil der Haken ihn übernimmt. Der Entwurf zeigt nur „m:ss“.
+  - Im Wechsel steht die Einheit in der Zeile, wenn sie nicht zur Überschrift der Runde passt (z. B. km unter „Wdh“).
+  - Die Schrift Figtree liegt in der App statt bei Google, damit sie offline sofort stimmt.
+- **Bleibt wie bisher:** Der Kopf bleibt beim Scrollen stehen (31.12.2026). „Meine Workouts“ behält die feste Reihenfolge. Was im Entwurf fehlt, bleibt erhalten.
+- **Zu beobachten:** Der offene Haken wird rund und ähnelt dem „○“. Haken und „•••“ liegen eng beieinander.
+- **Schritt 1, Testseite `statusleiste-test/`:** drei Varianten für Uhrzeit und Akku am oberen Rand, jede mit eigenem Symbol. A wie die App heute, B und C mit dem Wert `default`. Veröffentlicht ohne neue Fassung, weil sich an der App nichts ändert. Wird nach dem Test gelöscht.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
