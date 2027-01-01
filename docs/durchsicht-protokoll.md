@@ -804,6 +804,17 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Geprüft** im Browser mit dem Testkonto, hell und dunkel: alle vier Zeiträume, Balken antippen, Sprung zurück an dieselbe Stelle, Namen tippen mit Hinweis auf ähnliche Übungen, „Einseitige Übung“ mit Frage nach bisherigen Einträgen, „Zweite Übung“, Archiv. Beim Prüfen wurde nichts gespeichert oder gelöscht. Nur nachgestellt: leerer Verlauf und sehr lange Zahlen im Kopf.
 - **0.28.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 
+### 01.01.2027, Design E, Schritt 4, Bildschirme ohne Entwurf (Fassung 0.29.0, veröffentlicht am 01.01.2027)
+
+- **Umgebaut mit den Bausteinen der bisherigen Runden:** Anmeldung, „Verwalten“ (Trainingsarten, Workouts, Sicherung), Wiederherstellen, Daten importieren, „Workout anlegen“, „Workout anpassen“, „Workout bearbeiten“, „Training bearbeiten“, „Als Workout speichern?“. Daten und Abläufe unverändert, kein Tipp mehr.
+- **Ohne Rückfrage festgelegt:**
+  - Löschen und Verwerfen stehen überall klein links neben dem Hauptknopf, wie schon bei „Training beenden“ und den Übungen. Die Rückfrage erscheint darüber und wird ins Bild geholt.
+  - „Angelegtes/Angepasstes Workout verwerfen“ heißt sichtbar nur „Verwerfen“, weil daneben „Speichern“ und „Starten“ stehen. Vorlesehilfen bekommen den langen Namen, die Rückfrage nennt ihn ganz. Das Datenmodell nannte hier noch „Abbrechen“, berichtigt.
+  - „Als Workout speichern?“: Die Abweichungen und „Workout aktualisieren“ stehen zusammen in einer Karte, das neue Workout mit Namen in der zweiten.
+  - Bei den automatischen Kopien steht „Wählen“ mit Pfeil statt „Diese wählen“, weil es zum nächsten Bildschirm führt.
+  - „Alle Läufe ansehen“ steht in der Vorschau-Karte.
+- **Geprüft** im Browser mit dem Testkonto, hell und dunkel. Nur nachgestellt: die Anmeldung (abgemeldet wurde nicht) und „Als Workout speichern?“. Wiederherstellen und Importieren nur bis zur Vorschau, es wurde nichts ausgeführt. Der Service Worker ließ sich im eingebauten Browser nicht anmelden, auch nicht für die veröffentlichte Fassung 0.28.0. Den Start ohne Netz prüft deshalb Micha am iPhone.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.

@@ -70,7 +70,8 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.27.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 - **Design E, Schritt 3, Runde Nachsehen und pflegen gebaut und veröffentlicht (01.01.2027), Fassung 0.28.0:** Verlauf, Auswertung, Seite einer Übung, Übungsliste unter „Verwalten“ und die Formulare für Übung und Trainingsart. Im Browser mit dem Testkonto geprüft. Begründungen im Protokoll (Bau, 01.01.2027). Damit sind alle 22 Entwürfe eingebaut.
 - **0.28.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
-- **Nächster Schritt:** Design E, Schritt 4: Bildschirme ohne eigenen Entwurf (Liste in der Anleitung), ganz zum Schluss das App-Symbol.
+- **Design E, Schritt 4 gebaut und veröffentlicht (01.01.2027), Fassung 0.29.0:** Bildschirme ohne eigenen Entwurf: Anmeldung, die Reiter „Trainingsarten“, „Workouts“ und „Sicherung“, Wiederherstellen, Daten importieren, „Workout anlegen“, „Workout anpassen“, „Workout bearbeiten“, „Training bearbeiten“ und „Als Workout speichern?“. Begründungen im Protokoll (Bau, 01.01.2027).
+- **Nächster Schritt:** Micha prüft 0.29.0 am iPhone. Danach als Letztes von Design E das App-Symbol.
 - **Ganz zum Schluss von Design E (Micha, 01.01.2027):** das App-Symbol an das neue Aussehen anpassen.
 
 ## Einstieg

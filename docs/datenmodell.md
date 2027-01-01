@@ -371,7 +371,7 @@ Eine Vorlage entsteht **nur auf ausdrückliche Wahl.** Ein Name allein speichert
 
 ### Starten
 
-- Blöcke lassen sich vor dem Start abwählen. Das Workout trägt den Namen der Vorlage, im Abschluss änderbar. **„Anpassen“** ändert nur das heutige Workout, nie die Vorlage. Dort gibt es keine Speicherfunktion, „Workout löschen“ heißt dort „Abbrechen“. Die Stoppuhr startet erst mit „Starten“.
+- Blöcke lassen sich vor dem Start abwählen. Das Workout trägt den Namen der Vorlage, im Abschluss änderbar. **„Anpassen“** ändert nur das heutige Workout, nie die Vorlage. Dort gibt es keine Speicherfunktion, „Workout löschen“ heißt dort „Verwerfen“. Die Stoppuhr startet erst mit „Starten“.
 - Das Workout merkt sich `vorlage_id`, jeder Block seine `vorlage_block_id`, der Eintrag die abgewählten Blöcke in `abgewaehlt`.
 - **Tagesform:** Wer heute weniger Sätze schafft, lässt sie einfach offen. Offene Zeilen zählen nicht und sind keine Abweichung; beim nächsten Start stehen sie als gekennzeichnete leere Zeile da. Eine Zeile beim Anpassen zu löschen ist dagegen eine Abweichung, dann kommt die Frage.
 

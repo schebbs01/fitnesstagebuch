@@ -270,12 +270,12 @@ function vAnmeldung() {
   return `
   ${seitenKopf("Anmelden", { rechts: "<p>Fitness-Tagebuch</p>" })}
   <form class="form" id="anmeldeformular">
-    <label class="feld"><span class="lbl">E-Mail</span>
+    <section class="karte"><label class="feld"><span class="lbl">E-Mail</span>
       <input class="textin" id="a-mail" type="email" autocomplete="username" inputmode="email" required></label>
     <label class="feld"><span class="lbl">Passwort</span>
-      <input class="textin" id="a-pass" type="password" autocomplete="current-password" required></label>
+      <input class="textin" id="a-pass" type="password" autocomplete="current-password" required></label></section>
     <button class="btn big primary" type="submit">Anmelden</button>
-    <p class="small">Die Anmeldung braucht einmal Internet. Danach bleibt die App angemeldet, auch offline.</p>
+    <p class="small einzug">Die Anmeldung braucht einmal Internet. Danach bleibt die App angemeldet, auch offline.</p>
   </form>
   <div class="spacer"></div>`;
 }
@@ -1325,12 +1325,12 @@ function vVorlagenFrage() {
   const t = frage.vorlage, titel = t ? esc(vorlageTitel(t)) : "";
   return `
   ${seitenKopf("Als Workout speichern?")}
-  ${t ? `<div class="feld"><span>Anders als in „${titel}“:</span><ul class="abw">${frage.abweichungen.map((a) => `<li>${esc(abweichungText(a))}</li>`).join("")}</ul></div>` : ""}
-  <p class="small">Gespeichert wird der ganze Aufbau, auch nicht abgehakte Sätze.</p>
-  ${frage.aktualisieren ? `<button class="btn big primary" data-a="vfAktualisieren">Workout aktualisieren</button>` : ""}
-  <div class="feld vfneu"><label class="lbl" for="vf-name">Name des ${t ? "neuen " : ""}Workouts</label>
+  ${t ? `<section class="karte"><span>Anders als in „${titel}“:</span><ul class="abw">${frage.abweichungen.map((a) => `<li>${esc(abweichungText(a))}</li>`).join("")}</ul>
+    ${frage.aktualisieren ? `<button class="btn big primary" data-a="vfAktualisieren">Workout aktualisieren</button>` : ""}</section>` : ""}
+  <section class="karte vfneu"><label class="lbl" for="vf-name">Name des ${t ? "neuen " : ""}Workouts</label>
     <input class="textin" id="vf-name" data-b="vfName" data-markieren placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(f.name || "")}">
-    <button class="btn big ${frage.aktualisieren ? "secondary" : "primary"}" data-a="vfNeu">${t ? "Neues Workout anlegen" : "Als Workout speichern"}</button></div>
+    <button class="btn big ${frage.aktualisieren ? "secondary" : "primary"}" data-a="vfNeu">${t ? "Neues Workout anlegen" : "Als Workout speichern"}</button></section>
+  <p class="small einzug">Gespeichert wird der ganze Aufbau, auch nicht abgehakte Sätze.</p>
   <button class="btn big secondary" data-a="vfNein">Nein</button>
   <div class="spacer"></div>`;
 }
@@ -1377,26 +1377,25 @@ function vWKorrektur(e) {
   const ziffern = k.dauer_ziffern ?? ein.ziffernAusDauer(e.dauer_s);
   const offen = wo.offeneUebungen(e);
   const loeschen = k.frage === "loeschen"
-    ? `<div class="hinweis"><span>Dieses Training wirklich löschen? Alle Blöcke und Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</span>
-        <div class="zeilen"><button class="btn danger" data-a="wKLoeschen">Endgültig löschen</button><button class="btn secondary" data-a="wKFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" data-a="wKLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Training löschen</button>`;
+    ? `<div class="hinweis frage"><span>Dieses Training wirklich löschen? Alle Blöcke und Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wKLoeschen">Endgültig löschen</button><button class="btn secondary" data-a="wKFrageNein">Behalten</button></div></div>` : "";
   return `
   ${seitenKopf("Training bearbeiten", { knopf: ["wKAbbrechen", "Abbrechen"] })}
   ${schemaHinweis()}
   ${original ? "" : `<div class="hinweis"><span>Dieses Training gibt es nicht mehr (auf einem anderen Gerät gelöscht?). Speichern legt es wieder an.</span></div>`}
-  <p class="small">Änderungen gelten erst mit „Speichern“.</p>
+  <p class="small einzug">Änderungen gelten erst mit „Speichern“.</p>
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : `<p class="leer">Keine Blöcke. Das Training zählt nur mit seiner Trainingsdauer.</p>`}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
-  ${offen.length ? `<p class="small">Noch nicht abgehakt, wird nicht gespeichert: ${offen.map((o) => (o.block ? `${esc(blockTitel(o.block))} (Ergebnis fehlt)` : `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`)).join(", ")}.</p>` : ""}
-  <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
+  ${offen.length ? `<p class="small einzug">Noch nicht abgehakt, wird nicht gespeichert: ${offen.map((o) => (o.block ? `${esc(blockTitel(o.block))} (Ergebnis fehlt)` : `${esc(anzeigeName(uebungMit(o.uebung_id)))} (${o.offen})`)).join(", ")}.</p>` : ""}
+  <section class="karte vorgaben"><div class="dauerzeile"><label class="grossfeld da"><span class="lbl">Trainingsdauer</span><span class="in">
     <input id="k-dauer" data-b="wKDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="–" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
   <div class="feld"><span class="lbl">Tag ändern</span>${tagWahl("wKTag", k.tag)}
-    ${k.tag === "anders" ? `<input class="textin" type="date" id="k-datum" data-b="wKDatum" max="${heute()}" value="${esc(k.datum)}">` : ""}</div>
-  <input class="textin" id="k-name" data-b="wKName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
-  <textarea class="textin" id="k-notiz" data-b="wKNotiz" rows="2" placeholder="Notiz zum Training (optional)">${esc(k.notiz)}</textarea>
-  ${loeschen}
+    ${k.tag === "anders" ? `<input class="textin" type="date" id="k-datum" data-b="wKDatum" max="${heute()}" value="${esc(k.datum)}">` : ""}</div></section>
+  <section class="karte angabe"><input class="textin" id="k-name" data-b="wKName" placeholder="Name (optional)" aria-label="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
+  <textarea class="textin notiz" id="k-notiz" data-b="wKNotiz" rows="2" placeholder="Notiz zum Training (optional)" aria-label="Notiz zum Training (optional)">${esc(k.notiz)}</textarea></section>
   <div class="spacer"></div>
-  <div class="actions"><button class="btn big primary" data-a="wKSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
+  ${loeschen}
+  <div class="actions quer">${k.frage === "loeschen" ? "" : leise("wKLoeschFrage", "", "weg", "Training löschen", { warn: true, mehr: darfSchreiben() ? "" : "disabled" })}<button class="btn big primary" data-a="wKSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
 }
 
 const korrDatum = (k) => (k.tag === "heute" ? heute() : k.tag === "gestern" ? gestern() : k.datum);
@@ -1438,21 +1437,20 @@ function vWVorlage(e) {
   const k = st.workout.vorl, v = k.alt;
   const n = v ? vl.anzahlEintraegeAus(v.id, st.bestand.eintraege) : 0;
   const loeschen = !v ? "" : k.frage === "loeschen"
-    ? `<div class="hinweis"><span>„${esc(vorlageTitel(v))}“ löschen? ${n
+    ? `<div class="hinweis frage"><span>„${esc(vorlageTitel(v))}“ löschen? ${n
       ? `${n} ${n === 1 ? "Training stammt" : "Trainings stammen"} aus diesem Workout. Es verschwindet aus „Meine Workouts“, gespeicherte Trainings bleiben unverändert.`
       : "Es verschwindet aus „Meine Workouts“."}</span>
-        <div class="zeilen"><button class="btn danger" data-a="wVLoeschen">Löschen</button><button class="btn secondary" data-a="wVFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" data-a="wVLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Workout löschen</button>`;
+        <div class="zeilen"><button class="btn danger" data-a="wVLoeschen">Löschen</button><button class="btn secondary" data-a="wVFrageNein">Behalten</button></div></div>` : "";
   return `
   ${seitenKopf(v ? "Workout bearbeiten" : "Neues Workout", { knopf: ["wVAbbrechen", "Abbrechen"] })}
   ${schemaHinweis()}
-  <input class="textin" id="v-name" data-b="wVName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
-  ${v ? `<p class="small">Mit diesen Werten beginnt der nächste Start.</p>` : ""}
+  <section class="karte"><input class="textin" id="v-name" data-b="wVName" placeholder="Name (optional)" aria-label="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}"></section>
+  ${v ? `<p class="small einzug">Mit diesen Werten beginnt der nächste Start.</p>` : ""}
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : ""}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
-  ${loeschen}
   <div class="spacer"></div>
-  <div class="actions"><button class="btn big primary" data-a="wVSpeichern" ${darfSchreiben() && e.bloecke.length ? "" : "disabled"}>Speichern</button></div>`;
+  ${loeschen}
+  <div class="actions quer">${!v || k.frage === "loeschen" ? "" : leise("wVLoeschFrage", "", "weg", "Workout löschen", { warn: true, mehr: darfSchreiben() ? "" : "disabled" })}<button class="btn big primary" data-a="wVSpeichern" ${darfSchreiben() && e.bloecke.length ? "" : "disabled"}>Speichern</button></div>`;
 }
 
 function schliesseVorlage() {
@@ -1629,22 +1627,22 @@ function vWEntwurf(e) {
   const angepasst = !!(e.angepasst || e.vorlage_id);
   const vorlage = e.vorlage_id && st.bestand.vorlagen.find((v) => v.id === e.vorlage_id);
   const verwerfen = st.workout.frage === "verwerfen"
-    ? `<div class="hinweis"><span>${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen? Die eingetragenen Blöcke gehen verloren.</span>
-        <div class="zeilen"><button class="btn danger" data-a="wEntwurfVerwerfen">Verwerfen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" data-a="wVerwerfenFrage">${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen</button>`;
+    ? `<div class="hinweis frage"><span>${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen? Die eingetragenen Blöcke gehen verloren.</span>
+        <div class="zeilen"><button class="btn danger" data-a="wEntwurfVerwerfen">Verwerfen</button><button class="btn secondary" data-a="wFrageNein">Behalten</button></div></div>` : "";
+  const verwerfenLink = st.workout.frage === "verwerfen" ? "" : leise("wVerwerfenFrage", "", "weg", "Verwerfen", { warn: true, vorlesen: `${angepasst ? "Angepasstes" : "Angelegtes"} Workout verwerfen` });
   const bereit = darfSchreiben() && e.bloecke.length > 0;
   const starten = `<button class="btn big primary" data-a="wEntwurfStarten" ${bereit ? "" : "disabled"}>Starten</button>`;
   return `
   ${seitenKopf(angepasst ? "Workout anpassen" : "Workout anlegen", { knopf: ["wUebersicht", "‹ Übersicht"] })}
   ${schemaHinweis()}
   ${angepasst
-    ? `<p class="small">Änderungen gelten nur für heute.${vorlage ? ` Das Workout „${esc(vorlageTitel(vorlage))}“ bleibt, wie es ist.` : ""}</p>`
-    : `<input class="textin" id="w-ename" data-b="wEName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(e.name || "")}">`}
+    ? `<p class="small einzug">Änderungen gelten nur für heute.${vorlage ? ` Das Workout „${esc(vorlageTitel(vorlage))}“ bleibt, wie es ist.` : ""}</p>`
+    : `<section class="karte"><input class="textin" id="w-ename" data-b="wEName" placeholder="Name (optional)" aria-label="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(e.name || "")}"></section>`}
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : ""}
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
   <div class="spacer"></div>
   ${verwerfen}
-  <div class="actions">${angepasst ? starten : `<div class="row2"><button class="btn big secondary" data-a="wEntwurfSpeichern" ${bereit ? "" : "disabled"}>Speichern</button>${starten}</div>`}</div>`;
+  <div class="actions quer">${verwerfenLink}${angepasst ? "" : `<button class="btn big secondary" data-a="wEntwurfSpeichern" ${bereit ? "" : "disabled"}>Speichern</button>`}${starten}</div>`;
 }
 
 /** Getipptes Ergebnis eines Blocks mit Runden, beim ersten Anzeigen vorbefüllt: feste Rundenzahl oder das eingetragene Ergebnis. */
@@ -2194,10 +2192,10 @@ function vReiterVorlagen() {
   const zeilen = !geladen ? "" : vl.vorlagenSortiert(st.bestand.vorlagen, st.bestand.eintraege).map(({ vorlage: v, zuletzt }) => {
     return `<button class="zeile" data-a="vorlageBearbeiten" data-id="${esc(v.id)}">
       <span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(vorlageUntertitel(v, zuletzt))}</span></span>
-      <span class="go">Bearbeiten</span></button>`;
+      ${geht.bearbeiten()}</button>`;
   }).join("");
   return `
-  <div class="zeilen">${!geladen ? `<p class="small">Lädt …</p>` : zeilen || `<p class="small">Noch keine Workouts.</p>`}</div>
+  ${!geladen ? `<p class="small">Lädt …</p>` : zeilen ? `<section class="block-liste">${zeilen}</section>` : `<section class="karte nochleer">${BLATT}<b>Noch keine Workouts.</b></section>`}
   <div class="spacer"></div>
   <div class="actions"><button class="btn big primary" data-a="vorlageNeu" ${geladen && darfSchreiben() ? "" : "disabled"}>Neues Workout</button></div>`;
 }
@@ -2210,11 +2208,11 @@ function vReiterTrainingsarten() {
     const sub = versteckt ? "eigenständig" : `${n} ${n === 1 ? "Übung" : "Übungen"}${stamm.istAusgeblendet(ta.id, st.bestand.uebungen) ? ", archiviert" : ""}`;
     return `<button class="zeile" data-a="taBearbeiten" data-id="${esc(ta.id)}">
       <span class="stack"><b>${esc(ta.name)}</b><span class="sub">${esc(sub)}</span></span>
-      <span class="go">Bearbeiten</span></button>`;
+      ${geht.bearbeiten()}</button>`;
   }).join("");
   return `
-  <p class="small">Sportart oder Kategorie, eigenständig oder mit einzelnen Übungen</p>
-  <div class="zeilen">${!st.geladen.has("trainingsarten") ? `<p class="small">Lädt …</p>` : zeilen || `<p class="small">Noch keine Trainingsarten.</p>`}</div>
+  ${!st.geladen.has("trainingsarten") ? `<p class="small">Lädt …</p>` : zeilen ? `<section class="block-liste">${zeilen}</section>` : `<p class="leer">Noch keine Trainingsarten.</p>`}
+  <p class="small einzug">Sportart oder Kategorie, eigenständig oder mit einzelnen Übungen</p>
   <div class="spacer"></div>
   <div class="actions"><button class="btn big primary" data-a="taNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Trainingsart</button></div>`;
 }
@@ -2231,9 +2229,9 @@ function vReiterSicherung() {
   const offen = offenInsgesamt();
   const alleGeladen = SAMMLUNGEN.every((x) => st.geladen.has(x));
   const abmelden = offen
-    ? `<p class="small">Abmelden geht erst, wenn alles gesichert ist.</p>`
+    ? `<p class="small einzug">Abmelden geht erst, wenn alles gesichert ist.</p>`
     : st.abmeldenFragen
-      ? `<div class="hinweis"><span>Wirklich abmelden? Auf diesem Gerät bleiben die Daten, in der Cloud ändert sich nichts.</span>
+      ? `<div class="hinweis frage"><span>Wirklich abmelden? Auf diesem Gerät bleiben die Daten, in der Cloud ändert sich nichts.</span>
           <div class="zeilen"><button class="btn danger" data-a="abmeldenJa">Abmelden</button><button class="btn secondary" data-a="abmeldenNein">Angemeldet bleiben</button></div></div>`
       : `<button class="link warn" data-a="abmeldenFrage">Abmelden</button>`;
   return `
@@ -2249,10 +2247,10 @@ function vReiterSicherung() {
         <dt>App-Fassung</dt><dd>${esc(APP_VERSION)}</dd>
         <dt>Neustarts wegen Speicherverbindung</dt><dd>${esc(neustartZeile())}</dd>
       </dl>
-      <button class="btn secondary" data-a="export" ${alleGeladen ? "" : "disabled"}>JSON herunterladen</button>
-      <button class="btn secondary" data-a="whStart" ${kontoErlaubt(st.nutzer.email) ? "" : "disabled"}>Wiederherstellen</button>
-      <button class="btn secondary" data-a="giStart" ${alleGeladen && darfSchreiben() ? "" : "disabled"}>Daten importieren</button>
     </div>
+      <button class="btn big secondary" data-a="export" ${alleGeladen ? "" : "disabled"}>JSON herunterladen</button>
+      <button class="btn big secondary" data-a="whStart" ${kontoErlaubt(st.nutzer.email) ? "" : "disabled"}>Wiederherstellen</button>
+      <button class="btn big secondary" data-a="giStart" ${alleGeladen && darfSchreiben() ? "" : "disabled"}>Daten importieren</button>
     ${abmelden}
   </section>
   <div class="spacer"></div>`;
@@ -2618,16 +2616,16 @@ function vWiederherstellen() {
           <span>${navigator.onLine ? "" : "Kopien sind nur mit Internet sichtbar. "}Fehler: ${esc(wh.kopienFehler)}</span>
           <button class="btn secondary" data-a="whKopienLaden">Erneut laden</button></div>`
       : wh.kopien.length === 0 ? `<p class="small">Noch keine automatische Kopie vorhanden.</p>`
-      : `<div class="zeilen">${wh.kopien.map((k) => `<button class="zeile" data-a="whKopie" data-id="${esc(k.id)}">
+      : `${wh.kopien.map((k) => `<button class="zeile" data-a="whKopie" data-id="${esc(k.id)}">
           <span class="stack"><b>${esc(zeitpunktKurz(k.erstellt_am))}</b>
           <span class="sub">${esc(k.anlass || "Kopie")} · ${k.anzahl?.eintraege ?? "?"} Einträge · Schemaversion ${k.schema_version}</span></span>
-          <span class="go">Diese wählen</span></button>`).join("")}</div>`;
+          ${GEHT_WEITER}</button>`).join("")}`;
     return `${kopf}
-    <p class="small">Wiederherstellen ersetzt den gesamten Bestand durch den Stand aus einer Datei oder einer automatischen Kopie. Vorher siehst du eine Vorschau.</p>
+    <p class="small einzug">Wiederherstellen ersetzt den gesamten Bestand durch den Stand aus einer Datei oder einer automatischen Kopie. Vorher siehst du eine Vorschau.</p>
     ${ohneNetz}
     <label class="btn big secondary" for="wh-datei">Aus Datei wählen</label>
     <input id="wh-datei" type="file" accept=".json,application/json" hidden>
-    <section class="sec"><div class="eyebrow">Automatische Kopien</div>${kopien}</section>
+    <section class="block-liste">${listenKopf("Automatische Kopien")}${kopien}</section>
     <div class="spacer"></div>`;
   }
 
@@ -2637,16 +2635,16 @@ function vWiederherstellen() {
     const zuNeu = lage === "zu_neu";
     const fremd = q.konto && q.konto !== st.nutzer.email;
     return `${kopf}
-    <section class="sec"><div class="eyebrow">Quelle</div><div class="karte"><dl class="angaben">
+    <section class="karte"><div class="eyebrow">Quelle</div><dl class="angaben">
       <dt>Art</dt><dd>${esc(q.art)}</dd>
       <dt>Stand vom</dt><dd>${esc(zeitpunktKurz(q.zeitpunkt))}</dd>
       <dt>Konto</dt><dd>${esc(q.konto || "unbekannt")}</dd>
       <dt>Schemaversion</dt><dd>${q.schemaVersion}${lage === "umstellen" ? ` (wird auf ${SCHEMA_VERSION} angehoben)` : ""}</dd>
-    </dl></div></section>
-    <section class="sec"><div class="eyebrow">Vorschau</div>${vergleichsTabelle(st.bestand, q.bestand)}</section>
+    </dl></section>
+    <section class="karte"><div class="eyebrow">Vorschau</div>${vergleichsTabelle(st.bestand, q.bestand)}</section>
     ${fremd ? `<div class="hinweis"><b>Anderes Konto</b><span>Die Sicherung stammt aus ${esc(q.konto)}. Ihre Daten kommen in dieses Konto (${esc(st.nutzer.email)}).</span></div>` : ""}
     ${zuNeu ? `<div class="hinweis"><b>Zu neu</b><span>Diese Sicherung stammt von einer neueren Fassung der App (Schemaversion ${q.schemaVersion}). Erst die App aktualisieren.</span></div>`
-      : `<p class="small">Ersetzt den gesamten Bestand, auch in der Cloud. Vorher legt die App automatisch eine Kopie des jetzigen Stands an („vor Wiederherstellen“). Damit lässt sich ein Fehlgriff rückgängig machen.</p>`}
+      : `<p class="small einzug">Ersetzt den gesamten Bestand, auch in der Cloud. Vorher legt die App automatisch eine Kopie des jetzigen Stands an („vor Wiederherstellen“). Damit lässt sich ein Fehlgriff rückgängig machen.</p>`}
     ${ohneNetz}
     <div class="spacer"></div>
     <div class="actions">
@@ -2685,7 +2683,7 @@ function vGarmin() {
   const ziele = ga.zielUebungen(st.bestand);
   const datei = (text, art) => `<label class="btn big ${art}" for="gi-datei">${text}</label><input id="gi-datei" type="file" accept=".csv,text/csv,text/plain,application/vnd.ms-excel" hidden>`;
   if (gi.phase === "datei") return `${kopf}
-    <p class="small">Bisher möglich: Läufe aus Garmin Connect, als CSV-Export. Nach der Auswahl siehst du eine Vorschau.</p>${datei("Datei wählen", "primary")}`;
+    <p class="small einzug">Bisher möglich: Läufe aus Garmin Connect, als CSV-Export. Nach der Auswahl siehst du eine Vorschau.</p>${datei("Datei wählen", "primary")}`;
 
   const { gelesen } = gi, u = ziele.find((x) => x.id === gi.uebung_id);
   const lage = u ? ga.lageDerLaeufe(gelesen.laeufe, u, st.bestand) : [];
@@ -2694,17 +2692,16 @@ function vGarmin() {
   const km = ein.distanzText(plan.reduce((s, l) => s + l.distanz_m, 0)) || "0 km";
   const zeile = (name, n) => (n ? `<dt>${name}</dt><dd>${n}</dd>` : "");
   return `${kopf}
-  <div class="feld"><span class="lbl">Eintragen unter</span><div class="chips">${ziele.map((x) => chip("giUebung", x.id, x.id === gi.uebung_id, esc(anzeigeName(x)))).join("")}</div>
-    <button class="btn secondary" data-a="giNeu" ${darfSchreiben() ? "" : "disabled"}>Neue Übung anlegen</button></div>
-  ${u ? `<section class="sec"><div class="eyebrow">Vorschau</div><div class="karte"><dl class="angaben">
+  <section class="karte"><div class="feld"><span class="lbl">Eintragen unter</span><div class="chips">${ziele.map((x) => chip("giUebung", x.id, x.id === gi.uebung_id, esc(anzeigeName(x)))).join("")}</div>
+    </div>${leise("giNeu", "", "plus", "Neue Übung anlegen", { mehr: darfSchreiben() ? "" : "disabled" })}</section>
+  ${u ? `<section class="karte"><div class="eyebrow">Vorschau</div><dl class="angaben">
     <dt>Werden übernommen</dt><dd><b>${mehrzahl(plan.length, "Lauf", "Läufe")}</b></dd>
     ${plan.length ? `<dt>Strecke</dt><dd>${esc(km)}</dd><dt>Zeitraum</dt><dd>${esc(tagKurz(plan.at(-1).datum))} bis ${esc(tagKurz(plan[0].datum))}</dd>` : ""}
     ${zeile("Schon übernommen", da)}${zeile("Kürzer als 1 km, bleiben weg", gelesen.zuKurz)}${zeile("Keine Läufe, bleiben weg", gelesen.andere)}${zeile("Nicht lesbar", gelesen.unlesbar)}
-  </dl></div></section>
-  ${selbst.length ? `<section class="sec"><div class="eyebrow">An diesen Tagen steht schon ein eigener Eintrag</div><div class="zeilen">${selbst.map((l) => { const an = gi.trotzdem.includes(l.id); return `<button class="zeile" data-a="giTrotzdem" data-id="${esc(l.id)}">
-    <span class="stack"><b>${esc(laufText(l))}</b><span class="sub">${esc(tagKurz(l.datum))} · ${an ? "wird übernommen" : "bleibt weg"}</span></span><span class="go">${an ? "Weglassen" : "Trotzdem übernehmen"}</span></button>`; }).join("")}</div></section>` : ""}
-  ${plan.length ? `<details class="alle"><summary>Alle Läufe ansehen</summary><ul>${plan.map((l) => `<li><span>${esc(tagKurz(l.datum))}</span><span>${esc(laufText(l))}</span></li>`).join("")}</ul></details>
-    <p class="small">Vorher legt die App eine Kopie an. Sie steht danach unter „Wiederherstellen“.</p>` : ""}` : `<p class="small">Wähle, unter welcher Übung die Läufe stehen sollen.</p>`}
+  </dl>${plan.length ? `<details class="alle"><summary>Alle Läufe ansehen</summary><ul>${plan.map((l) => `<li><span>${esc(tagKurz(l.datum))}</span><span>${esc(laufText(l))}</span></li>`).join("")}</ul></details>` : ""}</section>
+  ${selbst.length ? `<section class="block-liste">${listenKopf("An diesen Tagen steht schon ein eigener Eintrag")}${selbst.map((l) => { const an = gi.trotzdem.includes(l.id); return `<button class="zeile" data-a="giTrotzdem" data-id="${esc(l.id)}">
+    <span class="stack"><b>${esc(laufText(l))}</b><span class="sub">${esc(tagKurz(l.datum))} · ${an ? "wird übernommen" : "bleibt weg"}</span></span><span class="go">${an ? "Weglassen" : "Trotzdem übernehmen"}</span></button>`; }).join("")}</section>` : ""}
+  ${plan.length ? `<p class="small einzug">Vorher legt die App eine Kopie an. Sie steht danach unter „Wiederherstellen“.</p>` : ""}` : `<p class="small einzug">Wähle, unter welcher Übung die Läufe stehen sollen.</p>`}
   ${ohneNetz}
   <div class="spacer"></div>
   <div class="actions">${plan.length ? `<button class="btn big primary" data-a="giLos" ${navigator.onLine && darfSchreiben() ? "" : "disabled"}>${mehrzahl(plan.length, "Lauf", "Läufe")} übernehmen</button>` : ""}${datei("Andere Datei wählen", "secondary")}</div>`;
