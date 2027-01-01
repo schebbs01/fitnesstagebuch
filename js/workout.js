@@ -269,6 +269,20 @@ export function runden(block) {
   }));
 }
 
+/** Passt eine Zeile unter die Überschriften? Die Felder stehen rechtsbündig, deshalb zählen die letzten Spalten. */
+export const passtZuSpalten = (mg, spalten) => mg.length > 0 && mg.length <= spalten.length && mg.join() === spalten.slice(-mg.length).join();
+
+/**
+ * Spalten einer Runde „Im Wechsel“: die Messgrößen, unter die die meisten Zeilen passen, sonst die längeren, sonst die ersten.
+ * Zeilen mit drei und mehr Werten haben eine eigene Zeile für ihre Felder und zählen nicht mit.
+ * @param {string[][]} masse Messgrößen je Zeile
+ */
+export function rundenSpalten(masse) {
+  const passend = (spalten) => masse.filter((mg) => passtZuSpalten(mg, spalten)).length;
+  return masse.filter((mg) => mg.length > 0 && mg.length < 3)
+    .reduce((beste, mg) => { const n = passend(mg) - passend(beste); return n > 0 || (n === 0 && mg.length > beste.length) ? mg : beste; }, []);
+}
+
 /** Ablauf am Block: `nacheinander` oder `im_wechsel`. */
 export function ablaufSetzen(e, blockId, ablauf) {
   if (!["nacheinander", "im_wechsel"].includes(ablauf)) throw new Error("Unbekannter Ablauf.");

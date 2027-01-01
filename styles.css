@@ -318,48 +318,58 @@ textarea.notiz { min-height: 64px; resize: vertical; }
 .gandere { display: flex; flex-direction: column; gap: 10px; }
 .textin.zahl { font-size: 28px; font-weight: 300; min-height: 48px; }
 
-/* Satzzeilen mit Haken und Satzmenü. Vorbefüllt: Zahl grau auf Fläche. Abgehakt: dunkel und kräftiger, keine Fläche. */
-.block { gap: 8px; }
-.bkopf, .ukopf { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-.bkopf b, .ukopf b { font-weight: 500; }
+/* Satzzeilen mit Haken und Satzmenü. Vorbefüllt: Zahl grau auf Fläche. Abgehakt: dunkel und kräftiger, keine Fläche.
+   Felder für kg und Wdh 54 px, für Zeit und km 66 px. Die Einheiten stehen einmal darüber, rechtsbündig zu den Zahlen. */
+.block { gap: 0; padding-bottom: 8px; }
 .pill { white-space: nowrap; display: inline-block; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 10px; background: var(--tag); color: var(--tag-ink); }
-.link + .bkopf { margin-top: 10px; }
-.satz { display: flex; gap: 6px; align-items: center; min-height: 46px; padding: 1px 0; }
-.satz .nr { flex: none; width: 34px; font-weight: 500; color: var(--muted); font-size: 13px; }
-.satz .nr.name { width: 96px; color: var(--ink); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
-.satz .nr.name b, .rname b { font-weight: 500; }
-.satz .nr small, .rname small { font-weight: 500; color: var(--muted); }
-.satzkopf { display: flex; gap: 6px; padding: 0 82px 0 40px; font-size: 12px; color: var(--muted); }
-.satzkopf.plan { padding-right: 36px; }
-.satzkopf span { flex: 1; min-width: 0; padding-left: 8px; }
-.satzfelder { display: flex; gap: 6px; min-width: 0; flex: 1; }
-.satzfeld { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.satzfeld .in { display: flex; align-items: baseline; gap: 2px; padding: 0 8px; border-radius: 8px; }
+.satzkopf { --rechts: 69px; display: flex; align-items: flex-end; gap: 5px; padding: 12px var(--rechts) 5px 0; font-size: 12px; color: var(--muted); }
+.satzkopf.plan { --rechts: 25px; }
+.satzkopf b { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; hyphens: auto; }
+.satzkopf.jerunde b { font-size: 13px; font-weight: 600; color: var(--muted); }
+.satzkopf small, .satz .nr small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 1px; }
+.satzkopf span { flex: none; width: 66px; padding-right: 4px; text-align: right; }
+.satzkopf span:is(.gewicht_kg, .wiederholungen) { width: 54px; }
+.satz { display: flex; gap: 5px; align-items: center; min-height: 47px; padding: 3px 0; border-top: 1px solid var(--line); }
+.satz .nr { flex: 1; min-width: 0; color: var(--muted); font-size: 15px; line-height: 1.15; }
+.satz .nr.name { font-weight: 500; color: var(--ink); padding-right: 4px; overflow-wrap: anywhere; hyphens: auto; }
+.satzfelder { display: flex; gap: 5px; flex: none; }
+.satzfeld { display: flex; align-items: center; gap: 3px; flex: none; }
+.satzfeld .in { width: 66px; padding: 0 4px; border-radius: 8px; }
+.satzfeld:is(.gewicht_kg, .wiederholungen) .in { width: 54px; }
 .satzfeld em { font-size: 12px; }
-.satzfeld input { width: 100%; min-width: 0; border: 0; background: none; outline: none; font-weight: 600; font-size: 17px; letter-spacing: -.02em; min-height: 36px; padding: 0; }
+.satzfeld input { display: block; width: 100%; min-width: 0; height: 34px; border: 0; background: none; outline: none; font-weight: 600; font-size: 16px; letter-spacing: -.03em; text-align: right; padding: 0; }
 .satz.offen .in { background: var(--surface-2); }
 .satz.offen input { color: var(--muted); font-weight: 400; }
 /* Noch kein Wert: Rand statt Fläche, damit ein leeres Feld nicht wie ein vorbefülltes aussieht. */
 .satz.offen .in:has(input:placeholder-shown) { background: none; box-shadow: inset 0 0 0 1px var(--rand); }
 .satz input::placeholder { font-weight: 400; }
 /* Ab drei Werten bekommen die Felder eine eigene Zeile, Nummer und Haken stehen darunter. */
-.satzkopf.viele { padding: 0; }
+.satzkopf.viele { padding: 0 0 5px; }
 .satz.viele { flex-wrap: wrap; }
 .satz.viele .satzfelder { order: -1; flex: 1 0 100%; }
-.satz.viele .haken { margin-left: auto; }
+.satz.viele .satzfeld, .satzkopf.viele span { flex: 1 1 0; width: auto; min-width: 0; }
+.satz.viele .satzfeld .in { flex: 1; width: auto; min-width: 0; }
 /* Beim letzten Durchlauf nicht gemacht: leeres Feld mit Rand, dazu „○“ am Namen. */
-.satz .zeichen, .rname .zeichen { margin-left: 3px; font-size: 16px; color: var(--ink); }
+.satz .zeichen { margin-left: 4px; font-size: 16px; line-height: 1; color: var(--muted); }
 .satz.zuletztoffen .in { background: none; box-shadow: inset 0 0 0 1px var(--rand); }
 .satz .in:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
 .satz .in:focus-within input { color: var(--ink); }
-.haken { flex: none; width: 40px; height: 44px; display: grid; place-items: center; }
+/* Tippflächen: so hoch wie die Zeile, ohne sich zu berühren. „•••“ reicht bis an den Rand der Karte. */
+.haken, .mehr { position: relative; flex: none; height: 36px; display: grid; place-items: center; }
+.haken::after, .mehr::after { content: ""; position: absolute; inset: -5px -3px; }
+.haken { width: 36px; margin-left: 3px; }
 .haken svg { width: 26px; height: 26px; padding: 4px; border-radius: 50%; border: 1.5px solid var(--rand); color: transparent; }
 .haken[aria-pressed="true"] svg { background: var(--done); border-color: var(--done); color: var(--done-ink); }
-.mehr { flex: none; width: 30px; height: 44px; font-size: 11px; letter-spacing: 1px; color: var(--muted); }
-.satzmenue, .wbfuss { display: flex; flex-wrap: wrap; gap: 8px 22px; }
-.satzmenue { justify-content: flex-end; padding: 2px 4px 10px; }
+.mehr { width: 26px; margin-right: -6px; color: var(--muted); }
+.mehr::after { inset: -5px -8px -5px -2px; }
+.link:has(> svg) { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.link > svg { flex: none; }
+.satzmenue, .wbfuss { display: flex; flex-wrap: wrap; gap: 16px 22px; }
+.satzmenue { justify-content: flex-end; padding: 0 4px 8px; }
 /* Die Tippfläche reicht nur nach unten, nicht in Haken und Satzmenü der Zeile darüber. */
-.satzmenue .link::after, .wuebung > .link::after { inset: 0 -6px -10px; }
+.satzmenue .link::after { inset: 0 -6px -8px; }
+.wbfuss { padding-top: 8px; border-top: 1px solid var(--line); }
+.wbfuss.ohne, .wbfuss + .wbfuss { border-top: 0; }
 
 /* Laufendes Workout */
 .laeuft { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 10px 12px 10px 18px; border-radius: 26px; background: var(--kopf); color: var(--kopf-ink); text-align: left; }
@@ -368,38 +378,59 @@ textarea.notiz { min-height: 64px; resize: vertical; }
 .laeuft b { font-size: 29px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; }
 .laeuft .btn.primary { background: var(--kopf-p); color: var(--kopf-p-ink); }
 .uhrleiste {
-  position: sticky; top: 0; z-index: 6; margin: calc(-14px - var(--oben)) calc(-1 * var(--rand-s)) 0; padding: calc(var(--oben) + 10px) 18px 13px;
-  background: var(--kopf); color: var(--kopf-ink); border-radius: 0 0 22px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 6; margin: calc(-14px - var(--oben)) calc(-1 * var(--rand-s)) 0; padding: calc(var(--oben) + 10px) 12px 13px;
+  background: var(--kopf); color: var(--kopf-ink); border-radius: 0 0 22px 22px; display: flex; align-items: center; gap: 8px;
 }
-.uhrleiste .uhr { display: flex; flex-direction: column; }
-.uhrleiste .t { font-size: 29px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; }
-.uhrleiste small { font-size: 12px; color: var(--kopf-muted); }
+.uhrleiste .uhr { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: center; }
+.uhrleiste .t { font-size: 29px; font-weight: 300; letter-spacing: -.03em; line-height: 1.05; }
+.uhrleiste small { font-size: 12px; line-height: 1.3; color: var(--kopf-muted); white-space: nowrap; }
 .uhrleiste.pause .t { color: var(--kopf-muted); }
-.uhrleiste.pause small { font-size: 16px; color: var(--kopf-ink); }
-.uhrleiste .uhrknoepfe { display: flex; gap: 8px; flex: none; }
-.uhrleiste .btn { padding-inline: 14px; }
-.uhrleiste .btn.secondary, .uhrleiste.pause .btn.inv { background: var(--kopf-flaeche); color: var(--kopf-ink); box-shadow: none; font-weight: 500; }
-.uhrleiste .btn.inv, .uhrleiste.pause .btn.primary { background: var(--kopf-p); color: var(--kopf-p-ink); font-weight: 600; }
-.uhrleiste .btn:disabled { background: var(--kopf-flaeche); color: var(--kopf-muted); }
+.uhrleiste.pause small { font-size: 15px; color: var(--kopf-ink); }
+.uhrleiste .link { flex: none; min-height: 30px; padding: 0 11px; border-radius: 15px; background: var(--kopf-flaeche); color: var(--kopf-ink); white-space: nowrap; }
+.uhrleiste .link::after { inset: -7px -3px; }
+.uhrleiste .link.haupt { background: var(--kopf-p); color: var(--kopf-p-ink); font-weight: 600; }
+.uhrleiste .link:disabled { background: var(--kopf-flaeche); color: var(--kopf-muted); }
+/* Training beenden: Die Dauer steht groß im Kopf. Er hat keinen Knopf und scrollt deshalb mit. */
+.bar.ende { position: relative; top: auto; }
+.bar.ende .dauer { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 12px; font-size: 13px; color: var(--kopf-muted); }
+.bar.ende label { flex: 0 1 270px; min-width: 0; }
+.bar.ende input { display: block; width: 100%; height: 74px; margin-left: -3px; padding: 0 0 6px; border: 0; border-bottom: 1.5px solid var(--kopf-muted); border-radius: 0; background: none; outline: none; color: var(--kopf-ink); font-size: 64px; font-weight: 300; letter-spacing: -.05em; line-height: 1; }
+.bar.ende input:focus { border-bottom-color: var(--kopf-ink); box-shadow: 0 1px 0 var(--kopf-ink); }
+.bar.ende .pausenzeit { text-align: right; padding-bottom: 8px; }
+.bar.ende .pausenzeit .lbl { color: var(--kopf-muted); }
+.bar.ende .pausenzeit b { display: block; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--kopf-ink); }
+.hinweis.offenes > b { font-weight: 600; line-height: 1.3; }
+.hinweis.offenes ul { list-style: none; padding: 0; }
+.hinweis.offenes li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.hinweis.offenes li span { white-space: nowrap; }
+.hinweis.offenes > span { font-size: 14px; }
+.hinweis.offenes .zeilen { flex-direction: row; gap: 8px; }
+.hinweis.offenes .zeilen .btn { flex: 1 1 auto; padding-inline: 12px; }
+.karte.angabe { gap: 8px; }
+.actions.quer { flex-direction: row; align-items: center; gap: 8px; }
+.actions.quer .link { flex: none; padding: 0 12px 0 6px; }
+.actions.quer .btn { flex: 1; width: auto; }
 .dauerzeile { display: flex; align-items: stretch; gap: 16px; }
 .dauerzeile .grossfeld { flex: 1; min-width: 0; }
 .pausenzeit { display: flex; flex-direction: column; }
 .pausenzeit b { flex: 1; display: flex; align-items: center; font-size: 28px; font-weight: 300; letter-spacing: -.03em; }
-.wtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 4px; }
 .leer { margin: 0; padding: 18px 14px; border-radius: var(--r); background: var(--surface); color: var(--muted); text-align: center; }
-.wblock { gap: 10px; }
-.wbkopf { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+/* Im Training und überall, wo Blöcke stehen, ist der Seitenrand schmaler: Die Zeilen brauchen den Platz. */
+.wrap:has(.uhrleiste, .wblock) { --rand-s: 10px; }
+.wrap:has(.uhrleiste, .wblock) #app { gap: 10px; }
+.wrap:has(.uhrleiste, .wblock) .actions { padding-inline: 14px; }
+.wbkopf { display: flex; align-items: center; gap: 16px; min-height: 32px; }
 .wbkopf .tag { font-size: 19px; letter-spacing: -.02em; flex: none; }
-.wbkopf .fuell { flex: 1; }
+.wbkopf .fuell { flex: 1; margin-left: -16px; }
+.wbkopf .link::after { inset: -10px -6px 0; }
 input.bez { width: 100%; height: 36px; font-size: 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 0; }
 input.bez:focus { outline: none; border-bottom-color: var(--ink); }
-.mini { position: relative; min-height: 26px; padding: 0 10px; border-radius: 13px; background: var(--surface-2); font-weight: 500; font-size: 12px; white-space: nowrap; }
-.mini::after { content: ""; position: absolute; inset: -9px 0; }
-.mini.warn { color: var(--warn); }
-.wuebung { display: flex; flex-direction: column; gap: 2px; }
-.wuebung .link { align-self: flex-start; }
-.runde { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
-.rname { font-size: 14px; margin-top: 4px; }
+/* Hat der Block einen Namen, steht er groß und das Format klein darüber. */
+input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
+.wbkopf:has(+ input.bez:not(:placeholder-shown)) .tag { font-size: 13px; letter-spacing: 0; color: var(--muted); }
+.wblock > :is(.hinweis, .seg) { margin-top: 10px; }
+.wblock > .notiz { margin: 8px 0 6px; }
+.wuebung, .runde { display: flex; flex-direction: column; }
 .optionen { display: flex; flex-direction: column; gap: 8px; }
 .option { display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rahmen); text-align: left; width: 100%; }
 .option b { font-size: 16px; font-weight: 500; }
@@ -430,7 +461,7 @@ input.bez:focus { outline: none; border-bottom-color: var(--ink); }
 .sblock .ue span:last-child { text-align: right; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row2 .btn.big { padding: 0 8px; }
-.blockdauer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.blockdauer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); margin-top: 6px; padding: 8px 0 0; }
 .blockdauer small { font-weight: 400; }
 .blockdauer input { width: 96px; min-height: 36px; text-align: right; font-size: 17px; border: 0; border-radius: 8px; padding: 0 10px; background: var(--surface-2); }
 
@@ -471,22 +502,31 @@ input.bez:focus { outline: none; border-bottom-color: var(--ink); }
 .zeile.archiv .link { flex: none; }
 
 /* Formate mit Runden: Vorgaben, Ergebnis */
-.rahmen { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; font-size: 15px; }
-.rahmen b { font-weight: 500; }
-.ergebnis { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rahmen { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; font-size: 15px; }
+.rahmen b { font-weight: 500; line-height: 1.3; }
+.rahmen .link { flex: none; }
+.ergebnis { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ergebnis .grossfelder { grid-template-columns: 1fr 1fr; }
+.ergebnis .grossfelder .link { justify-self: start; }
+.ergebnis .grossfeld { gap: 0; padding: 9px 12px 7px; border-radius: 12px; background: var(--surface-2); }
+.ergebnis .grossfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.ergebnis .grossfeld .in { background: none; box-shadow: none; padding: 0; }
+.ergebnis .grossfeld input { min-height: 42px; color: var(--muted); }
+.ergebnis .grossfeld.da input { color: var(--ink); font-weight: 400; }
 .karte .grossfeld .in { background: var(--surface-2); }
 .stufen { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .stufen label { display: flex; align-items: center; gap: 8px; }
 .stufen label span { min-width: 18px; font-size: 13px; color: var(--muted); text-align: right; }
 .stufen input { width: 100%; min-width: 0; min-height: 42px; font-size: 20px; text-align: center; border: 0; border-radius: 11px; background: var(--surface); }
-.teilfeld { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 15px; }
+.teilfeld { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; font-size: 15px; }
 .teilfeld .in { display: flex; align-items: center; gap: 6px; flex: none; }
-.teilfeld input { width: 66px; min-height: 36px; font-size: 17px; text-align: right; padding: 0 8px; border: 0; border-radius: 8px; background: var(--surface-2); }
+.teilfeld input { width: 66px; min-height: 34px; font-size: 16px; text-align: right; padding: 0 6px; border: 0; border-radius: 8px; background: var(--surface-2); }
 .teilfeld em { font-style: normal; font-size: 13px; color: var(--muted); min-width: 30px; }
 :is(.blockdauer, .stufen, .teilfeld) input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
-.ergfertig { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--surface-2); font-size: 15px; }
-.ergfertig > b { font-size: 16px; }
-.ergfertig ul { margin: 0; padding-left: 18px; }
+.ergfertig { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 15px; }
+.ergfertig i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--done); color: var(--done-ink); display: grid; place-items: center; }
+.ergfertig b { display: block; font-weight: 500; line-height: 26px; }
+.ergfertig ul { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
 
 /* Diagramme je Übung */
 .dkopf { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; }

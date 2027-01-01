@@ -619,3 +619,17 @@ test("Satzübersicht: gleiches Gewicht nur einmal, ○ für nicht gemachte Sätz
   assert.equal(w.satzUebersicht([s(10, 10), s(10, 8)], (x) => werteText(x)), "10 kg · 10, 8 Wdh");
   assert.equal(w.satzUebersicht([o, o], js), "2 × ○");
 });
+
+test("Im Wechsel: Überschrift der Runde passt zu den meisten Zeilen", () => {
+  const kgWdh = ["gewicht_kg", "wiederholungen"], wdh = ["wiederholungen"], zeit = ["dauer_s"], lauf = ["distanz_m", "dauer_s"];
+  assert.deepEqual(w.rundenSpalten([kgWdh, kgWdh]), kgWdh);
+  assert.deepEqual(w.rundenSpalten([wdh, kgWdh, zeit]), kgWdh, "ein einzelnes Wdh-Feld steht unter „Wdh“");
+  assert.deepEqual(w.rundenSpalten([lauf, zeit]), lauf, "nur Läufe: km und Zeit");
+  assert.deepEqual(w.rundenSpalten([zeit, wdh]), zeit, "bei Gleichstand die erste Zeile");
+  assert.deepEqual(w.rundenSpalten([["gewicht_kg", "wiederholungen", "dauer_s"], wdh]), wdh, "drei Werte zählen nicht mit");
+  assert.deepEqual(w.rundenSpalten([]), []);
+  assert.equal(w.passtZuSpalten(wdh, kgWdh), true);
+  assert.equal(w.passtZuSpalten(["gewicht_kg"], kgWdh), false, "ein einzelnes kg-Feld stünde unter „Wdh“");
+  assert.equal(w.passtZuSpalten(lauf, kgWdh), false);
+  assert.equal(w.passtZuSpalten(zeit, []), false);
+});

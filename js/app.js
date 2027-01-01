@@ -897,32 +897,52 @@ function pruefeBearbeiten() {
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
 const HAKEN = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
-/** Überschriften einmal über den Satzzeilen einer Übung. */
-const satzKopf = (mg, ohneHaken = false) => `<div class="satzkopf${ohneHaken ? " plan" : ""}${mg.length > 2 ? " viele" : ""}" aria-hidden="true">${mg.map((k) => `<span>${mg.length > 1 && k === "wiederholungen" ? "Wdh" : esc(stamm.MESSGROESSE_NAME[k])}</span>`).join("")}</div>`;
+const sym = (pfad, staerke = 2) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${staerke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfad}</svg>`;
+const SYM = {
+  plus: sym('<path d="M12 5v14M5 12h14"/>', 2.2),
+  haken: sym('<path d="M5 12.8l4.6 4.6L19.2 7.2"/>', 2.4),
+  weg: sym('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/>'),
+  stift: sym('<path d="M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5z"/>'),
+  auf: sym('<path d="M5 9l7 7 7-7"/>', 2.2),
+  zu: sym('<path d="M5 15l7-7 7 7"/>', 2.2),
+  warm: sym('<path d="M12 3.5c.5 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5 .3 1.8 1 2.5 1.8 3C11.5 9.5 10.5 6.5 12 3.5z"/>'),
+  menue: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>`,
+};
+/** Leise Aktion mit Symbol. „+ Satz“ heißt für Vorlesehilfen „Satz hinzufügen“. */
+const leise = (aktion, id, symbol, text, { warn = false, vorlesen = "", mehr = "" } = {}) =>
+  `<button class="link${warn ? " warn" : ""}" data-a="${aktion}"${id ? ` data-id="${esc(id)}"` : ""}${vorlesen ? ` aria-label="${vorlesen}"` : ""} ${mehr}>${SYM[symbol]}${text}</button>`;
+const plusLink = (aktion, id, text) => leise(aktion, id, "plus", text, { vorlesen: `${text} hinzufügen` });
+
+const SPALTE = { gewicht_kg: "kg", wiederholungen: "Wdh", distanz_m: "km", dauer_s: "Zeit" };
+const spaltenText = (mg) => mg.map((k) => `<span class="${k}">${SPALTE[k]}</span>`).join("");
+/** Zeile über den Sätzen: links Übung oder Runde, rechts einmal die Einheiten. Ab drei Werten stehen sie in einer eigenen Zeile. */
+const satzKopf = (titel, mg, { ohneHaken = false, runde = false } = {}) => `<div class="satzkopf${ohneHaken ? " plan" : ""}${runde ? " jerunde" : ""}"><b>${titel}</b>${mg.length > 2 ? "" : spaltenText(mg)}</div>${
+  mg.length > 2 ? `<div class="satzkopf viele" aria-hidden="true">${spaltenText(mg)}</div>` : ""}`;
+const jeSeiteText = (x) => (x.je_seite ? "<small>je Seite</small>" : "");
 
 /**
  * Eine Satzzeile mit Werten, Haken und Satzmenü „…“. Gemeinsam für Bearbeiten (Aktionen „b…“) und das laufende
  * Workout (Aktionen „w…“). `felder`: getippte Werte je Zeile; fehlt eine Zeile dort, zeigt sie ihre gespeicherten Werte.
  */
-function vSatzZeile(d, nr, mg, { felder, menue, p, name = "", ohneHaken = false, ohneAufw = false, loeschen = "Satz löschen" }) {
+function vSatzZeile(d, nr, mg, { felder, menue, p, name = "", satz = "Satz", einheiten = false, ohneHaken = false, ohneAufw = false, loeschen = "Satz löschen" }) {
   const f = felder[d.id] || ein.felderAusWerten(d.werte);
   const offen = !d.abgehakt_am;
   // Beim letzten Durchlauf der Vorlage nicht gemacht: leeres Feld, Wert der Vorlage grau, Zeichen „○“ (Abschnitt 10).
   const zuletztOffen = offen && !!d.zuletzt_offen;
   const grau = offen && d.platzhalter ? ein.felderAusWerten(d.platzhalter) : null;
-  const eingabe = (k) => { const e = EINGABE[k]; const einheit = e.einheit || (name && k === "wiederholungen" ? "Wdh" : ""); return `<label class="satzfeld"><span class="in">
-      <input aria-label="${esc(stamm.MESSGROESSE_NAME[k])}" data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${esc((grau && feldWert(k, grau)) || e.platzhalter)}" value="${esc(feldWert(k, f))}">${einheit ? `<em>${einheit}</em>` : ""}</span></label>`; };
+  // `einheiten`: Die Überschrift der Runde passt nicht zu dieser Zeile, deshalb steht die Einheit am Feld (die Dauer erkennt man am Doppelpunkt).
+  const eingabe = (k) => { const e = EINGABE[k]; return `<label class="satzfeld ${k}"><span class="in">
+      <input aria-label="${esc(stamm.MESSGROESSE_NAME[k])}" data-b="${p}Wert" data-id="${esc(d.id)}" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${esc((grau && feldWert(k, grau)) || e.platzhalter)}" value="${esc(feldWert(k, f))}"></span>${einheiten && k !== "dauer_s" ? `<em>${SPALTE[k]}</em>` : ""}</label>`; };
   const menueHtml = menue === d.id
-    ? `<div class="satzmenue">${ohneAufw ? "" : `<button class="link" data-a="${p}Aufw" data-id="${esc(d.id)}">${d.aufwaermsatz ? "Kein Aufwärmsatz" : "Aufwärmsatz"}</button>`}
-        <button class="link warn" data-a="${p}SatzLoeschen" data-id="${esc(d.id)}">${loeschen}</button></div>` : "";
+    ? `<div class="satzmenue">${ohneAufw ? "" : leise(`${p}Aufw`, d.id, "warm", d.aufwaermsatz ? "Kein Aufwärmsatz" : "Aufwärmsatz")}
+        ${leise(`${p}SatzLoeschen`, d.id, "weg", loeschen)}</div>` : "";
   const zeichen = zuletztOffen ? `<span class="zeichen" role="img" aria-label="Beim letzten Mal nicht gemacht" title="Beim letzten Mal nicht gemacht">○</span>` : "";
-  // Mit Name (im Wechsel, je Runde): neben einem einzelnen Wert, bei mehreren Werten in einer eigenen Zeile darüber.
-  const wer = name && `${name}${d.aufwaermsatz ? ` <small>Aufw.</small>` : ""}${zeichen}`, darueber = !!name && mg.length > 1;
-  return `${darueber ? `<div class="rname">${wer}</div>` : ""}<div class="satz${mg.length > 2 ? " viele" : ""}${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
-    ${darueber ? "" : name ? `<span class="nr name">${wer}</span>` : `<span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zeichen}</span>`}
+  const wer = name ? `${name}${zeichen}${d.aufwaermsatz ? "<small>Aufw.</small>" : ""}` : `${d.aufwaermsatz ? "Aufw." : `${satz} ${nr}`}${zeichen}`;
+  return `<div class="satz${mg.length > 2 ? " viele" : ""}${offen ? " offen" : ""}${zuletztOffen ? " zuletztoffen" : ""}">
+    <span class="nr${name ? " name" : ""}">${wer}</span>
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
     ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}" aria-label="Abhaken">${HAKEN}</button>`}
-    <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">•••</button>
+    <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">${SYM.menue}</button>
   </div>${menueHtml}`;
 }
 
@@ -938,9 +958,8 @@ function vBearbeiten() {
     const u = uebungMit(x.uebung_id);
     const mg = bearbMessgroessen(x);
     let nr = 0;
-    return `<div class="bkopf"><b>${esc(anzeigeName(u))}</b>${x.je_seite ? `<span class="pill">je Seite</span>` : ""}</div>
-      ${x.durchgaenge.length ? satzKopf(mg) : ""}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
-      <button class="link" data-a="bPlusSatz" data-id="${esc(x.id)}">+ Satz</button>`;
+    return `<div class="wuebung">${satzKopf(esc(anzeigeName(u)) + jeSeiteText(x), x.durchgaenge.length ? mg : [])}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
+      <div class="wbfuss">${plusLink("bPlusSatz", x.id, "Satz")}</div></div>`;
   }).join("")}</article>`).join("");
   const p = pruefeBearbeiten();
   const loeschen = b.loeschFrage
@@ -1122,12 +1141,13 @@ function vWorkout() {
   const p = wo.istPausiert(e);
   return `
   <div class="uhrleiste${p ? " pause" : ""}">
+    <button class="link" data-a="wUebersicht">‹ Übersicht</button>
     <div class="uhr"><span class="t" data-uhr>${esc(ein.dauerText(wo.laufzeitSek(e)))}</span>
-      <small>${p ? `Pause <b data-pause>${esc(ein.dauerText(wo.pauseLaeuftSek(e)))}</b>` : `läuft seit ${esc(uhrzeit(e.startzeit))}${wo.pausenSek(e) ? ` · Pause ${esc(ein.dauerText(wo.pausenSek(e)))}` : ""}`}</small></div>
-    <div class="uhrknoepfe">${p ? `<button class="btn primary" data-a="wWeiter">Weiter</button>` : `<button class="btn secondary" data-a="wPause">Pause</button>`}
-    <button class="btn inv" data-a="wFertig" ${darfSchreiben() ? "" : "disabled"}>Fertig</button></div>
+      ${p ? `<small>Pause <b data-pause>${esc(ein.dauerText(wo.pauseLaeuftSek(e)))}</b></small>`
+        : `<small>Start ${esc(uhrzeit(e.startzeit))} Uhr</small>${wo.pausenSek(e) ? `<small>Pause ${esc(ein.dauerText(wo.pausenSek(e)))}</small>` : ""}`}</div>
+    ${p ? `<button class="link haupt" data-a="wWeiter">Weiter</button>` : `<button class="link" data-a="wPause">Pause</button>`}
+    <button class="link${p ? "" : " haupt"}" data-a="wFertig" ${darfSchreiben() ? "" : "disabled"}>Fertig</button>
   </div>
-  <div class="wtop"><button class="link" data-a="wUebersicht">‹ Übersicht</button></div>
   ${schemaHinweis()}
   ${vVergessen(e)}
   ${e.bloecke.length ? e.bloecke.map((b) => vWBlock(e, b)).join("") : ""}
@@ -1176,28 +1196,28 @@ function vWAbschluss(e) {
   const abhakbar = offen.some((o) => !["amrap", "for_time"].includes(o.block?.format)); // dort fehlt das Ergebnis
   // „Weiter trainieren“ steht beim Hinweis auf offene Sätze, dort wird es gebraucht (Micha, 0.7.0 am iPhone).
   const weiterKnopf = `<button class="btn secondary" data-a="wWeiterTrainieren">Weiter trainieren</button>`;
+  const knoepfe = `<div class="zeilen">${abhakbar ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>`;
   const warnung = nichts
-    ? `<div class="hinweis"><span><b>Nichts abgehakt.</b> Gespeichert wird nur die Dauer, ohne Übungen.</span>
-        ${abhakbar ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>`
-    : offen.length ? `<div class="hinweis"><span><b>Diese Übungen sind noch nicht vollständig abgehakt:</b></span>
-        <ul>${offen.map((o) => `<li>${o.block ? `${esc(blockTitel(o.block))}: Ergebnis fehlt` : `${esc(anzeigeName(uebungMit(o.uebung_id)))}: ${o.offen} ${o.offen === 1 ? "Satz" : "Sätze"} offen`}</li>`).join("")}</ul>
-        <span>Was offen bleibt, wird nicht gespeichert.</span>
-        ${abhakbar ? `<button class="btn secondary" data-a="wAbAlle">Alle abhaken</button>` : ""}${weiterKnopf}</div>` : weiterKnopf;
-  const verwerfen = a.frage === "verwerfen"
+    ? `<div class="hinweis offenes"><b>Nichts abgehakt</b><span>Gespeichert wird nur die Dauer, ohne Übungen.</span>${knoepfe}</div>`
+    : offen.length ? `<div class="hinweis offenes"><b>Diese Übungen sind noch nicht vollständig abgehakt:</b>
+        <ul>${offen.map((o) => (o.block ? `<li>${esc(blockTitel(o.block))}<span>Ergebnis fehlt</span></li>` : `<li>${esc(anzeigeName(uebungMit(o.uebung_id)))}<span>${o.offen} ${o.offen === 1 ? "Satz" : "Sätze"} offen</span></li>`)).join("")}</ul>
+        <span>Was offen bleibt, wird nicht gespeichert.</span>${knoepfe}</div>` : weiterKnopf;
+  const fragt = a.frage === "verwerfen";
+  const frage = fragt
     ? `<div class="hinweis"><span>Training verwerfen? Alle Blöcke und Sätze dieses Trainings gehen verloren. Das lässt sich nicht rückgängig machen.</span>
-        <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>`
-    : `<button class="link warn" data-a="wAbVerwerfenFrage">Training verwerfen</button>`;
+        <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>` : "";
   return `
-  ${seitenKopf("Training beenden")}
+  <header class="bar ende"><div class="oben"><h1>Training beenden</h1></div>
+    <div class="dauer"><label><span>Trainingsdauer</span>
+      <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></label>${vPausenzeit(e)}</div></header>
   ${schemaHinweis()}
-  <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
-    <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
   ${warnung}
-  <input class="textin" id="ab-name" data-b="wAbName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(a.name)}">
-  <textarea class="textin" id="ab-notiz" data-b="wAbNotiz" rows="2" placeholder="Notiz zum Training (optional)">${esc(a.notiz)}</textarea>
-  <button class="btn big primary" data-a="wAbSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button>
-  ${verwerfen}
-  <div class="spacer"></div>`;
+  <div class="karte angabe"><input class="textin" id="ab-name" data-b="wAbName" placeholder="Name (optional)" aria-label="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(a.name)}">
+  <textarea class="textin notiz" id="ab-notiz" data-b="wAbNotiz" rows="2" placeholder="Notiz zum Training (optional)" aria-label="Notiz zum Training (optional)">${esc(a.notiz)}</textarea></div>
+  ${frage}
+  <div class="spacer"></div>
+  <div class="actions quer">${fragt ? "" : leise("wAbVerwerfenFrage", "", "weg", "Training verwerfen", { warn: true })}
+    <button class="btn big primary" data-a="wAbSpeichern" ${darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
 }
 
 function speichereAbschluss() {
@@ -1596,7 +1616,8 @@ function ergebnisFelder(b) {
 function vErgebnisFormular(b) {
   const f = ergebnisFelder(b), id = esc(b.id), schon = fo.hatErgebnis(b);
   const teilOffen = b.format === "amrap" || f.teilOffen || Object.keys(f.teil).length > 0;
-  const zahl = (art, name, wert, platz) => `<label class="grossfeld"><span class="lbl">${name}</span><span class="in">
+  // Grau, solange nur vorbefüllt; dunkel, sobald getippt oder schon eingetragen.
+  const zahl = (art, name, wert, platz) => `<label class="grossfeld${schon || f.getippt?.[art] ? " da" : ""}"><span class="lbl">${name}</span><span class="in">
       <input data-b="wErg" data-id="${id}" data-k="${art}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${platz}" value="${esc(wert)}"></span></label>`;
   const teile = b.uebungen.map((x) => {
     const k = fo.teilMass(wMg(x));
@@ -1606,16 +1627,17 @@ function vErgebnisFormular(b) {
       inputmode="${e.modus}" autocomplete="off" placeholder="–" value="${esc(feldWert(k, f.teil[x.id] || ein.felderAusWerten({})))}"><em>${esc(e.einheit || (k === "wiederholungen" ? "Wdh" : ""))}</em></span></label>`;
   }).join("");
   return `<div class="ergebnis"><div class="grossfelder">${zahl("volle", b.format === "amrap" ? "Volle Runden" : "Geschaffte Runden", f.volle, "0")}
-      ${b.format === "for_time" ? zahl("zeit", "Deine Zeit", ein.ziffernAnzeige(f.zeit), "m:ss") : ""}</div>
-    ${teilOffen ? `<div class="feld"><span class="lbl">Angefangene Runde</span>${teile}</div>` : `<button class="link" data-a="wErgTeilAuf" data-id="${id}">+ Angefangene Runde</button>`}
-    <button class="btn primary" data-a="wErgOk" data-id="${id}">Ergebnis eintragen</button>
-    ${schon ? `<div class="wbfuss"><button class="link" data-a="wErgZu" data-id="${id}">Abbrechen</button><button class="link warn" data-a="wErgWeg" data-id="${id}">Ergebnis zurücknehmen</button></div>` : ""}</div>`;
+      ${b.format === "for_time" ? zahl("zeit", "Deine Zeit", ein.ziffernAnzeige(f.zeit), "m:ss") : ""}
+      ${teilOffen ? "" : leise("wErgTeilAuf", b.id, "plus", "Angefangene Runde")}</div>
+    ${teilOffen ? `<div class="teile"><span class="lbl">Angefangene Runde</span>${teile}</div>` : ""}
+    <button class="btn secondary" data-a="wErgOk" data-id="${id}">Ergebnis eintragen</button>
+    ${schon ? `<div class="wbfuss ohne"><button class="link" data-a="wErgZu" data-id="${id}">Abbrechen</button><button class="link warn" data-a="wErgWeg" data-id="${id}">Ergebnis zurücknehmen</button></div>` : ""}</div>`;
 }
 
 /** Inhalt eines Blocks mit Runden: Vorgaben, je Übung eine Zeile „je Runde“, darunter das Ergebnis. */
 function vRundenInhalt(b, plan, ctx, name) {
   const w = st.workout, id = esc(b.id);
-  const kopf = `<div class="rahmen"><b>${esc(fo.rahmenText(b))}</b><button class="link" data-a="wRahmenAuf" data-id="${id}">Vorgaben ändern</button></div>`;
+  const kopf = `<div class="rahmen"><b>${esc(fo.rahmenText(b))}</b>${leise("wRahmenAuf", b.id, "stift", "Vorgaben ändern")}</div>`;
   if (!plan && fo.hatErgebnis(b)) {
     if (w.erg?.[b.id]?.offen) return kopf + vErgebnisFormular(b);
     const einzeln = (w.einzeln || []).includes(b.id);
@@ -1623,17 +1645,24 @@ function vRundenInhalt(b, plan, ctx, name) {
     const zeilen = b.uebungen.map((x) => {
       const voll = x.durchgaenge.filter((d) => d.abgehakt_am && !d.teilrunde).map((d) => d.werte);
       const texte = [voll.some(ein.hatWert) ? wo.letztesMalText({ saetze: voll }, (v) => ein.werteText(v, x.je_seite)) : "", teil[x.id] ? `angefangen: ${ein.werteText(teil[x.id], x.je_seite)}` : ""].filter(Boolean);
-      return `<li><b>${esc(anzeigeName(uebungMit(x.uebung_id)))}</b>${texte.length ? " " + esc(texte.join(" + ")) : ""}</li>`;
+      return `<li>${esc([anzeigeName(uebungMit(x.uebung_id)), texte.join(" + ")].filter(Boolean).join(" "))}</li>`;
     }).join("");
-    return `${kopf}<div class="ergfertig"><b>✓ ${esc(fo.ergebnisText(b))}</b><ul>${zeilen}</ul></div>
-      <div class="wbfuss"><button class="link" data-a="wErgAuf" data-id="${id}">Ergebnis ändern</button>
-      <button class="link" data-a="wEinzeln" data-id="${id}">${einzeln ? "Einzelne Runden ausblenden" : "Einzelne Runden ändern"}</button></div>
-      ${einzeln ? wo.runden(b).map((r) => `<div class="runde"><div class="lbl">Runde ${r.nr}</div>
-        ${r.zeilen.map((z) => `${vSatzZeile(z.d, "", wMg(z.x), { ...ctx, name: name(z.x), ohneAufw: true, loeschen: "Aus dieser Runde löschen" })}`).join("")}</div>`).join("") : ""}`;
+    return `${kopf}<div class="ergfertig"><i>${SYM.haken}</i><div><b>${esc(fo.ergebnisText(b))}</b><ul>${zeilen}</ul></div></div>
+      <div class="wbfuss">${leise("wErgAuf", b.id, "stift", "Ergebnis ändern")}
+      ${leise("wEinzeln", b.id, einzeln ? "zu" : "auf", einzeln ? "Einzelne Runden ausblenden" : "Einzelne Runden ändern")}</div>
+      ${einzeln ? vRunden(wo.runden(b), (r) => `Runde ${r.nr}`, { ...ctx, ohneAufw: true, loeschen: "Aus dieser Runde löschen" }, name) : ""}`;
   }
-  const zeilen = fo.eineRunde(b).uebungen.map((x) => `<div class="wuebung">
-    ${x.durchgaenge.map((d) => vSatzZeile(d, "", wMg(x), { ...ctx, name: name(x), ohneHaken: true, ohneAufw: true, loeschen: "Übung löschen" })).join("")}</div>`).join("");
-  return `${kopf}<div class="lbl">Je Runde</div>${zeilen}${plan ? "" : vErgebnisFormular(b)}`;
+  const zeilen = fo.eineRunde(b).uebungen.flatMap((x) => x.durchgaenge.map((d) => ({ x, d })));
+  return `${kopf}${vRunden([{ zeilen }], () => "Je Runde", { ...ctx, ohneHaken: true, ohneAufw: true, loeschen: "Übung löschen" }, name)}${plan ? "" : vErgebnisFormular(b)}`;
+}
+
+/** Runden mit Überschrift und einer Zeile je Übung. Die Einheiten stehen einmal darüber; passt eine Zeile nicht dazu, am Feld. */
+function vRunden(liste, titel, ctx, name) {
+  return liste.map((r) => {
+    const spalten = wo.rundenSpalten(r.zeilen.map((z) => wMg(z.x)));
+    return `<div class="runde">${satzKopf(titel(r), spalten, { ohneHaken: ctx.ohneHaken, runde: true })}
+      ${r.zeilen.map((z) => { const mg = wMg(z.x); return vSatzZeile(z.d, z.satzNr ?? "", mg, { ...ctx, name: name(z.x), einheiten: !wo.passtZuSpalten(mg, spalten) }); }).join("")}</div>`;
+  }).join("");
 }
 
 /** „Ergebnis eintragen“: getippte Runden, Zeit und angefangene Runde prüfen und in Durchgänge umsetzen. */
@@ -1662,8 +1691,8 @@ function vWBlock(e, b) {
   const ctx = { felder: w.felder, menue: w.menue, p: "w", ohneHaken: plan };
   const textWert = (feld) => w.texte[`${feld}:${b.id}`] ?? b[feld] ?? "";
   const kopf = `<div class="wbkopf"><span class="tag">${esc(wo.FORMAT_NAME[b.format])}</span><span class="fuell"></span>
-    ${!einmal && !mitRunden && !plan && wo.hatOffeneZeilen(b) ? `<button class="mini" data-a="wAlle" data-id="${esc(b.id)}">Alle abhaken</button>` : ""}
-    <button class="mini warn" data-a="wBlockFrage" data-id="${esc(b.id)}">Block löschen</button></div>
+    ${!einmal && !mitRunden && !plan && wo.hatOffeneZeilen(b) ? leise("wAlle", b.id, "haken", "Alle abhaken") : ""}
+    ${leise("wBlockFrage", b.id, "weg", "Block löschen")}</div>
     ${einmal ? "" : `<input class="bez" data-b="wText" data-k="bezeichnung:${esc(b.id)}" placeholder="Name des Blocks (optional)" aria-label="Name des Blocks" autocomplete="off" value="${esc(textWert("bezeichnung"))}">`}`;
   const frage = w.frage === "block:" + b.id
     ? `<div class="hinweis"><span>Block löschen? Seine Sätze gehen verloren.</span>
@@ -1672,13 +1701,12 @@ function vWBlock(e, b) {
     ? `<div class="seg voll" role="group" aria-label="Ablauf">
         <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="nacheinander" aria-pressed="${!wechsel}">Nacheinander</button>
         <button data-a="wAblauf" data-id="${esc(b.id)}" data-v="im_wechsel" aria-pressed="${wechsel}">Im Wechsel</button></div>` : "";
-  const name = (x) => `<b>${esc(anzeigeName(uebungMit(x.uebung_id)))}</b>${x.je_seite ? ` <span class="pill">je Seite</span>` : ""}`;
+  const name = (x) => esc(anzeigeName(uebungMit(x.uebung_id))) + jeSeiteText(x);
   let inhalt, plus = ""; // „+ Satz“ steht bei nur einer Übung mit „+ Übung“ und „+ Notiz“ in einer Zeile
   if (mitRunden) inhalt = vRundenInhalt(b, plan, ctx, name);
   else if (wechsel) {
-    inhalt = wo.runden(b).map((r) => `<div class="runde"><div class="lbl">${pyramide ? "Stufe" : "Runde"} ${r.nr}</div>
-        ${r.zeilen.map((z) => `${vSatzZeile(z.d, z.satzNr, wMg(z.x), { ...ctx, name: name(z.x) })}`).join("")}</div>`).join("");
-    plus = `<button class="link" data-a="wPlusRunde" data-id="${esc(b.id)}">+ ${pyramide ? "Stufe" : "Runde"}</button>`;
+    inhalt = vRunden(wo.runden(b), (r) => `${pyramide ? "Stufe" : "Runde"} ${r.nr}`, ctx, name);
+    plus = plusLink("wPlusRunde", b.id, pyramide ? "Stufe" : "Runde");
   } else {
     inhalt = b.uebungen.map((x) => {
       const mg = wMg(x);
@@ -1686,17 +1714,16 @@ function vWBlock(e, b) {
       const d0 = x.durchgaenge[0];
       const zeit = einmal && !plan && !imKorrektur() && mg.includes("dauer_s") && d0 && !d0.abgehakt_am
         ? `<button class="link" data-a="wZeitStart" data-id="${esc(b.id)}">Zeit übernehmen (<span data-blockzeit>${esc(ein.dauerText(wo.blockzeitSek(e)))}</span>)</button>` : "";
-      const plusSatz = einmal ? "" : `<button class="link" data-a="wPlusSatz" data-id="${esc(x.id)}">${b.format === "frei" ? "+ Durchgang" : pyramide ? "+ Stufe" : "+ Satz"}</button>`;
+      const satz = b.format === "frei" ? "Durchgang" : pyramide ? "Stufe" : "Satz";
+      const plusSatz = einmal ? "" : plusLink("wPlusSatz", x.id, satz);
       if (b.uebungen.length === 1) plus = plusSatz;
-      return `<div class="wuebung"><div class="ukopf">${name(x)}</div>
-        ${d0 ? satzKopf(mg, plan) : ""}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, ctx)).join("")}
-        ${zeit}
-        ${b.uebungen.length === 1 ? "" : plusSatz}</div>`;
+      return `<div class="wuebung">${satzKopf(name(x), d0 ? mg : [], { ohneHaken: plan })}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { ...ctx, satz })).join("")}
+        ${zeit || b.uebungen.length > 1 ? `<div class="wbfuss">${zeit}${b.uebungen.length === 1 ? "" : plusSatz}</div>` : ""}</div>`;
     }).join("");
   }
   const notizOffen = w.notizOffen.includes(b.id) || textWert("notiz");
-  const fuss = `<div class="wbfuss">${plus}${einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : `<button class="link" data-a="wUebungNeu" data-id="${esc(b.id)}">+ Übung</button>`}
-      ${notizOffen ? "" : `<button class="link" data-a="wNotizAuf" data-id="${esc(b.id)}">+ Notiz</button>`}</div>
+  const fuss = `<div class="wbfuss">${plus}${einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : plusLink("wUebungNeu", b.id, "Übung")}
+      ${notizOffen ? "" : plusLink("wNotizAuf", b.id, "Notiz")}</div>
     ${notizOffen ? `<textarea class="textin notiz" id="notiz-${esc(b.id)}" data-b="wText" data-k="notiz:${esc(b.id)}" rows="2" placeholder="${b.format === "frei" ? "Ablauf notieren, z. B. 3 Runden auf Zeit" : "Notiz zum Block"}">${esc(textWert("notiz"))}</textarea>` : ""}`;
   return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() && !(mitRunden && (b.format === "for_time" || !fo.hatErgebnis(b))) ? vBlockdauer(b) : ""}</article>`;
 }
@@ -3016,6 +3043,7 @@ document.addEventListener("click", (ev) => {
   uebernehmeGetipptes();
   const formVorher = st.form, rueckfrageVorher = st.form?.rueckfrage, ansichtVorher = st.ansicht, schrittVorher = st.workout?.schritt;
   const hinweiseVorher = new Set([...document.querySelectorAll(".hinweis")].map((x) => x.textContent));
+  const endeVorher = !!document.querySelector(".bar.ende");
   const r = f(el);
   if (r instanceof Promise || r === true) return;
   // Knöpfe im selben Formular: nur den unteren Teil erneuern, das Namensfeld (und die Tastatur) bleibt.
@@ -3029,6 +3057,7 @@ document.addEventListener("click", (ev) => {
   if (st.ansicht === "verlauf" && ansichtVorher !== "verlauf") window.scrollTo(0, st.verlaufY || 0);
   else if (st.ansicht === "uebung" && ansichtVorher !== "uebung") window.scrollTo(0, st.ue.y || 0);
   else if (st.ansicht === "auswertung" && ansichtVorher === "uebung") window.scrollTo(0, st.ue.auswY || 0);
+  else if (!endeVorher && document.querySelector(".bar.ende")) window.scrollTo(0, 0); // „Training beenden“: die Dauer oben zuerst
   else if (springe) { st.workout.springe = null; document.getElementById("blk-" + springe)?.scrollIntoView({ block: "center" }); }
   else if (st.ansicht === "workout" && ansichtVorher === "workout" && schrittVorher && !st.workout?.schritt) window.scrollTo(0, st.workout?.y || 0);
   else if (st.form !== formVorher || st.form?.rueckfrage !== rueckfrageVorher || st.ansicht !== ansichtVorher || st.workout?.schritt !== schrittVorher) window.scrollTo(0, 0);
@@ -3090,6 +3119,8 @@ document.addEventListener("input", (ev) => {
       const f = w.erg?.[el.dataset.id], z = ein.nurZiffern(el.value);
       if (!f) return;
       f[el.dataset.k] = z;
+      (f.getippt ||= {})[el.dataset.k] = true;
+      el.closest(".grossfeld")?.classList.add("da");
       el.value = el.dataset.k === "zeit" ? ein.ziffernAnzeige(z) : z;
       return;
     }

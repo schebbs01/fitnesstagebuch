@@ -743,6 +743,18 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Schrift in der App:** `schrift/figtree.woff2` (20 KB, Lizenz SIL Open Font License, liegt daneben). Der Verweis auf Google Fonts und der eigene Zwischenspeicher dafür entfallen. Ein Test prüft, dass der Service Worker jede Datei aus `styles.css` vorhält und keine fehlende Datei nennt, denn daran würde das ganze Update scheitern.
 - **Symbol neu anlegen:** Micha legt erst das neue Symbol an, meldet sich dort an und vergleicht die Daten. Erst danach löscht er das alte. So geht nichts verloren, falls die Anmeldung hakt.
 
+### 01.01.2027, Design E, Schritt 3, Runde Training (Fassung 0.25.0)
+
+- **0.24.0 am iPhone geprüft (Micha): passt alles.** Das App-Symbol ist neu angelegt. Ganz zum Schluss von Design E wird das App-Symbol selbst an das neue Aussehen angepasst (Micha).
+- **Umgebaut nach den Entwürfen 12 bis 14:** Uhrleiste mit „‹ Übersicht“ links, Uhr in der Mitte, „Start 16:45 Uhr“; Satzzeilen mit „Satz 1“, festen Feldbreiten und Einheiten einmal über den Spalten; leise Aktionen mit Symbol; Ergebnis mit grünem Haken; „Training beenden“ mit der Dauer groß im Kopf, „Training verwerfen“ klein neben „Speichern“.
+- **Gilt auch ohne eigenen Entwurf:** „Training bearbeiten“, „Workout anlegen“ und „Grease the Groove“ bearbeiten nutzen dieselben Zeilen und sehen deshalb schon gleich aus.
+- **Ohne Rückfrage festgelegt:**
+  - Im Wechsel richtet sich die Überschrift der Runde nach den Zeilen, zu denen sie am häufigsten passt, mit automatischem Test. Passt eine Zeile nicht, steht die Einheit am Feld. Bei Zeiten steht keine, der Doppelpunkt zeigt es schon.
+  - Hat ein Block einen Namen, steht er groß und das Format klein darüber.
+  - Die Rundenzahl im Ergebnis ist grau, solange sie nur vorbefüllt ist, und wird beim Tippen dunkel.
+  - Der Kopf von „Training beenden“ scrollt mit. Er hat keinen Knopf und wäre fest zu hoch.
+  - In der Pause steht die Pausenzeit anstelle der Startzeit, danach darunter.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
