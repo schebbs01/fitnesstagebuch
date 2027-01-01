@@ -50,6 +50,7 @@
   --rahmen: transparent;
   --warn-ink: #FFFFFF;
   --sperr: #6B6C67;
+  --pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F605B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -88,6 +89,7 @@
     --rahmen: rgba(255,255,255,.07);
     --warn-ink: #2A1206;
     --sperr: #A9ACA4;
+    --pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23BCC2BE' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
   }
 }
 
@@ -161,6 +163,8 @@ h2 { font-size: 19px; font-weight: 400; letter-spacing: -.02em; }
 .bar .link { flex: none; min-height: 30px; padding: 0 11px; border-radius: 15px; background: var(--kopf-flaeche); color: var(--kopf-ink); white-space: nowrap; }
 .bar .link::after { inset: -6px 0; }
 .bar .tabs { flex: 1; background: var(--kopf-flaeche); }
+.bar .tabs.kurz { flex: none; }
+.bar .tabs.kurz button { padding: 0 12px; }
 .bar .tabs button { color: var(--kopf-muted); }
 .bar .tabs button[aria-pressed="true"] { background: var(--kopf-an); color: var(--kopf-an-ink); }
 .bar :focus-visible, .uhrleiste :focus-visible { outline-color: var(--kopf-ink); }
@@ -168,6 +172,18 @@ h2 { font-size: 19px; font-weight: 400; letter-spacing: -.02em; }
 /* Grün unter der klebenden Titelzeile, das mitscrollt: auf der Übersicht die große Dauer, oder ein Stück Grün hinter der ersten Karte. */
 .kopfrest { margin: -40px calc(-1 * var(--rand-s)) 2px; padding: 34px 18px 20px; border-radius: 0 0 26px 26px; background: var(--kopf); color: var(--kopf-muted); font-size: 13px; }
 .kopfrest.tief { height: 74px; margin-bottom: -60px; padding: 0; }
+/* Auswertung: Blättern, große Zahl und Diagramm im grünen Kopf. Die Farben der Karte gelten hier nicht. */
+.kopfrest.dia {
+  --ink: var(--kopf-ink); --muted: var(--kopf-muted); --sperr: var(--kopf-muted); --line: var(--kopf-line); --balken: var(--kopf-balken);
+  --surface: var(--kopf); --surface-2: var(--kopf-flaeche); padding-top: 27px; color: var(--ink);
+}
+.kopfrest.dia .blaettern button:not(:disabled) { background: var(--kopf-flaeche); box-shadow: none; }
+.kopfrest.dia .dkopf { grid-template-columns: auto 1fr; padding: 16px 0 12px; }
+.kopfrest.dia .dkopf .nm { grid-column: 1 / -1; font-size: 13px; letter-spacing: 0; color: var(--muted); }
+.kopfrest.dia .dkopf b { grid-area: auto; margin-left: -4px; font-size: 68px; letter-spacing: -.05em; line-height: 1.05; }
+.kopfrest.dia .dkopf b small { font-size: 20px; letter-spacing: -.01em; margin-left: 6px; color: var(--muted); }
+.kopfrest.dia .dkopf .sub { grid-column: auto; align-self: end; padding-bottom: 7px; text-align: right; }
+.kopfrest.dia .plot { margin-bottom: 18px; }
 .uhrgross > span { display: block; }
 .uhrgross b { display: block; margin-left: -4px; font-size: 68px; font-weight: 300; letter-spacing: -.05em; line-height: 1.05; color: var(--kopf-ink); white-space: nowrap; }
 
@@ -218,8 +234,10 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .suchfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
 .suchfeld svg { flex: none; width: 16px; height: 16px; }
 .suchfeld input { flex: 1; min-width: 0; width: 100%; height: 42px; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: 16px; }
+/* Leeres Suchfeld: kein Platz für das „×“ zum Leeren, sonst wird der Hinweistext abgeschnitten. */
+.suchfeld input:placeholder-shown::-webkit-search-cancel-button { display: none; }
 .textin:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
-.karte .textin, .hinweis .textin { background: var(--surface-2); }
+.karte .textin, .hinweis .textin { background-color: var(--surface-2); }
 
 /* Liste wählbarer Zeilen */
 .zeilen { display: flex; flex-direction: column; gap: 8px; }
@@ -236,7 +254,10 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .block-liste .zeile { border-radius: 0; background: none; box-shadow: none; padding: 9px 0; }
 .block-liste .zeile + .zeile { border-top: 1px solid var(--line); }
 .block-liste .zeile.kopf .stack > b { font-size: 19px; font-weight: 400; letter-spacing: -.02em; }
-.block-liste .zeile.unter { padding-left: 12px; }
+/* Übungen einer Trainingsart in der Auswertung: eigene Fläche in der Karte */
+.block-liste .gruppe { margin: 2px 0 12px; padding: 0 12px; border-radius: 12px; background: var(--surface-2); }
+.block-liste .gruppe .zeile { font-size: 14px; }
+.summen .zeile .stack > .sub { display: block; }
 .block-liste .zeile small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .block-liste :focus-visible { outline-offset: -3px; }
 .block-liste > .small { padding: 14px 0; }
@@ -244,8 +265,11 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .block-liste .lkopf .lbl { flex: none; }
 .block-liste .lfuss { display: flex; padding: 8px 0; }
 .block-liste :is(.lkopf, .sblocks) + .zeile, .block-liste .lkopf + .small, .block-liste .lfuss { border-top: 1px solid var(--line); }
-.archivliste { margin-top: 4px; }
-.filter { display: flex; flex-direction: column; gap: 8px; }
+.uliste { display: flex; flex-direction: column; gap: 12px; }
+.filter { display: grid; grid-template-columns: 156fr 183fr; gap: 8px; }
+.filter .suchfeld { gap: 6px; padding: 0 8px 0 10px; }
+.filter select { padding-right: 28px; letter-spacing: -.01em; }
+.filter > * { min-width: 0; }
 
 /* Vergleich in der Vorschau */
 table.vergleich { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -273,7 +297,6 @@ table.vergleich td.anders { color: var(--warn); font-weight: 600; }
 /* Direkt auf dem Hintergrund der Seite wäre --surface-2 nicht zu sehen. */
 #app > .feld > .seg, .form-rest > .feld > .seg { background: var(--leiste-an); }
 
-.ghead { font-size: 15px; font-weight: 500; margin: 6px 4px 0; }
 /* Auswahlknöpfe: gewählt mit Farbe, Rand und Häkchen */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chip, .kachel {
@@ -291,14 +314,20 @@ table.vergleich td.anders { color: var(--warn); font-weight: 600; }
 .toggle .sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--rand); transition: left .15s; }
 .toggle[aria-pressed="true"] .sw { background: var(--accent); box-shadow: none; }
 .toggle[aria-pressed="true"] .sw::after { left: 24px; background: var(--accent-ink); }
+.toggle .sw svg { display: none; position: absolute; z-index: 1; top: 8px; left: 28px; width: 12px; height: 12px; color: var(--accent); }
+.toggle[aria-pressed="true"] .sw svg { display: block; }
 .toggle:disabled { color: var(--sperr); cursor: default; }
 .toggle:disabled .sw { opacity: .5; }
 .aehnlich { font-size: 14px; padding: 10px 12px; border-radius: 11px; background: var(--warn-soft); color: var(--warn); margin: 0; }
-.form-rest { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.form-rest { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.form-oben { display: flex; flex-direction: column; gap: 12px; }
+.form-oben:empty { display: none; }
+.karte .toggle { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.karte .wahl[aria-pressed="false"] { background: var(--surface-2); box-shadow: none; }
+.karte .chip[aria-pressed="false"] { background: var(--surface-2); box-shadow: none; }
 select.auswahl {
-  appearance: none; -webkit-appearance: none; padding-right: 40px; text-overflow: ellipsis;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat;
+  appearance: none; -webkit-appearance: none; padding-right: 32px; text-overflow: ellipsis;
+  background-image: var(--pfeil); background-position: calc(100% - 11px) 50%; background-size: 15px; background-repeat: no-repeat;
 }
 
 /* Schnelleintrag. Übungen: festes Raster, alle Felder gleich groß */
@@ -317,7 +346,6 @@ select.auswahl {
 .speicherzeile .link { flex: none; padding: 0 12px 0 2px; }
 .wann { gap: 10px; }
 .wann > .link { align-self: flex-start; }
-.wann .toggle { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .wann .toggle:not(:first-child) { padding-top: 12px; border-top: 1px solid var(--line); }
 .kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .kachel { min-width: 0; padding: 4px 10px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -545,7 +573,6 @@ input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
 .blaettern button::after { content: ""; position: absolute; inset: -7px 0; }
 .blaettern button:last-child { justify-self: end; }
 .blaettern button:disabled { background: none; box-shadow: none; color: var(--sperr); }
-.ausw { background: var(--surface); border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--rahmen); overflow: hidden; }
 
 /* Läufe aus Garmin: Liste der Vorschau */
 .alle summary { font-size: 14px; font-weight: 500; min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -553,8 +580,8 @@ input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
 .alle li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
 
 /* Bestwerte und Verlauf je Übung */
-.bestw { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; margin: 0 14px; padding: 10px 0; font-size: 15px; }
-.bestw + .bestw { border-top: 1px solid var(--line); }
+.bestw { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 10px 0; font-size: 15px; }
+.bestw { border-top: 1px solid var(--line); }
 .bestw b { font-size: 20px; font-weight: 400; letter-spacing: -.02em; }
 .bestw .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .zeile .marke { align-self: flex-start; margin-top: 4px; padding: 1px 8px; border-radius: 9px; font-size: 12px; font-weight: 500; color: var(--tag-ink); background: var(--tag); }
@@ -597,11 +624,12 @@ input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
 .ergfertig ul { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
 
 /* Diagramme je Übung */
-.dkopf { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; }
+.dkopf { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 12px; }
 .dkopf .nm { font-size: 17px; letter-spacing: -.01em; }
-.dkopf b { font-size: 32px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; }
-.dkopf .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
-.plot { position: relative; aspect-ratio: 300 / 122; margin: 6px 52px 22px 0; }
+.dkopf b { grid-row: 1 / 3; grid-column: 2; font-size: 32px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.dkopf b small { font-size: 15px; font-weight: 400; letter-spacing: 0; margin-left: 4px; }
+.dkopf .sub { grid-column: 1; font-size: 13px; color: var(--muted); }
+.plot { position: relative; margin: 6px 52px 22px 0; }
 .plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .plot line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .plot path, .plot circle { fill: var(--balken); }

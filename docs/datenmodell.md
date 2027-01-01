@@ -435,7 +435,7 @@ In der App heißt die Startseite „Übersicht“ (Micha, 01.01.2027). In diesem
 
 ### Verlaufsliste
 
-Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `startzeit`, sonst nach `erstellt_am`, jeweils **neueste zuerst** (festgelegt 28.11.2026). „Zuletzt“ auf der Startseite sind die ersten drei dieser Liste. Ohne Filter und Suche. Jede Zeile zeigt oben den Namen, darunter Tag und Werte, darunter die Notiz. Ein Workout ohne Namen zeigt oben seine Übungen. Jede Zeile antippbar: Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht, ein Schnelleintrag das Schnelleintrag-Formular.
+Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `startzeit`, sonst nach `erstellt_am`, jeweils **neueste zuerst** (festgelegt 28.11.2026). „Zuletzt“ auf der Startseite sind die ersten drei dieser Liste. Ohne Filter und Suche. Neben dem Monat steht die Zahl seiner Einträge (Design E, 01.01.2027). Jede Zeile zeigt oben den Namen, darunter Tag und Werte, darunter die Notiz. Ein Workout ohne Namen zeigt oben seine Übungen. Jede Zeile antippbar: Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht, ein Schnelleintrag das Schnelleintrag-Formular.
 
 ### Summentabelle
 

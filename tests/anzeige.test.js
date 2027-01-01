@@ -60,9 +60,10 @@ test("Service Worker hält alle eigenen Dateien der App vor", () => {
   for (const datei of ["./index.html", "./styles.css", ...module])
     assert.ok(sw.includes(`"${datei}"`), `${datei} fehlt im Service Worker`);
   assert.ok(html.includes('src="js/app.js"'));
+  // Bilder, die als „data:“ im Stil selbst stecken, sind keine Dateien.
   // Ein falscher Pfad in DATEIEN ließe das ganze Update scheitern, eine fehlende Schrift fiele erst offline auf.
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  const ausCss = [...css.matchAll(/url\("([^"]+)"\)/g)].map((m) => "./" + m[1]);
+  const ausCss = [...css.matchAll(/url\("(?!data:)([^"]+)"\)/g)].map((m) => "./" + m[1]);
   assert.ok(ausCss.length > 0);
   for (const datei of ausCss) assert.ok(sw.includes(`"${datei}"`), `${datei} fehlt im Service Worker`);
   for (const [, datei] of sw.matchAll(/"(\.\/[^"]+)"/g)) assert.ok(existsSync(new URL("../" + datei, import.meta.url)), `${datei} gibt es nicht`);

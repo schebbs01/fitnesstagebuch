@@ -789,6 +789,19 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Nur am iPhone zu klären:** ob „Speichern“ über der echten Zifferntastatur ganz zu sehen ist. Im Browser gemessen sitzt er bei gleichen Übungen nicht tiefer als in 0.26.0, wo er zu sehen war.
 - **0.27.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 
+### 01.01.2027, Design E, Schritt 3, Runde Nachsehen und pflegen (Fassung 0.28.0, veröffentlicht am 01.01.2027)
+
+- **Umgebaut nach den Entwürfen 18 bis 22:** Verlauf (eine Karte je Monat mit Zahl der Einträge), Auswertung und Seite einer Übung (erstes Diagramm groß im grünen Kopf), Übungsliste unter „Verwalten“, Formular für Übungen. Rechenregeln und Daten sind unverändert.
+- **Ohne Rückfrage festgelegt:**
+  - Der grüne Kopf mit Diagramm scrollt mit, nur die Titelzeile klebt (wie auf der Übersicht).
+  - Was im Entwurf fehlt, bleibt: Balken antippen, Bestwerte, „Alle Einträge ansehen“, „archiviert“, Notiz im Verlauf.
+  - „Übung löschen“ steht links neben „Speichern“. Die Rückfrage erscheint darüber und wird ins Bild geholt.
+  - Das Formular für Trainingsarten sieht gleich aus, weil es denselben Rahmen nutzt. Die Reiter „Trainingsarten“, „Workouts“ und „Sicherung“ folgen mit Schritt 4.
+  - Die Auswahl „Alle Trainingsarten“ hat 16 statt 14 px Schrift, sonst vergrößert das iPhone beim Antippen die Seite. Dafür ist sie etwas breiter als das Suchfeld.
+  - Ohne Trainingsdauer steht „In diesem Zeitraum keine Trainingsdauer erfasst.“, weil daneben trotzdem Einträge stehen können (z. B. Grease the Groove).
+  - Schalter tragen eingeschaltet ein Häkchen, auch im Schnelleintrag.
+- **Geprüft** im Browser mit dem Testkonto, hell und dunkel: alle vier Zeiträume, Balken antippen, Sprung zurück an dieselbe Stelle, Namen tippen mit Hinweis auf ähnliche Übungen, „Einseitige Übung“ mit Frage nach bisherigen Einträgen, „Zweite Übung“, Archiv. Beim Prüfen wurde nichts gespeichert oder gelöscht. Nur nachgestellt: leerer Verlauf und sehr lange Zahlen im Kopf.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
