@@ -302,14 +302,14 @@ select.auswahl {
 }
 
 /* Schnelleintrag. Übungen: festes Raster, alle Felder gleich groß */
-.uebungswahl { gap: 8px; padding-bottom: 14px; }
+.uebungswahl { gap: 8px; padding-bottom: 12px; }
 .karte :is(.suchfeld, .kachel[aria-pressed="false"]) { background: var(--surface-2); box-shadow: none; }
 .karte .suchfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
 .treffer:empty { display: none; }
 .treffer .zeile { border-radius: 0; background: none; box-shadow: none; padding: 9px 0; }
 .treffer .zeile + .zeile { border-top: 1px solid var(--line); }
 .treffer .small { padding: 8px 0 0; }
-.schnellwerte { gap: 10px; }
+.schnellwerte { gap: 8px; }
 /* Jeder Punkt zählt: „Speichern“ muss über der offenen Zifferntastatur zu sehen sein. */
 .vorgaben.schnellwerte .grossfeld { padding: 7px 12px 4px; }
 .speicherzeile { display: flex; align-items: center; gap: 8px; }
