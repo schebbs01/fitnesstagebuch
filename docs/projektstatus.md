@@ -76,7 +76,8 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.29.2 am iPhone geprüft (Micha, 01.01.2027): passt alles.** Schritt 4 ist damit abgenommen.
 - **App-Symbol neu (01.01.2027), Fassung 0.30.0:** Figur im Liegestütz, dunkelgrün auf hellem Grün (Micha). Damit ist Design E fertig gebaut. Begründungen im Protokoll (Bau, 01.01.2027).
 - **0.30.0 am iPhone:** neues Symbol im Teilen-Menü, beim Ablegen aber nicht. In 0.30.1 heißen die Bilder anders, die Anmeldeseite zeigt die Fassung (01.01.2027).
-- **Nächster Schritt:** Micha legt die App am iPhone neu auf den Home-Bildschirm und prüft das Symbol. Danach ist Design E abgenommen.
+- **0.30.1 am iPhone:** Aus Firefox abgelegt erscheint nur ein „F“, das ist ein bekannter Fehler in Firefox (Protokoll, Bau, 01.01.2027).
+- **Nächster Schritt:** Micha legt die App am iPhone über Safari neu auf den Home-Bildschirm und prüft das Symbol. Danach ist Design E abgenommen.
 
 ## Einstieg
 
@@ -157,7 +158,7 @@ Begründungen im Durchsicht-Protokoll, Regeln im Datenmodell.
 
 ### Plattform und Daten
 
-- Web-App statt nativer App (kein Mac), Start auf dem iPhone. Installation aus Firefox funktioniert, Safari ist nicht nötig.
+- Web-App statt nativer App (kein Mac), Start auf dem iPhone. Installation auf den Home-Bildschirm über Safari: Firefox setzt dabei statt des Symbols nur den Anfangsbuchstaben ein (01.01.2027, Protokoll, Bau).
 - Daten lokal und automatisch in Firebase gespiegelt (Firestore, Standort Frankfurt). Cloud-Speicherung der Trainingsdaten ist in Ordnung. Ersetzt „Daten lokal, Sicherung als Datei nach OneDrive“ (Bereich 7).
 - Anmeldung in der App mit E-Mail und Passwort. Firebase-Projekt über das bestehende Google-Konto mit Bestätigung in zwei Schritten. Daten je Konto getrennt, damit eine spätere Öffnung für andere ohne Umbau möglich bleibt.
 - Spiegelung ist keine Sicherung: automatische Vollkopie vor jeder Schemaänderung. JSON-Export nach Belieben über „Herunterladen“, ohne Erinnerung. Wiederherstellen aus Datei oder Kopie ab Etappe A, ersetzt den Bestand nach Vorschau.

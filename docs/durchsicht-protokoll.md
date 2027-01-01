@@ -828,6 +828,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Die Bilder heißen jetzt `symbol-180.png`, `symbol-192.png` und `symbol-512.png` und haben keine Durchsichtigkeit mehr. **Bei jedem neuen Symbol neue Dateinamen vergeben.**
   - Die alten Dateien bleiben vorerst mit dem neuen Bild liegen, damit eine noch zwischengespeicherte alte Seite sie findet.
   - Die Anmeldeseite zeigt unten die Fassung. So ist vor dem Ablegen zu sehen, ob die neue Seite geladen ist.
+- **0.30.1 am iPhone (Micha, 01.01.2027): Fassung stimmt, beim Ablegen aus Firefox erscheint trotzdem nur ein „F“ auf Schwarz.** Die Vermutung mit den Dateinamen war damit nicht die Ursache. Passend dazu gibt es Fehlerberichte zu Firefox auf dem iPhone ([35900](https://github.com/mozilla-mobile/firefox-ios/issues/35900), [33663](https://github.com/mozilla-mobile/firefox-ios/issues/33663)): Firefox übergeht beim Ablegen das Symbol der Seite und setzt den Anfangsbuchstaben ein, Safari zeigt es richtig. **Folge:** Die App zum Ablegen in Safari öffnen. An der App ist nichts zu ändern. Mit Safari noch zu prüfen.
 
 ## Parkplatz
 
