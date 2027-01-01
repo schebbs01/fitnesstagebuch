@@ -482,10 +482,9 @@ textarea.notiz { min-height: 64px; resize: vertical; }
 .hinweis.offenes .zeilen { flex-direction: row; gap: 8px; }
 .hinweis.offenes .zeilen .btn { flex: 1 1 auto; padding-inline: 12px; }
 .karte.angabe { gap: 8px; }
-.actions.quer { flex-direction: row; align-items: center; gap: 8px; }
-.actions.quer .link { flex: none; padding: 0 12px 0 6px; }
-.actions.quer .btn { flex: 1; width: auto; }
-.actions.quer .btn.schmal { flex: none; padding: 0 18px; }
+.actions.quer { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 8px; } /* alle gleich breit (Micha, 01.01.2027) */
+.actions.quer .link { justify-content: center; min-height: 42px; padding: 0; white-space: nowrap; }
+.actions.quer .btn { padding-inline: 8px; }
 .dauerzeile { display: flex; align-items: stretch; gap: 16px; }
 .dauerzeile .grossfeld { flex: 1; min-width: 0; }
 .pausenzeit { display: flex; flex-direction: column; }

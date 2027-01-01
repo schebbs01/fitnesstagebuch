@@ -817,6 +817,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **0.29.0 am iPhone geprüft (Micha, 01.01.2027):** passt, bis auf zwei Punkte. **Behoben in 0.29.1:**
   - Das Datumsfeld unter „Anderer Tag“ ragte rechts über die Karte. Das iPhone rechnet bei seinem eigenen Datumsfeld den Innenabstand zur Breite dazu. Das Feld hat jetzt das Aussehen der App, überall wo es vorkommt (Training, Schnelleintrag, Grease the Groove).
   - „Speichern“ ist beim Anlegen eines Workouts nur so breit wie nötig, „Starten“ bekommt den Platz.
+- **0.29.1 am iPhone geprüft (Micha, 01.01.2027):** Das Datumsfeld passt. **Geändert in 0.29.2:** Die drei Knöpfe bei „Workout anlegen“ sind gleich breit (Micha). Damit es überall gleich aussieht, gilt das für alle Zeilen mit „Löschen“ oder „Verwerfen“ neben dem grünen Knopf.
 
 ## Parkplatz
 
