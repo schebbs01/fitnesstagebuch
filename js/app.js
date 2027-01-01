@@ -1161,7 +1161,7 @@ function vStartAnlegen(bereit) {
   if (!ew) return `<button class="btn big primary" data-a="wAnlegen" ${bereit ? "" : "disabled"}>Workout anlegen</button>`;
   const n = ew.bloecke.length;
   return `<button class="btn big primary" data-a="wAnlegen" ${bereit ? "" : "disabled"}>Angelegtes Workout öffnen</button>
-  <p class="small">${n ? `${n} ${n === 1 ? "Block" : "Blöcke"} eingetragen, noch nicht gestartet.` : "Noch kein Block eingetragen."}</p>`;
+  <p class="small einzug">${n ? `${n} ${n === 1 ? "Block" : "Blöcke"} eingetragen, noch nicht gestartet.` : "Noch kein Block eingetragen."}</p>`;
 }
 
 function vWorkout() {
