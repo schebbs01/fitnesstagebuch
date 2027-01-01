@@ -28,11 +28,10 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; f
 dt { color: var(--muted); } dd { margin: 0; text-align: right; font-weight: 600; }
 a.knopf { display: block; padding: 12px; border-radius: 21px; background: #BDF24A; color: #14210A; text-align: center; font-weight: 600; text-decoration: none; }
 .hoch { min-height: 110vh; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: #0F4A38; }
 </style>
 </head>
 <body>
-<header><h1>Test A</h1><p>umgestellt auf die neue Einstellung</p></header>
+<header><h1>Test A</h1><p>altes Symbol, ohne Streifen</p></header>
 <main>
   <section><h2>Darauf achten</h2>
     <p>Sind Uhrzeit, Netz und Akku ganz oben gut zu lesen?</p>
@@ -43,7 +42,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <dt>Einstellung</dt><dd id="w-leiste"></dd>
     <dt>Abstand oben</dt><dd id="w-oben"></dd>
     <dt>Höhe Seite / Gerät</dt><dd id="w-hoch"></dd>
-    <dt>Stand der Seite</dt><dd>2</dd></dl></section>
+    <dt>Stand der Seite</dt><dd>3</dd></dl></section>
   <section class="hoch"><h2>Zum Scrollen</h2><p>Bleibt der Kopf oben stehen, wenn du nach unten scrollst?</p></section>
 </main>
 <div id="mess" style="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"></div>
