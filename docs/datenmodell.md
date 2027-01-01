@@ -149,7 +149,7 @@ Regeln:
 | Feld | Bedeutung |
 |---|---|
 | `art` | `workout`, `schnelleintrag` oder `gtg` (Grease the Groove) |
-| `gtg_beendet_am` | nur bei `gtg`, optional: Zeitpunkt von „Für heute beenden“. Fehlt es, läuft der Tag bis Mitternacht. Seit Schemaversion 5. |
+| `gtg_beendet_am` | nur bei `gtg`, optional: Zeitpunkt von „GtG beenden“. Fehlt es, läuft der Tag bis Mitternacht. Seit Schemaversion 5. |
 | `status` | `laufend` oder `fertig`. Nur ein Workout kann `laufend` sein, höchstens eins gleichzeitig. |
 | `datum` | Kalendertag (Abschnitt 4), beim Abschluss und beim Bearbeiten änderbar |
 | `startzeit` | Zeitpunkt „Starten“ (nur Workout) |
@@ -190,10 +190,10 @@ Regeln:
 
 - **Start:** Schalter „Grease the Groove“ im Schnelleintrag, nur bei Übungen mit Wiederholungen, nur für heute. Satzgröße (und ggf. Gewicht) kommen vom letzten Mal und sind änderbar: vom letzten Satz eines Grease-the-Groove-Tags dieser Übung, sonst vom letzten Satz überhaupt (ergänzt 28.11.2026). Der Start wird **nur auf dem Gerät** gemerkt (je Übung: Tag, Satzgröße, Gewicht, Uhrzeit). Ein Eintrag entsteht erst mit dem ersten Satz.
 - **Gespeichert:** ein Eintrag je Tag mit `art` = `gtg`, `status` = `fertig`, einem Block `klassisch` mit einer oder mehreren Übungen (31.12.2026). Jeder Satz ist ein abgehakter Durchgang mit `abgehakt_am`. **Kein `dauer_s`,** damit der Tag nicht in die Trainingsdauer eingeht.
-- **Startseite:** Solange der Tag läuft, zeigt sie eine Karte („Push-ups heute: 3 Sätze · 30 Wdh“) mit einem großen Knopf, der die Wiederholungen des letzten Satzes trägt („+12“), beim ersten Satz die Satzgröße aus dem Start. Daneben „andere Zahl“: öffnet die Zifferntastatur mit der letzten Zahl, danach zeigt der große Knopf die neue Zahl. Die Meldung „Satz 4 gespeichert · Rückgängig“ fängt Fehltipps ab. Der beschriftete Link „Sätze bearbeiten“ öffnet die Bearbeiten-Ansicht.
+- **Startseite:** Solange der Tag läuft, zeigt sie eine Karte („Push-ups heute: 3 Sätze · 30 Wdh“) mit einem großen Knopf, der die Wiederholungen des letzten Satzes trägt („+12“), beim ersten Satz die Satzgröße aus dem Start. Daneben „+ …“ (andere Zahl): öffnet die Zifferntastatur mit der letzten Zahl, danach zeigt der große Knopf die neue Zahl. Die Meldung „Satz 4 gespeichert · Rückgängig“ fängt Fehltipps ab. Der beschriftete Link „Bearbeiten“ öffnet die Bearbeiten-Ansicht.
 - **Keine eigene Vorgabe:** Der Knopf leitet seine Zahl aus dem letzten Durchgang ab.
-- **Ende:** um Mitternacht, ohne Schreibvorgang, oder vorher mit **„Für heute beenden“** (31.12.2026). Das beendet alle Übungen: Die Karte verschwindet, die Sätze bleiben, gestartete Übungen ohne Satz entfallen. Ein neuer Start am selben Tag sammelt im selben Eintrag weiter, dann stehen auch die bisherigen Übungen wieder auf der Karte. Ein Grease-the-Groove-Tag läuft, solange `art` = `gtg`, `datum` = heute und `gtg_beendet_am` leer ist. Danach steht im Verlauf „Grease the Groove · Push-ups · 8 Sätze · 80 Wdh“.
-- **Mehrere Übungen gleichzeitig** (Micha, 31.12.2026; vorher eine). Alle stehen untereinander auf derselben Karte, immer nach Namen sortiert (damit keine Zeile unter dem Finger springt), jede mit eigenem Plus-Knopf und „Andere Zahl“. Dazu kommt eine Übung über „+ Übung“ auf der Karte oder über den Schalter im Schnelleintrag. Eine Übung, die schon läuft, lässt sich nicht noch einmal starten. Im Verlauf steht eine Zeile: bei zwei Übungen „Grease the Groove · Push-ups, Squats · 5 Sätze“, ab drei „Grease the Groove · 3 Übungen · 9 Sätze“.
+- **Ende:** um Mitternacht, ohne Schreibvorgang, oder vorher mit **„GtG beenden“** (31.12.2026). Das beendet alle Übungen: Die Karte verschwindet, die Sätze bleiben, gestartete Übungen ohne Satz entfallen. Ein neuer Start am selben Tag sammelt im selben Eintrag weiter, dann stehen auch die bisherigen Übungen wieder auf der Karte. Ein Grease-the-Groove-Tag läuft, solange `art` = `gtg`, `datum` = heute und `gtg_beendet_am` leer ist. Danach steht im Verlauf „Grease the Groove“, darunter „Push-ups · 8 Sätze · 80 Wdh“.
+- **Mehrere Übungen gleichzeitig** (Micha, 31.12.2026; vorher eine). Alle stehen untereinander auf derselben Karte, immer nach Namen sortiert (damit keine Zeile unter dem Finger springt), jede mit eigenem Plus-Knopf und „+ …“. Dazu kommt eine Übung über „+ Übung“ auf der Karte oder über den Schalter im Schnelleintrag. Eine Übung, die schon läuft, lässt sich nicht noch einmal starten. Im Verlauf steht eine Zeile: „Grease the Groove“, darunter bei zwei Übungen „Push-ups, Squats · 5 Sätze“, ab drei „3 Übungen · 9 Sätze“.
 - Die Wiederholungen zählen normal in Übung und Trainingsart. Im Wochenüberblick zählt der Tag als ein Eintrag.
 
 ### Stoppuhr (Workout)
@@ -422,7 +422,8 @@ Die Blockdauer dient in Version 0 nur der Anzeige.
 
 In der App heißt die Startseite „Übersicht“ (Micha, 01.01.2027). In diesem Dokument und in den Feldnamen (`auf_startseite`, `startseite_wert`) bleibt „Startseite“.
 
-- **Grease-the-Groove-Karte** ganz oben, falls ein Tag läuft. Sie kann neben der Karte eines laufenden Workouts stehen.
+- **Grease-the-Groove-Karte** ganz oben, falls ein Tag läuft. Läuft gleichzeitig ein Workout, steht dessen Dauer darüber im Kopf.
+- **Wochenleiste** (Design E, 01.01.2027): Montag bis Sonntag der laufenden Woche. Ein Tag ist markiert, wenn es an ihm mindestens einen Eintrag mit `status` = `fertig` gibt, mehrere Einträge ergeben einen Punkt. Ein laufendes Workout zählt erst nach dem Speichern. Nur Anzeige, nicht antippbar. Wird berechnet, nicht gespeichert.
 - **Wochenüberblick** (Montag bis Sonntag, nach `datum`), drei Kacheln:
   - *Einträge:* Workout, Schnelleintrag und Grease-the-Groove-Tag zählen je 1.
   - *Trainingsdauer:* Summe `dauer_s`, unter 1 Stunde „45 Min“, ab 1 Stunde „1:30 Std.“.
@@ -434,7 +435,7 @@ In der App heißt die Startseite „Übersicht“ (Micha, 01.01.2027). In diesem
 
 ### Verlaufsliste
 
-Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `startzeit`, sonst nach `erstellt_am`, jeweils **neueste zuerst** (festgelegt 28.11.2026). „Zuletzt“ auf der Startseite sind die ersten drei dieser Liste. Ohne Filter und Suche. Jede Zeile antippbar: Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht, ein Schnelleintrag das Schnelleintrag-Formular.
+Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `startzeit`, sonst nach `erstellt_am`, jeweils **neueste zuerst** (festgelegt 28.11.2026). „Zuletzt“ auf der Startseite sind die ersten drei dieser Liste. Ohne Filter und Suche. Jede Zeile zeigt oben den Namen, darunter Tag und Werte, darunter die Notiz. Ein Workout ohne Namen zeigt oben seine Übungen. Jede Zeile antippbar: Workout und Grease-the-Groove-Tag öffnen die Bearbeiten-Ansicht, ein Schnelleintrag das Schnelleintrag-Formular.
 
 ### Summentabelle
 
@@ -471,7 +472,7 @@ Nach `datum` sortiert, gegliedert nach Monaten, innerhalb eines Tages nach `star
 
 ### Anzeige und Verwaltung
 
-- **Startseite:** unauffällige Zeile „Alles gesichert“. Bei offenen Änderungen z. B. „3 Einträge noch nicht gesichert · kein Netz“. Deutlicher Hinweis erst, wenn Änderungen länger als 24 Stunden offen sind oder die Anmeldung fehlt. Kein Export-Datum.
+- **Startseite:** nur ein Hinweis, wenn etwas offen ist (Design E, 01.01.2027); „Alles gesichert“ steht im Reiter „Sicherung“. Bei offenen Änderungen z. B. „3 Einträge noch nicht gesichert · kein Netz“. Deutlicher Hinweis erst, wenn Änderungen länger als 24 Stunden offen sind oder die Anmeldung fehlt. Kein Export-Datum.
 - **Reiter „Sicherung“ in der Verwaltung:** angemeldet als, Abmelden, Stand der Spiegelung, „JSON herunterladen“, „Wiederherstellen“.
 - **Abmelden** nur, wenn alles gesichert ist. Sonst Hinweis auf offene Änderungen.
 - **Dauerhafter Speicher** wird beim Start angefordert. Warnung nur, wenn er fehlt und gleichzeitig etwas ungesichert ist.
@@ -542,7 +543,7 @@ Morgens gelaufen, nachmittags nachgetragen: Schnelleintrag → Laufen → 6,2 km
 
 ### Beispiel 4: Grease the Groove
 
-Morgens Schnelleintrag → Push-up → Schalter „Grease the Groove“, Satzgröße 10 → „Grease the Groove starten“. Die Karte erscheint, noch kein Eintrag. Um 8:10 Tipp auf „+10“ → Eintrag entsteht mit einem Durchgang. Um 9:15 „andere Zahl“ → 12. Ab dann zeigt der Knopf „+12“. Bis zum Abend 8 Sätze, 86 Wdh. Um Mitternacht endet der Tag. Im Verlauf: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“. Keine Trainingsdauer, im Wochenüberblick ein Eintrag.
+Morgens Schnelleintrag → Push-up → Schalter „Grease the Groove“, Satzgröße 10 → „Grease the Groove starten“. Die Karte erscheint, noch kein Eintrag. Um 8:10 Tipp auf „+10“ → Eintrag entsteht mit einem Durchgang. Um 9:15 „+ …“ → 12. Ab dann zeigt der Knopf „+12“. Bis zum Abend 8 Sätze, 86 Wdh. Um Mitternacht endet der Tag. Im Verlauf: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“. Keine Trainingsdauer, im Wochenüberblick ein Eintrag.
 
 ### Beispiel 5: Laufen bekommt eine zweite Übung
 

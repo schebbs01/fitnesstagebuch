@@ -103,3 +103,17 @@ test("Blättern: Monat und Jahr, nicht in die Zukunft, zurück bis zum ersten Ei
 test("Trainingsdauer: unter einer Stunde in Minuten, ab dann in Stunden", () => {
   assert.deepEqual([0, 45 * 60, 3599, 5400, 52200].map((s) => Object.values(a.trainingsdauerTeile(s)).join(" ")), ["0 Min", "45 Min", "1:00 Std.", "1:30 Std.", "14:30 Std."]);
 });
+
+test("Wochenleiste: ein Tag zählt ab einem fertigen Eintrag, ein laufendes Workout nicht, auch über den Jahreswechsel", () => {
+  const es = [
+    e("2026-12-27", []), e("2026-12-28", []), e("2026-12-28", [], { art: "schnelleintrag" }), e("2026-12-30", [], { art: "gtg" }),
+    e("2027-01-01", [], { status: "laufend" }), e("2027-01-04", []),
+  ];
+  const w = a.wochentage(es, "2027-01-01");
+  assert.deepEqual(w.map((t) => `${t.name} ${t.tag}${t.trainiert ? " •" : ""}`), ["Mo 28 •", "Di 29", "Mi 30 •", "Do 31", "Heute 1", "Sa 2", "So 3"]);
+  assert.deepEqual(w.filter((t) => t.heute).map((t) => t.datum), ["2027-01-01"]);
+  assert.deepEqual([w[0].datum, w[6].datum], ["2026-12-28", "2027-01-03"]);
+  assert.equal(a.wochentage([...es, e("2027-01-01", [])], "2027-01-01")[4].trainiert, true);
+  assert.ok(a.wochentage([], "2027-03-28").every((t) => !t.trainiert)); // Woche der Zeitumstellung
+  assert.deepEqual(a.wochentage([], "2027-03-28").map((t) => t.tag), [22, 23, 24, 25, 26, 27, 28]);
+});

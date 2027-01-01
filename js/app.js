@@ -46,7 +46,7 @@ const st = {
   gi: null,                   // Läufe aus Garmin: { phase, name, gelesen, uebung_id, trotzdem, fehler, kopieAngelegt }
   schnell: null,              // offener Schnelleintrag (siehe „Schnelleintrag“)
   bearb: null,                // Bearbeiten-Ansicht: { entwurf, felder, menue, loeschFrage }
-  gtgAndere: null,            // Feld „Andere Zahl“ auf der Karte: { wert }
+  gtgAndere: null,            // Feld für eine andere Zahl auf der Karte („+ …“): { uebung_id, wert }
   start: null,                // Bildschirm „Workout starten“: gewähltes Workout aus dem Verlauf, abgewählte Blöcke
   workout: null,              // laufende Ansicht, nur Bedienzustand (siehe „Laufendes Workout“); das Workout selbst steht im Bestand
   fokus: null,                // Feld, das nach dem nächsten Zeichnen den Fokus bekommt
@@ -280,38 +280,49 @@ function vAnmeldung() {
   <div class="spacer"></div>`;
 }
 
-function sicherungsZeile() {
+/** Hinweis zur Sicherung auf der Übersicht, nur wenn etwas offen ist. Der volle Stand steht unter „Verwalten“, „Sicherung“. */
+function sicherungsHinweis() {
   const s = aktuellerStand();
-  return `<p class="backup ${s.stufe}"><span class="dot"></span>${esc(s.text)}</p>`;
+  return s.stufe === "ok" ? "" : `<p class="backup ${s.stufe}">${s.stufe === "warnung" ? SYM.achtung : SYM.wolke}<span>${esc(s.text)}</span></p>`;
 }
 
 function vHeute() {
+  const konto = NUR_KONTO ? (kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto") : st.nutzer.email === TESTKONTO ? "Testkonto" : "";
+  const hinweis = schemaHinweis(), gtg = gtgKarte();
+  const lw = st.geladen.has("eintraege") ? laufendes() : null;
+  // Liegt die Karte „Grease the Groove“ ganz oben, ragt sie ein Stück in den grünen Kopf.
   return `
-  ${seitenKopf("Übersicht", { gross: true, rechts: `<p>${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : st.nutzer.email === TESTKONTO ? " · Testkonto" : ""}</p>` })}
-  ${schemaHinweis()}
-  ${gtgKarte()}
+  ${seitenKopf("Übersicht", { gross: true, rechts: `<p>${esc(datumLang(new Date()))}${konto ? `<br>${konto}` : ""}</p>` })}
+  ${lw ? vHeuteUhr(lw) : gtg && !hinweis ? `<div class="kopfrest tief"></div>` : ""}
+  ${hinweis}
+  ${lw && !wo.istBeendet(lw) ? vVergessen(lw) : ""}
+  ${gtg}
   ${vWoche()}
-  <section class="sec"><div class="eyebrow">Zuletzt</div>
+  <section class="block-liste zuletzt"><div class="lkopf"><h2>Zuletzt</h2></div>
     ${vZuletzt()}
-    ${sicherungsZeile()}</section>
+    ${sicherungsHinweis()}</section>
   <div class="spacer"></div>
   <p class="fuss">Fassung ${esc(APP_VERSION)} · Schemaversion ${SCHEMA_VERSION}</p>
   <div class="actions">${heuteKnoepfe()}</div>`;
 }
 
-/** Knöpfe unten auf der Startseite: läuft ein Workout, dessen Karte mit „Fortsetzen“, sonst „Workout starten“. */
+/** Läuft ein Training, steht seine Dauer groß im grünen Kopf der Übersicht. Dieser Teil scrollt mit, die Titelzeile bleibt stehen. */
+function vHeuteUhr(lw) {
+  const beendet = wo.istBeendet(lw), pause = !beendet && wo.istPausiert(lw);
+  return `<div class="kopfrest uhrgross"><span>${beendet ? "Training beendet, noch nicht gespeichert" : pause ? "Training pausiert" : "Training läuft"}</span>
+    <b${beendet ? "" : " data-uhr"}>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b>
+    <span>Start ${esc(uhrzeit(lw.startzeit))} Uhr${pause ? ` · Pause <span data-pause>${esc(ein.dauerText(wo.pauseLaeuftSek(lw)))}</span>` : ""}</span></div>`;
+}
+
+/** Knöpfe unten auf der Übersicht: links „Schnelleintrag“, rechts der nächste Schritt mit dem Workout. */
 function heuteKnoepfe() {
   const bereit = darfSchreiben() && st.geladen.has("uebungen") && st.geladen.has("eintraege");
   const schnell = `<button class="btn big secondary" data-a="schnellOeffnen" ${bereit ? "" : "disabled"}>Schnelleintrag</button>`;
   const lw = st.geladen.has("eintraege") ? laufendes() : null;
   if (lw) {
-    if (wo.istBeendet(lw)) return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">Training beendet, noch nicht gespeichert</span>
-      <b>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Abschließen</span></button>${schnell}`;
-    const vg = vVergessen(lw);
-    if (vg) return vg + schnell;
-    const p = wo.istPausiert(lw);
-    return `<button class="laeuft" data-a="workoutFortsetzen"><span class="stack"><span class="eyebrow">${p ? "Training pausiert" : "Training läuft"}</span>
-      <b data-uhr>${esc(ein.dauerText(wo.laufzeitSek(lw)))}</b></span><span class="btn primary">Fortsetzen</span></button>${schnell}`;
+    // „Vergessen zu stoppen?“ hat eigene Knöpfe, erst die Antwort führt weiter.
+    if (!wo.istBeendet(lw) && vergessen(lw)) return schnell;
+    return `<div class="row2">${schnell}<button class="btn big primary" data-a="workoutFortsetzen">${wo.istBeendet(lw) ? "Abschließen" : "Fortsetzen"}</button></div>`;
   }
   const ew = st.nutzer ? entwurf() : null;
   if (ew) {
@@ -342,17 +353,17 @@ const nameVon = (id) => anzeigeName(uebungMit(id));
 
 function verlaufZeile(e) {
   const tag = verlauf.tagText(e.datum, heute(), gestern());
-  const sub = e.notiz ? `${tag} · ${e.notiz}` : tag;
+  const { titel, werte } = verlauf.zeilenTeile(e, nameVon);
   return `<button class="zeile" data-a="eintragOeffnen" data-id="${esc(e.id)}">
-    <span class="stack"><b>${esc(verlauf.zeilenText(e, nameVon))}</b><span class="sub">${esc(sub)}</span></span>
-    <span class="go">Bearbeiten</span></button>`;
+    <span class="stack"><b>${esc(titel)}</b><span class="sub">${esc([tag, werte].filter(Boolean).join(" · "))}</span>${e.notiz ? `<span class="sub">${esc(e.notiz)}</span>` : ""}</span>
+    <span class="go">${SYM.stift}Bearbeiten</span></button>`;
 }
 
 function vZuletzt() {
   if (!st.geladen.has("eintraege") || !st.geladen.has("uebungen")) return `<p class="small">Lädt …</p>`;
   const liste = verlauf.zuletzt(st.bestand.eintraege);
-  if (!liste.length) return `<p class="small">Noch keine Einträge.</p>`;
-  return `<div class="zeilen">${liste.map(verlaufZeile).join("")}</div>`;
+  if (!liste.length) return `<div class="nochleer">${KALENDER}<b>Noch keine Einträge.</b><span class="lbl">Starte ein Workout oder trage eine einzelne Übung als Schnelleintrag ein.</span></div>`;
+  return liste.map(verlaufZeile).join("");
 }
 
 // ---------- Wochenüberblick und Auswertung (Datenmodell, Abschnitt 12; Etappe D, Teilschritt 1) ----------
@@ -368,7 +379,10 @@ function kachelTeile(k) {
 }
 
 function vWoche() {
-  const w = summenGeladen() ? aw.wochenueberblick(st.bestand, heute()) : null;
+  const w = summenGeladen() ? aw.wochenueberblick(st.bestand, heute()) : null, { von, bis } = aw.wocheVon(heute());
+  // Solange noch geladen wird, stehen die Tage schon da, nur ohne Punkte. So springt nichts.
+  const tage = aw.wochentage(w ? st.bestand.eintraege : [], heute()).map((t) =>
+    `<div class="${[t.trainiert && "da", t.heute && "jetzt"].filter(Boolean).join(" ")}"><small>${t.name}</small>${t.tag}<i></i>${t.trainiert ? `<span class="vh">trainiert</span>` : ""}</div>`).join("");
   const kachel = (zahl, einheit, name) => `<div><b>${esc(zahl)}${einheit ? `<small>${esc(einheit)}</small>` : ""}</b><span>${esc(name)}</span></div>`;
   let kacheln = `<p class="small">Lädt …</p>`;
   if (w) {
@@ -376,7 +390,8 @@ function vWoche() {
     kacheln = kachel(String(w.anzahl), "", w.anzahl === 1 ? "Eintrag" : "Einträge") + kachel(t.zahl, t.einheit, "Trainingsdauer") +
       (w.kachel ? kachel(...kachelTeile(w.kachel), w.kachel.name) : "");
   }
-  return `<section class="sec"><span class="eyebrow">Diese Woche</span>
+  return `<section class="karte wochenkarte"><div class="kartenkopf"><h2>Diese Woche</h2><span class="lbl">${esc(verlauf.spanneKurz(von, bis))}</span></div>
+    <div class="tage" role="group" aria-label="Trainingstage dieser Woche">${tage}</div>
     <div class="woche">${kacheln}</div></section>`;
 }
 
@@ -550,20 +565,20 @@ function gtgKarte() {
   const g = gtgLage(), aus = darfSchreiben() ? "" : "disabled";
   if (!g.zeilen.length) return "";
   const zeile = ({ uebung_id: id, start }) => {
-    const u = uebungMit(id), k = ein.gtgKnopf(g.e, start, id), kid = `data-id="${esc(id)}"`;
-    const kg = k?.gewicht_kg != null ? ` <small>${esc(ein.zahlText(k.gewicht_kg))} kg</small>` : "";
-    const unten = st.gtgAndere?.uebung_id === id
-      ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${(ein.gtgUebung(g.e, id) || u)?.je_seite ? " je Seite" : ""}</span>
+    const u = uebungMit(id), k = ein.gtgKnopf(g.e, start, id), kid = `data-id="${esc(id)}"`, name = esc(anzeigeName(u));
+    const kg = k?.gewicht_kg != null ? `<small>${esc(ein.zahlText(k.gewicht_kg))} kg</small>` : "";
+    const offen = st.gtgAndere?.uebung_id === id;
+    const knoepfe = offen ? "" : `<button class="gplus andere" data-a="gtgAndere" ${kid} aria-label="${name}: andere Zahl eintragen" ${aus}>+ …</button>
+      ${k ? `<button class="gplus" data-a="gtgPlus" ${kid} aria-label="${name}: Satz mit ${k.wiederholungen} Wiederholungen speichern" ${aus}>+${k.wiederholungen}${kg}</button>` : ""}`;
+    const feld = offen ? `<div class="gandere"><label class="feld"><span class="lbl">Wiederholungen${(ein.gtgUebung(g.e, id) || u)?.je_seite ? " je Seite" : ""}</span>
         <input class="textin zahl" id="gtg-zahl" data-b="gtgZahl" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(st.gtgAndere.wert)}"></label>
-        <div class="gbtns"><button class="btn big primary" data-a="gtgZahlSpeichern">Satz speichern</button><button class="btn big secondary" data-a="gtgZahlAbbrechen">Abbrechen</button></div></div>`
-      : `<div class="gbtns">${k ? `<button class="btn big primary gplus" data-a="gtgPlus" ${kid} aria-label="${esc(anzeigeName(u))}: Satz mit ${k.wiederholungen} Wiederholungen speichern" ${aus}>+${k.wiederholungen}${kg}</button>` : ""}
-        <button class="btn big secondary" data-a="gtgAndere" ${kid} aria-label="${esc(anzeigeName(u))}: andere Zahl" ${aus}>Andere Zahl</button></div>`;
-    return `<div class="gzeile"><div class="gsum"><b>${esc(anzeigeName(u))}</b><span>${esc(ein.gtgZusammenfassung(g.e, id))}</span></div>${unten}</div>`;
+        <div class="row2"><button class="btn big secondary" data-a="gtgZahlAbbrechen">Abbrechen</button><button class="btn big primary" data-a="gtgZahlSpeichern">Satz speichern</button></div></div>` : "";
+    return `<div class="gzeile"><div class="gsum"><b>${name}</b><span>${esc(ein.gtgZusammenfassung(g.e, id))}</span></div>${knoepfe}${feld}</div>`;
   };
   return `<section class="karte gtg" aria-label="Grease the Groove">
-    <div class="gtop"><span class="eyebrow">Grease the Groove</span>${g.e ? `<button class="link" data-a="gtgBearbeiten">Sätze bearbeiten</button>` : ""}</div>
+    <div class="kartenkopf"><h2>Grease the Groove</h2>${g.e ? leise("gtgBearbeiten", "", "stift", "Bearbeiten", { vorlesen: "Grease the Groove bearbeiten" }) : ""}</div>
     ${g.zeilen.map(zeile).join("")}
-    <div class="gbtns"><button class="link" data-a="gtgUebungDazu" ${aus}>+ Übung</button><button class="link" data-a="gtgBeenden" ${aus}>Für heute beenden</button></div>
+    <div class="wbfuss">${leise("gtgUebungDazu", "", "plus", "Übung", { vorlesen: "Übung hinzufügen", mehr: aus })}${leise("gtgBeenden", "", "haken", "GtG beenden", { vorlesen: "Grease the Groove für heute beenden", mehr: aus })}</div>
   </section>`;
 }
 
@@ -594,7 +609,7 @@ function gtgSatz(uebungId, wiederholungen, gewicht_kg) {
 const gtgKnopfFuer = (id) => { const g = gtgLage(), z = g.zeilen.find((x) => x.uebung_id === id); return z ? ein.gtgKnopf(g.e, z.start, id) : null; };
 const GTG_ZU_ENDE = "Grease the Groove läuft nicht mehr. Starte es über „Schnelleintrag“ neu.";
 
-/** „Für heute beenden“: Karte weg, Sätze bleiben. Gestartete Übungen ohne Satz entfallen. */
+/** „GtG beenden“: Karte weg, Sätze bleiben. Gestartete Übungen ohne Satz entfallen. */
 function gtgBeenden() {
   if (!darfSchreiben()) return melde("In diesem Konto speichert die App nichts.");
   const { e, starts } = gtgLage(), id = e?.id;
@@ -663,7 +678,7 @@ function waehleSchnellUebung(id) {
   if (!s.nurGtg && !(uebungMit(id)?.messgroessen || []).includes("wiederholungen")) s.gtg = false;
   // Beim Bearbeiten bleiben die getippten Werte stehen, soweit die neue Übung die Messgröße hat.
   if (!s.bearbeitet) s.felder = felderFuer(id, s.gtg ? "gtg" : "schnelleintrag");
-  if (!s.bearbeitet) s.getippt = false;
+  if (!s.bearbeitet) { s.getippt = false; s.eigene = {}; }
 }
 
 /** Messgrößen, die im Schnelleintrag als Feld erscheinen. Grease the Groove: nur Satzgröße und Gewicht. */
@@ -704,8 +719,8 @@ function schnellTreffer() {
   return ids.map((id) => {
     const u = uebungMit(id);
     const sub = stamm.istVersteckt(u, st.bestand) ? "eigenständige Trainingsart" : taName(u.trainingsart_id);
-    return `<button class="zeile" data-a="qWahl" data-id="${esc(id)}"><span class="stack"><b>${esc(anzeigeName(u))}</b><span class="sub">${esc(sub)}</span></span><span class="go">Wählen</span></button>`;
-  }).join("") + archiv.map(archivZeile).join("") + (gleich ? "" : `<button class="zeile neu" data-a="qNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b></span><span class="go">Anlegen</span></button>`);
+    return `<button class="zeile" data-a="qWahl" data-id="${esc(id)}"><span class="stack"><b>${esc(anzeigeName(u))}</b><span class="sub">${esc(sub)}</span></span>${gewaehltText(id === s.uebung_id)}</button>`;
+  }).join("") + archiv.map(archivZeile).join("") + (gleich ? "" : `<button class="zeile neu" data-a="qNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b></span><span class="go">${SYM.plus}Anlegen</span></button>`);
 }
 
 function vSchnell() {
@@ -723,7 +738,7 @@ function vSchnell() {
   const jeSeite = !!(gespeichert && gespeichert.uebung_id === s.uebung_id ? gespeichert : u)?.je_seite;
   const name = (k) => k === "wiederholungen" ? (s.gtg ? "Satzgröße" : "Wiederholungen") + (jeSeite ? " je Seite" : "")
     : k === "dauer_s" ? "Dauer" + (jeSeite ? " je Seite" : "") : stamm.MESSGROESSE_NAME[k];
-  const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
+  const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld${s.bearbeitet || s.eigene?.[k] ? " da" : ""}"><span class="lbl">${esc(name(k))}</span><span class="in">
       <input id="q-${k}" data-b="qWert" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
   const gtgMoeglich = u && !s.nurGtg && u.messgroessen.includes("wiederholungen") && !s.bearbeitet;
   const lage = gtgLage(), laeuft = !!u && gtgLaeuftMit(u.id);
@@ -732,35 +747,34 @@ function vSchnell() {
     : lage.e?.gtg_beendet_am ? "Heute schon beendet. Mit dem Start sammelst du weiter."
     : andere ? `Kommt auf der Übersicht zu ${andere} dazu.`
     : "Einzelne Sätze über den Tag verteilt";
-  const p = pruefeSchnell();
+  const p = pruefeSchnell(), loeschbar = s.bearbeitet && !s.loeschFrage;
   // Speichern steht direkt unter den Zahlenfeldern und bleibt so auch bei offener Zifferntastatur sichtbar
   // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
   return `
-  ${seitenKopf(s.nurGtg ? "Übung dazunehmen" : s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag", { knopf: ["schnellAbbrechen", "Abbrechen"] })}
-  <div class="feld"><span class="lbl">Übung</span>
-    ${kacheln ? `<div class="kacheln">${kacheln}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
-    <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
-    <div class="zeilen" id="q-treffer">${schnellTreffer()}</div></div>
-  ${u ? `<div class="grossfelder">${mg.map(feld).join("")}</div>
+  ${seitenKopf(s.nurGtg ? "Weitere Übung" : s.bearbeitet ? "Eintrag bearbeiten" : "Schnelleintrag", { knopf: ["schnellAbbrechen", "Abbrechen"] })}
+  <section class="karte uebungswahl">
+    ${kacheln ? `<div class="kacheln" role="group" aria-label="Übung">${kacheln}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
+    <label class="suchfeld">${SYM.lupe}<input id="q-suche" data-b="qSuche" aria-label="Andere suchen oder neu anlegen" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}"></label>
+    <div class="treffer" id="q-treffer">${schnellTreffer()}</div></section>
+  ${u ? `<section class="karte vorgaben schnellwerte"><div class="grossfelder">${mg.map(feld).join("")}</div>
     ${mg.includes("distanz_m") && mg.includes("dauer_s") ? `<p class="tempo" id="q-tempo">${tempoHtml()}</p>` : ""}
     <p class="fehler" id="q-fehler">${esc(p.fehler || "")}</p>
-    <button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.nurGtg ? "Dazunehmen" : s.gtg ? "Grease the Groove starten" : "Speichern"}</button>
-    ${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span>${tagWahl("qTag", s.tag)}
+    <div class="speicherzeile">${loeschbar ? leise("qLoeschFrage", "", "weg", "Löschen", { warn: true, vorlesen: "Schnelleintrag löschen", mehr: darfSchreiben() ? "" : "disabled" }) : ""}
+      <button class="btn big primary" id="q-speichern" data-a="schnellSpeichern" ${p.ok && darfSchreiben() ? "" : "disabled"}>${s.nurGtg ? "Dazunehmen" : s.gtg ? "Grease the Groove starten" : "Speichern"}</button></div></section>` : loeschbar ? leise("qLoeschFrage", "", "weg", "Schnelleintrag löschen", { warn: true, mehr: darfSchreiben() ? "" : "disabled" }) : ""}
+  ${s.bearbeitet && s.loeschFrage ? `<div class="hinweis frage"><span>Diesen Schnelleintrag wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
+    <div class="zeilen"><button class="btn danger" data-a="qLoeschen">Löschen</button><button class="btn secondary" data-a="qLoeschNein">Behalten</button></div></div>` : ""}
+  ${u && (!s.gtg || gtgMoeglich) ? `<section class="karte wann">${s.gtg ? "" : `<div class="feld"><span class="lbl">Wann?</span>${tagWahl("qTag", s.tag)}
       ${s.tag === "anders" ? `<input class="textin" type="date" id="q-datum" data-b="qDatum" max="${heute()}" value="${esc(s.datum)}">` : ""}</div>
       ${s.notizOffen || s.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="q-notiz" data-b="qNotiz" rows="2">${esc(s.notiz)}</textarea></label>`
-        : `<button class="link" data-a="qNotiz">+ Notiz</button>`}`}
-    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Grease the Groove", gtgText, laeuft && !s.gtg) : ""}` : ""}
-  ${s.bearbeitet ? (s.loeschFrage
-    ? `<div class="hinweis"><span>Diesen Schnelleintrag wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
-        <div class="zeilen"><button class="btn danger" data-a="qLoeschen">Löschen</button><button class="btn secondary" data-a="qLoeschNein">Behalten</button></div></div>`
-    : `<button class="link warn" data-a="qLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Schnelleintrag löschen</button>`) : ""}
+        : plusLink("qNotiz", "", "Notiz")}`}
+    ${gtgMoeglich ? schalter("qGtg", s.gtg, "Grease the Groove", gtgText, laeuft && !s.gtg) : ""}</section>` : ""}
   <div class="spacer"></div>`;
 }
 
 function tempoHtml() {
   const { werte } = ein.werteAusFeldern(["distanz_m", "dauer_s"], st.schnell.felder);
   const t = ein.tempoText(werte.dauer_s, werte.distanz_m);
-  return `<span class="lbl">Tempo</span> <b>${t ? `${esc(t)}</b> min/km` : "–</b>"}`;
+  return `<span>Tempo</span><span><b>${t ? `${esc(t)}</b> min/km` : "–</b>"}</span>`;
 }
 
 /** Erneuert beim Tippen nur Tempo, Fehlertext und den Speichern-Knopf. */
@@ -785,7 +799,7 @@ function speichereSchnell() {
     zurueck();
     return melde(`Grease the Groove mit ${anzeigeName(u)}. Ein Tipp auf „+${start.satzgroesse}“ speichert einen Satz.`, { dauer: 6000, knopf: "Rückgängig", aktion: () => {
       const jetzt = gtgLage();
-      if (ein.gtgUebung(jetzt.e, start.uebung_id)?.durchgaenge.some((d) => d.abgehakt_am > zeit)) return melde("Es gibt schon einen Satz. Ändern geht über „Sätze bearbeiten“.");
+      if (ein.gtgUebung(jetzt.e, start.uebung_id)?.durchgaenge.some((d) => d.abgehakt_am > zeit)) return melde("Es gibt schon einen Satz. Ändern geht über „Bearbeiten“ auf der Karte.");
       merkeGtgStarts(g.starts);
       if (g.e?.gtg_beendet_am && jetzt.e && !jetzt.e.gtg_beendet_am) schreibe(ein.planeGtgBeenden(jetzt.e, { zeit: sp.jetzt() }).schreiben);
       zeichne();
@@ -890,7 +904,7 @@ function pruefeBearbeiten() {
     }
   }
   const uebrig = entwurf.bloecke.some((bl) => bl.uebungen.some((x) => x.durchgaenge.some((d) => d.abgehakt_am)));
-  if (!uebrig) return { entwurf, fehler: "Kein abgehakter Satz übrig. Zum Entfernen unten „Löschen“ nehmen." };
+  if (!uebrig) return { entwurf, fehler: "Kein abgehakter Satz übrig. Zum Entfernen unten „Tag löschen“ nehmen." };
   return { entwurf, fehler: "" };
 }
 
@@ -908,6 +922,8 @@ const SYM = {
   warm: sym('<path d="M12 3.5c.5 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5 .3 1.8 1 2.5 1.8 3C11.5 9.5 10.5 6.5 12 3.5z"/>'),
   minus: sym('<path d="M5 12h14"/>', 2.2),
   rechts: sym('<path d="M9 5l7 7-7 7"/>', 2.2),
+  wolke: sym('<path d="M7 18.5h10a4 4 0 0 0 .6-7.9A6 6 0 0 0 6.2 9.8 4.4 4.4 0 0 0 7 18.5z"/>'),
+  achtung: sym('<path d="M12 4L21 19.5H3zM12 10v4.5M12 17v.1"/>'),
   kreis: sym('<circle cx="12" cy="12" r="8"/>'),
   lupe: sym('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
   menue: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>`,
@@ -958,32 +974,32 @@ function vBearbeiten() {
   const b = st.bearb, e = b.entwurf;
   const gtg = e.art === "gtg";
   const tagText = datumLang(new Date(e.datum + "T12:00"));
-  const tagNotiz = gtg ? `<div class="feld"><span class="lbl">Tag ändern</span>${tagWahl("bTag", b.tagWahl)}
+  const tagNotiz = gtg ? `<section class="karte wann"><div class="feld"><span class="lbl">Tag ändern</span>${tagWahl("bTag", b.tagWahl)}
       ${b.tagWahl === "anders" ? `<input class="textin" type="date" id="b-datum" data-b="bDatum" max="${heute()}" value="${esc(b.datum)}">` : ""}</div>
     ${b.notizOffen || e.notiz ? `<label class="feld"><span class="lbl">Notiz</span><textarea class="textin notiz" id="b-notiz" data-b="bNotiz" rows="2">${esc(e.notiz || "")}</textarea></label>`
-      : `<button class="link" data-a="bNotizAuf">+ Notiz</button>`}` : "";
-  const bloecke = e.bloecke.map((bl) => `<article class="karte block">${bl.uebungen.map((x) => {
+      : plusLink("bNotizAuf", "", "Notiz")}</section>` : "";
+  const bloecke = e.bloecke.map((bl) => bl.uebungen.map((x) => {
     const u = uebungMit(x.uebung_id);
     const mg = bearbMessgroessen(x);
     let nr = 0;
-    return `<div class="wuebung">${satzKopf(esc(anzeigeName(u)) + jeSeiteText(x), x.durchgaenge.length ? mg : [])}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
-      <div class="wbfuss">${plusLink("bPlusSatz", x.id, "Satz")}</div></div>`;
-  }).join("")}</article>`).join("");
+    return `<article class="karte block einzeln">${satzKopf(esc(anzeigeName(u)) + jeSeiteText(x), x.durchgaenge.length ? mg : [])}${x.durchgaenge.map((d) => vSatzZeile(d, d.aufwaermsatz ? 0 : ++nr, mg, { felder: b.felder, menue: b.menue, p: "b" })).join("")}
+      <div class="wbfuss">${plusLink("bPlusSatz", x.id, "Satz")}</div></article>`;
+  }).join("")).join("");
   const p = pruefeBearbeiten();
-  const loeschen = b.loeschFrage
-    ? `<div class="hinweis"><span>${gtg ? "Diesen Grease-the-Groove-Tag" : "Diesen Eintrag"} wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
-        <div class="zeilen"><button class="btn danger" data-a="bLoeschen">Löschen</button><button class="btn secondary" data-a="bLoeschNein">Behalten</button></div></div>`
-    : `<button class="link warn" data-a="bLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>${gtg ? "Tag löschen" : "Eintrag löschen"}</button>`;
+  const frage = b.loeschFrage
+    ? `<div class="hinweis frage"><span>${gtg ? "Diesen Grease-the-Groove-Tag" : "Diesen Eintrag"} wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
+        <div class="zeilen"><button class="btn danger" data-a="bLoeschen">Löschen</button><button class="btn secondary" data-a="bLoeschNein">Behalten</button></div></div>` : "";
+  const heuteText = gtg && e.datum === heute() ? (e.gtg_beendet_am ? ". Für heute beendet." : ". Der Tag endet automatisch um Mitternacht.") : "";
   return `
-  ${seitenKopf(gtg ? "Grease the Groove" : "Eintrag bearbeiten", { knopf: ["bAbbrechen", "Abbrechen"] })}
-  <p class="small">${esc(tagText)}${gtg && e.datum === heute() ? (e.gtg_beendet_am ? ". Für heute beendet." : ". Der Tag endet automatisch um Mitternacht.") : ""}</p>
+  ${seitenKopf(gtg ? "Grease the Groove" : "Eintrag bearbeiten", { knopf: ["bAbbrechen", "Abbrechen"], unter: `<span>${esc(tagText + heuteText)}</span>` })}
   ${bloecke}
   <p class="small" id="b-offen">${esc(ein.offeneZeilenText(e))}</p>
   ${tagNotiz}
   <p class="fehler" id="b-fehler">${esc(p.fehler)}</p>
-  ${loeschen}
+  ${frage}
   <div class="spacer"></div>
-  <div class="actions"><button class="btn big primary" id="b-speichern" data-a="bSpeichern" ${!p.fehler && darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
+  <div class="actions quer">${b.loeschFrage ? "" : leise("bLoeschFrage", "", "weg", gtg ? "Tag löschen" : "Eintrag löschen", { warn: true, mehr: darfSchreiben() ? "" : "disabled" })}
+    <button class="btn big primary" id="b-speichern" data-a="bSpeichern" ${!p.fehler && darfSchreiben() ? "" : "disabled"}>Speichern</button></div>`;
 }
 
 function aktualisiereBearbeiten() {
@@ -1499,6 +1515,7 @@ function vMeine() {
   ${st.geladen.has("eintraege") ? vStartAktionen(bereit) : ""}`;
 }
 
+const KALENDER = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h16M7.5 3.5v3M16.5 3.5v3M5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5z"/><path d="M9 14.5l2.2 2.2L15.5 12.5"/></svg>`;
 const BLATT = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16.5" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>`;
 
 function vMeineListe() {
@@ -2781,7 +2798,7 @@ function zeichneFormRest() {
  */
 function zeichneHintergrund() {
   if (st.ansicht === "formular") { zeichneFormRest(); return; }
-  // Wird gerade in ein Feld getippt (Schnelleintrag, Bearbeiten, „Andere Zahl“), bleibt alles stehen.
+  // Wird gerade in ein Feld getippt (Schnelleintrag, Bearbeiten, „+ …“), bleibt alles stehen.
   // Die Werte liegen ohnehin im Zustand; beim nächsten Antippen eines Knopfs wird neu gezeichnet.
   const fokus = document.activeElement;
   if (fokus && fokus !== document.body && $("app").contains(fokus) && fokus.matches("input, textarea, select")) return;
@@ -2964,7 +2981,7 @@ const aktionen = {
   qGtg: () => {
     const s = st.schnell;
     s.gtg = !s.gtg;
-    if (!s.getippt) s.felder = felderFuer(s.uebung_id, s.gtg ? "gtg" : "schnelleintrag");
+    if (!s.getippt) { s.felder = felderFuer(s.uebung_id, s.gtg ? "gtg" : "schnelleintrag"); s.eigene = {}; }
   },
   qNotiz: () => { st.schnell.notizOffen = true; st.fokus = "q-notiz"; },
   schnellSpeichern: speichereSchnell,
@@ -3103,6 +3120,8 @@ document.addEventListener("input", (ev) => {
       if (k === "dauer_s") { s.felder.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(s.felder.dauer_ziffern); }
       else s.felder[EINGABE[k].feld] = el.value;
       s.getippt = true;
+      (s.eigene ||= {})[k] = true; // vorbefüllt ist grau, getippt dunkel
+      el.closest("label")?.classList.add("da");
     }
     if (b === "qSuche") { s.suche = el.value; $("q-treffer").innerHTML = schnellTreffer(); }
     if (b === "qDatum") s.datum = el.value;

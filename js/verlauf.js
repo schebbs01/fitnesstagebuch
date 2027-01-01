@@ -52,28 +52,32 @@ export function tagText(datum, heute, gestern) {
   return `${wt}, ${d}. ${MONATE_KURZ[m - 1]}${jahr}`;
 }
 
+/** „28. Dez. – 3. Jan.“, im selben Monat „11. – 17. Jan.“. Ohne Jahr, für die laufende Woche. */
+export function spanneKurz(von, bis) {
+  const [, m1, d1] = von.split("-").map(Number), [, m2, d2] = bis.split("-").map(Number);
+  return `${d1}.${m1 === m2 ? "" : ` ${MONATE_KURZ[m1 - 1]}`} – ${d2}. ${MONATE_KURZ[m2 - 1]}`;
+}
+
 /**
- * Text einer Zeile in Verlauf und „Zuletzt“.
+ * Text einer Zeile in Verlauf und „Zuletzt“: oben der Name, darunter (nach dem Tag) die Werte.
  * `name(uebung_id)` liefert den angezeigten Namen der Übung (die versteckte Übung heißt wie ihre Trainingsart).
- * - Grease the Groove: „Grease the Groove · Push-ups · 8 Sätze · 86 Wdh“, bei mehreren Übungen „… · Push-ups, Squats · 5 Sätze“
- * - Schnelleintrag: „Push-ups · 50 Wdh“ bzw. „Laufen · 6,2 km · 36:10“
- * - Workout: „Kettlebell A · 3 Übungen · 45:00“ (ohne Namen „Training“)
+ * - Grease the Groove: „Push-ups · 8 Sätze · 86 Wdh“, bei zwei Übungen „Push-ups, Squats · 5 Sätze“, ab drei „3 Übungen · 9 Sätze“
+ * - Schnelleintrag: „Push-ups“, darunter „50 Wdh“
+ * - Workout: „Kettlebell A“, darunter „3 Übungen · 45:00“. Ohne Namen sagen die Übungen, welches Training es war.
+ * @returns {{ titel: string, werte: string }}
  */
-export function zeilenText(e, name) {
+export function zeilenTeile(e, name) {
   const bloecke = e.bloecke || [];
-  const erste = bloecke[0]?.uebungen?.[0];
   if (e.art === "gtg") {
     const xs = bloecke[0]?.uebungen || []; // ab drei Übungen nur ihre Zahl, sonst wird die Zeile zu lang
-    return `Grease the Groove · ${xs.length > 2 ? `${xs.length} Übungen` : xs.map((x) => name(x.uebung_id)).join(", ")} · ${gtgZusammenfassung(e)}`;
+    return { titel: "Grease the Groove", werte: `${xs.length > 2 ? `${xs.length} Übungen` : xs.map((x) => name(x.uebung_id)).join(", ")} · ${gtgZusammenfassung(e)}` };
   }
   if (e.art === "schnelleintrag") {
-    if (!erste) return "Schnelleintrag ohne Übung";
-    const w = werteText(erste?.durchgaenge?.[0]?.werte || {}, !!erste?.je_seite);
-    return [name(erste?.uebung_id), w].filter(Boolean).join(" · ");
+    const erste = bloecke[0]?.uebungen?.[0];
+    if (!erste) return { titel: "Schnelleintrag ohne Übung", werte: "" };
+    return { titel: name(erste.uebung_id), werte: werteText(erste.durchgaenge?.[0]?.werte || {}, !!erste.je_seite) };
   }
-  const ids = new Set();
-  for (const b of bloecke) for (const x of b.uebungen || []) ids.add(x.uebung_id);
-  const teile = [e.name || "Training", `${ids.size} ${ids.size === 1 ? "Übung" : "Übungen"}`];
-  if (e.dauer_s != null) teile.push(dauerText(e.dauer_s));
-  return teile.join(" · ");
+  const ids = [...new Set(bloecke.flatMap((b) => (b.uebungen || []).map((x) => x.uebung_id)))];
+  const zahl = ids.length ? `${ids.length} ${ids.length === 1 ? "Übung" : "Übungen"}` : "ohne Übungen";
+  return { titel: e.name || ids.map(name).join(", ") || "Training", werte: [zahl, e.dauer_s != null && dauerText(e.dauer_s)].filter(Boolean).join(" · ") };
 }

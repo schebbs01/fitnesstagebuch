@@ -15,6 +15,9 @@ const gtg = (id, datum, erstellt, wdh) => ({
     durchgaenge: wdh.map((w, i) => ({ id: `d${id}-${i}`, werte: { wiederholungen: w }, abgehakt_am: erstellt })) }] }],
 });
 
+/** Beide Zeilen zusammen: oben | unten. */
+const zeile = (e, n) => { const t = v.zeilenTeile(e, n); return [t.titel, t.werte].filter(Boolean).join(" | "); };
+
 test("Verlauf: neueste zuerst nach Datum, innerhalb des Tages nach Startzeit, sonst Erstellung", () => {
   const liste = [
     schnell("a", "2026-11-27", "2026-11-28T08:00:00.000Z", "u-push", { wiederholungen: 50 }), // nachgetragen, Tag zählt
@@ -66,24 +69,30 @@ test("Tagestext: Heute, Gestern, sonst Wochentag und Datum, fremdes Jahr mit Jah
 });
 
 test("Zeilentext Grease the Groove: Sätze und Wiederholungen", () => {
-  assert.equal(v.zeilenText(gtg("g", "2026-11-26", "t", [10, 10, 12, 10, 12, 10, 12, 10]), name), "Grease the Groove · Push-ups · 8 Sätze · 86 Wdh");
+  assert.equal(zeile(gtg("g", "2026-11-26", "t", [10, 10, 12, 10, 12, 10, 12, 10]), name), "Grease the Groove | Push-ups · 8 Sätze · 86 Wdh");
   const zwei = gtg("g", "2026-11-26", "t", [10, 12]);
   zwei.bloecke[0].uebungen.push({ ...zwei.bloecke[0].uebungen[0] });
-  assert.equal(v.zeilenText(zwei, name), "Grease the Groove · Push-ups, Push-ups · 4 Sätze");
+  assert.equal(zeile(zwei, name), "Grease the Groove | Push-ups, Push-ups · 4 Sätze");
   zwei.bloecke[0].uebungen.push({ ...zwei.bloecke[0].uebungen[0] });
-  assert.equal(v.zeilenText(zwei, name), "Grease the Groove · 3 Übungen · 6 Sätze");
+  assert.equal(zeile(zwei, name), "Grease the Groove | 3 Übungen · 6 Sätze");
 });
 
 test("Zeilentext Schnelleintrag: Übung und Werte, je Seite und Lauf", () => {
-  assert.equal(v.zeilenText(schnell("a", "2026-11-28", "t", "u-push", { wiederholungen: 50 }), name), "Push-ups · 50 Wdh");
-  assert.equal(v.zeilenText(schnell("b", "2026-11-28", "t", "u-lauf", { distanz_m: 6200, dauer_s: 2170 }), name), "Laufen · 6,2 km · 36:10");
-  assert.equal(v.zeilenText(schnell("c", "2026-11-28", "t", "u-getup", { gewicht_kg: 16, wiederholungen: 5 }, true), name), "Turkish Get-up · 16 kg · 5 Wdh je Seite");
-  assert.equal(v.zeilenText({ id: "leer", art: "schnelleintrag", datum: "2026-11-27", bloecke: [] }, name), "Schnelleintrag ohne Übung");
+  assert.equal(zeile(schnell("a", "2026-11-28", "t", "u-push", { wiederholungen: 50 }), name), "Push-ups | 50 Wdh");
+  assert.equal(zeile(schnell("b", "2026-11-28", "t", "u-lauf", { distanz_m: 6200, dauer_s: 2170 }), name), "Laufen | 6,2 km · 36:10");
+  assert.equal(zeile(schnell("c", "2026-11-28", "t", "u-getup", { gewicht_kg: 16, wiederholungen: 5 }, true), name), "Turkish Get-up | 16 kg · 5 Wdh je Seite");
+  assert.equal(zeile({ id: "leer", art: "schnelleintrag", datum: "2026-11-27", bloecke: [] }, name), "Schnelleintrag ohne Übung");
 });
 
 test("Zeilentext Workout: Name, Zahl der Übungen, Trainingsdauer", () => {
   const w = { id: "w", art: "workout", status: "fertig", datum: "2026-11-28", name: "Kettlebell A", dauer_s: 2700,
     bloecke: [{ uebungen: [{ uebung_id: "u-push" }, { uebung_id: "u-getup" }] }, { uebungen: [{ uebung_id: "u-push" }] }] };
-  assert.equal(v.zeilenText(w, name), "Kettlebell A · 2 Übungen · 45:00");
-  assert.equal(v.zeilenText({ ...w, name: undefined, dauer_s: undefined }, name), "Training · 2 Übungen");
+  assert.equal(zeile(w, name), "Kettlebell A | 2 Übungen · 45:00");
+  assert.equal(zeile({ ...w, name: undefined, dauer_s: undefined }, name), "Push-ups, Turkish Get-up | 2 Übungen");
+  assert.equal(zeile({ ...w, name: undefined, bloecke: [] }, name), "Training | ohne Übungen · 45:00");
+});
+
+test("Spanne der Woche ohne Jahr", () => {
+  assert.equal(v.spanneKurz("2026-12-28", "2027-01-03"), "28. Dez. – 3. Jan.");
+  assert.equal(v.spanneKurz("2027-01-11", "2027-01-17"), "11. – 17. Jan.");
 });

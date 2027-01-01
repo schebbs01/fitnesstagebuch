@@ -66,7 +66,8 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.25.0 und 0.25.1 am iPhone geprüft (Micha, 01.01.2027): passt,** der Schleier bei „Training beenden“ ist weg.
 - **Design E, Schritt 3, Runde Training vorbereiten gebaut und veröffentlicht (01.01.2027), Fassung 0.26.0:** „Workout starten“, „Meine Workouts“, „Neuer Block“, „Übung wählen“, Sätze und Werte, Vorgaben, dazu das Datum als „Di, 29. Dez.“. Im Browser mit dem Testkonto hell und dunkel geprüft. Begründungen im Protokoll (Bau, 01.01.2027).
 - **0.26.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
-- **Nächster Schritt:** Design E, Schritt 3, Runde „Übersicht und Eintragen“ (Entwürfe 01 bis 03 und 15 bis 17).
+- **Design E, Schritt 3, Runde Übersicht und Eintragen gebaut und veröffentlicht (01.01.2027), Fassung 0.27.0:** Übersicht mit Wochenleiste, Karte „Grease the Groove“, großer Dauer beim laufenden Training und Sicherungshinweis nur bei Bedarf; Schnelleintrag und „Grease the Groove“ bearbeiten in Karten. Im Browser mit dem Testkonto geprüft. Begründungen im Protokoll (Bau, 01.01.2027).
+- **Nächster Schritt:** Micha prüft 0.27.0 am iPhone. Danach Design E, Schritt 3, Runde „Nachsehen und pflegen“ (Entwürfe 18 bis 22).
 - **Ganz zum Schluss von Design E (Micha, 01.01.2027):** das App-Symbol an das neue Aussehen anpassen.
 
 ## Einstieg

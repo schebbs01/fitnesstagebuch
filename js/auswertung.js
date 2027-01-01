@@ -17,6 +17,21 @@ export function wocheVon(datum) {
   return { von, bis: text(d) };
 }
 
+/**
+ * Wochenleiste der Übersicht: Montag bis Sonntag der Woche, in der `heute` liegt. `trainiert`: mindestens ein fertiger
+ * Eintrag an diesem Tag, gezählt wie die Kachel „Einträge“. Ein laufendes Workout zählt erst nach dem Speichern.
+ * @returns {{ datum: string, name: string, tag: number, heute: boolean, trainiert: boolean }[]}
+ */
+export function wochentage(eintraege, heute) {
+  const { von, bis } = wocheVon(heute), tage = new Set(zwischen(eintraege, von, bis).map((e) => e.datum));
+  return ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((kurz, i) => {
+    const d = new Date(von + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + i);
+    const datum = text(d);
+    return { datum, name: datum === heute ? "Heute" : kurz, tag: d.getUTCDate(), heute: datum === heute, trainiert: tage.has(datum) };
+  });
+}
+
 /** Fertige Einträge mit `datum` von … bis (beide eingeschlossen). */
 const zwischen = (eintraege, von, bis) => eintraege.filter((e) => e.status === "fertig" && e.datum >= von && e.datum <= bis);
 const trainingsdauer = (eintraege) => eintraege.reduce((s, e) => s + (e.dauer_s || 0), 0);

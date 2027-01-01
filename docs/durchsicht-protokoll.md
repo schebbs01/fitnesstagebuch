@@ -774,6 +774,20 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Geprüft** im Browser mit dem Testkonto, hell und dunkel, dabei ein Testtraining gestartet, gespeichert und wieder gelöscht. Den leeren Zustand von „Meine Workouts“ nur nachgestellt, weil im Testkonto Workouts gespeichert sind.
 - **0.26.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 
+### 01.01.2027, Design E, Schritt 3, Runde Übersicht und Eintragen (Fassung 0.27.0, veröffentlicht am 01.01.2027)
+
+- **Umgebaut nach den Entwürfen 01 bis 03 und 15 bis 17:** Übersicht (auch mit laufendem Training und ohne Einträge), Schnelleintrag, „Grease the Groove“ bearbeiten. Abläufe, Rechenregeln und Daten sind unverändert.
+- **Wie freigegeben:** Wochenleiste (mit automatischem Test); „+ …“, „GtG beenden“ und „Bearbeiten“ auf der Karte; Hinweis zur Sicherung nur, wenn etwas offen ist; in Listen oben der Name, darunter Tag und Werte, dann die Notiz. Trainings ohne Namen zeigen ihre Übungen. Die Listen gelten auch im Verlauf, sein Aussehen folgt mit der nächsten Runde.
+- **Ohne Rückfrage festgelegt:**
+  - Die große Dauer beim laufenden Training scrollt mit, die Titelzeile klebt (wie bei „Training beenden“). In der Pause steht die Pausenzeit neben der Startzeit, nach „Fertig“ heißt der Knopf „Abschließen“.
+  - „Vergessen zu stoppen?“ steht oben unter der Dauer statt unten bei den Knöpfen. Wie bisher führt erst die Antwort weiter.
+  - Das angelegte Workout bleibt als grüne Leiste über den Knöpfen, damit „Öffnen“ ohne Scrollen zu erreichen ist.
+  - Im Schnelleintrag bleibt „Speichern“ direkt unter den Zahlen (28.11.2026). Beim Bearbeiten steht „Löschen“ links daneben, die Rückfrage darunter.
+  - Titel gekürzt, damit sie in eine Zeile passen: „Weitere Übung“ (vorher „Übung dazunehmen“), „Eintrag bearbeiten“ (vorher „Schnelleintrag bearbeiten“).
+  - Ein Feld, in dem gerade getippt wird, ist weiß mit kräftigem Rahmen. Gilt auch bei Sätzen, Vorgaben und Ergebnis.
+- **Geprüft** im Browser mit dem Testkonto: Grease the Groove mit drei Übungen, Schnelleintrag anlegen, ändern, löschen, Training laufend, pausiert, beendet und angelegt. Ohne Netz erscheint der Hinweis und verschwindet danach. Nur nachgestellt: die leere Übersicht, der graue Hinweis mit Wolke und der Ablauf von 24 Stunden. Alle Testdaten wieder gelöscht.
+- **Nur am iPhone zu klären:** ob „Speichern“ über der echten Zifferntastatur ganz zu sehen ist. Gerechnet sind es bei 812 px Höhe und einer zweizeiligen Übung nur rund 1 px Abstand, sonst etwa 7 px. Mit Fehlertext oder drei Werten rutscht der Knopf darunter.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.
