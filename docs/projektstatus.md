@@ -77,7 +77,7 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **App-Symbol neu (01.01.2027), Fassung 0.30.0:** Figur im Liegestütz, dunkelgrün auf hellem Grün (Micha). Damit ist Design E fertig gebaut. Begründungen im Protokoll (Bau, 01.01.2027).
 - **0.30.0 am iPhone:** neues Symbol im Teilen-Menü, beim Ablegen aber nicht. In 0.30.1 heißen die Bilder anders, die Anmeldeseite zeigt die Fassung (01.01.2027).
 - **0.30.1 am iPhone:** Aus Firefox abgelegt erscheint nur ein „F“, das ist ein bekannter Fehler in Firefox (Protokoll, Bau, 01.01.2027).
-- **Nächster Schritt:** Micha legt die App am iPhone über Safari neu auf den Home-Bildschirm und prüft das Symbol. Danach ist Design E abgenommen.
+- **Über Safari abgelegt stimmt das Symbol (Micha, 01.01.2027). Design E ist abgeschlossen.**
 
 ## Einstieg
 
