@@ -78,6 +78,8 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.30.0 am iPhone:** neues Symbol im Teilen-Menü, beim Ablegen aber nicht. In 0.30.1 heißen die Bilder anders, die Anmeldeseite zeigt die Fassung (01.01.2027).
 - **0.30.1 am iPhone:** Aus Firefox abgelegt erscheint nur ein „F“, das ist ein bekannter Fehler in Firefox (Protokoll, Bau, 01.01.2027).
 - **Über Safari abgelegt stimmt das Symbol (Micha, 01.01.2027). Design E ist abgeschlossen.**
+- **Etappen C und D abgenommen, Version 0 ist fertig (Micha, 01.01.2027), Fassung 0.30.1.**
+- **Nächster Schritt:** Micha trainiert einige Wochen im echten Konto und sammelt, was hakt. Keine neuen Funktionen bis dahin, Fehler haben Vorrang. Danach prüfen: Grenzwerte der Stoppuhr, Frage „Als Workout speichern?“, was wirklich fehlt.
 
 ## Einstieg
 
@@ -112,8 +114,8 @@ Version 0 in vier Etappen. Jede ist am iPhone ausprobierbar und wird dort abgeno
 |---|---|---|---|
 | **A Fundament und Einzelerfassung** | Anmeldung, Spiegelung, Schemaversion mit Kopie vor Schemaänderung, Sicherungszeile, Reiter „Sicherung“ mit Export und Wiederherstellen; Trainingsarten und Übungen (inkl. zweite Übung einer eigenständigen Trainingsart); Schnelleintrag; Grease the Groove; einfache Startseite; Verlaufsliste mit Bearbeiten und Löschen | Testkonto | abgenommen (28.11.2026, Fassung 0.5.0) |
 | **B Training erfassen** | zuerst: App nach Verlust des Datenbankzugangs im Hintergrund wieder lauffähig (gebaut, 0.5.1); laufendes Workout, Stoppuhr, „Vergessen zu stoppen“, Formate, Ablauf, Satzmenü, Abhaken mit Uhrzeit, Blockdauer, Abschluss, Bearbeiten, Start aus dem Verlauf | danach **echte Nutzung** im echten Konto | abgenommen (31.12.2026, Fassung 0.23.0) |
-| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.12.0) |
-| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | Zuschnitt entschieden (22.12.2026), gebaut und am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.15.0) |
+| **C Vorlagen** | „Für später speichern“ (Workout anlegen schon in B, 0.6.1), „Meine Workouts“, Anpassen, Werte vom letzten Durchlauf, Frage nach dem Abschluss, Vorlage löschen (aus D vorgezogen) | echtes Konto | abgenommen (01.01.2027), am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.12.0) |
+| **D Auswertung und Verwaltung** | Wochenüberblick, Summentabelle Monat/Jahr, vollständige Verwaltung mit Lösch- und Archivregeln | echtes Konto | abgenommen (01.01.2027), am iPhone im Testkonto geprüft (22.12.2026, Fassung 0.15.0) |
 
 Rechenregeln (Aufwärmsatz, je Seite, nicht abgehakt, Summen) laufen ab Etappe A als automatische Tests mit.
 
