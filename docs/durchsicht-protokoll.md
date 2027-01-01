@@ -819,6 +819,11 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - „Speichern“ ist beim Anlegen eines Workouts nur so breit wie nötig, „Starten“ bekommt den Platz.
 - **0.29.1 am iPhone geprüft (Micha, 01.01.2027):** Das Datumsfeld passt. **Geändert in 0.29.2:** Die drei Knöpfe bei „Workout anlegen“ sind gleich breit (Micha). Damit es überall gleich aussieht, gilt das für alle Zeilen mit „Löschen“ oder „Verwerfen“ neben dem grünen Knopf.
 - **0.29.2 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
+- **App-Symbol, Fassung 0.30.0 (Micha, 01.01.2027):** Figur im Liegestütz statt „FT“ auf Blau.
+  - Haken, Kettlebell und Kalender verworfen: Es soll etwas Sportliches sein, aber allgemeiner als ein Gerät. Liegestütz statt Laufen oder Langhantel, weil er ohne Gerät auskommt.
+  - Dunkelgrün auf hellem Grün, weil das auf hellem und dunklem Hintergrund auffällt.
+  - Selbst gezeichnet. Haltung und Proportionen richten sich nach einem Bild von Micha, das wahrscheinlich einer Bildagentur gehört. Deshalb ist es keine Kopie.
+  - Die Zeichnung liegt in `docs/referenz/app-symbol/app-symbol.svg`. Daraus sind die drei Bilddateien erzeugt, ohne runde Ecken, denn die schneidet das iPhone selbst.
 
 ## Parkplatz
 
