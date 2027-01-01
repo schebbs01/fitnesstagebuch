@@ -1207,9 +1207,9 @@ function vWAbschluss(e) {
     ? `<div class="hinweis"><span>Training verwerfen? Alle Blöcke und Sätze dieses Trainings gehen verloren. Das lässt sich nicht rückgängig machen.</span>
         <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>` : "";
   return `
-  <header class="bar ende"><div class="oben"><h1>Training beenden</h1></div>
+  <header class="bar ende"><div class="oben"><h1>Training beenden</h1></div></header>
     <div class="dauer"><label><span>Trainingsdauer</span>
-      <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></label>${vPausenzeit(e)}</div></header>
+      <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></label>${vPausenzeit(e)}</div>
   ${schemaHinweis()}
   ${warnung}
   <div class="karte angabe"><input class="textin" id="ab-name" data-b="wAbName" placeholder="Name (optional)" aria-label="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(a.name)}">

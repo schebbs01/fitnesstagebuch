@@ -752,8 +752,10 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Im Wechsel richtet sich die Überschrift der Runde nach den Zeilen, zu denen sie am häufigsten passt, mit automatischem Test. Passt eine Zeile nicht, steht die Einheit am Feld. Bei Zeiten steht keine, der Doppelpunkt zeigt es schon.
   - Hat ein Block einen Namen, steht er groß und das Format klein darüber.
   - Die Rundenzahl im Ergebnis ist grau, solange sie nur vorbefüllt ist, und wird beim Tippen dunkel.
-  - Der Kopf von „Training beenden“ scrollt mit. Er hat keinen Knopf und wäre fest zu hoch.
+  - Bei „Training beenden“ klebt nur die Titelzeile, die große Dauer scrollt mit.
   - In der Pause steht die Pausenzeit anstelle der Startzeit, danach darunter.
+
+- **0.25.0 am iPhone geprüft (Micha, 01.01.2027): passt alles,** bis auf den Schleier am oberen Rand bei „Training beenden“. Vermutete Ursache: Das iPhone färbt den oberen Streifen nur nach einem klebenden Kopf, dieser scrollte als einziger mit. In **Fassung 0.25.1** klebt die Titelzeile auch dort. **Für alle weiteren Bildschirme gilt: Der Kopf klebt immer.**
 
 ## Parkplatz
 
