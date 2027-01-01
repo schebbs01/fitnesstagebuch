@@ -772,6 +772,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Ein einzelnes Feld bleibt halb so breit wie die Karte. Beim Intervall stehen Arbeit und Pause nebeneinander, Runden darüber.
   - Die Schreibweise der Werte bleibt „3 × 24 kg · 15 Wdh“. Der Entwurf zeigt „3 × 24 kg × 15“, das sind Beispiele.
 - **Geprüft** im Browser mit dem Testkonto, hell und dunkel, dabei ein Testtraining gestartet, gespeichert und wieder gelöscht. Den leeren Zustand von „Meine Workouts“ nur nachgestellt, weil im Testkonto Workouts gespeichert sind.
+- **0.26.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 
 ## Parkplatz
 
