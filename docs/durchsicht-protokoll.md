@@ -800,6 +800,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Die Auswahl „Alle Trainingsarten“ hat 16 statt 14 px Schrift, sonst vergrößert das iPhone beim Antippen die Seite. Dafür ist sie etwas breiter als das Suchfeld.
   - Ohne Trainingsdauer steht „In diesem Zeitraum keine Trainingsdauer erfasst.“, weil daneben trotzdem Einträge stehen können (z. B. Grease the Groove).
   - Schalter tragen eingeschaltet ein Häkchen, auch im Schnelleintrag.
+- **Test angepasst:** Der Auswahlpfeil steckt als Bild direkt im Stil („data:“). Der Test, ob der Service Worker alle Dateien vorhält, übergeht solche Bilder, echte Dateien prüft er weiter.
 - **Geprüft** im Browser mit dem Testkonto, hell und dunkel: alle vier Zeiträume, Balken antippen, Sprung zurück an dieselbe Stelle, Namen tippen mit Hinweis auf ähnliche Übungen, „Einseitige Übung“ mit Frage nach bisherigen Einträgen, „Zweite Übung“, Archiv. Beim Prüfen wurde nichts gespeichert oder gelöscht. Nur nachgestellt: leerer Verlauf und sehr lange Zahlen im Kopf.
 
 ## Parkplatz

@@ -322,6 +322,7 @@ table.vergleich td.anders { color: var(--warn); font-weight: 600; }
 .form-rest { display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .form-oben { display: flex; flex-direction: column; gap: 12px; }
 .form-oben:empty { display: none; }
+.form-oben .zeile.archiv { min-height: 0; padding: 0; }
 .karte .toggle { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .karte .wahl[aria-pressed="false"] { background: var(--surface-2); box-shadow: none; }
 .karte .chip[aria-pressed="false"] { background: var(--surface-2); box-shadow: none; }
