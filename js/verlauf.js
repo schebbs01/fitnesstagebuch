@@ -4,6 +4,7 @@
 import { gtgZusammenfassung, werteText, dauerText } from "./eintrag.js";
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const MONATE_KURZ = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
 const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
 /** Zeitpunkt innerhalb eines Tages: `startzeit`, sonst `erstellt_am`. */
@@ -41,14 +42,14 @@ export function nachMonaten(eintraege) {
   return gruppen;
 }
 
-/** „Heute“, „Gestern“ oder „Do, 26.11.“ (mit Jahr, wenn es nicht das Jahr von heute ist). */
+/** „Heute“, „Gestern“ oder „Do, 26. Nov.“ (mit Jahr, wenn es nicht das Jahr von heute ist). */
 export function tagText(datum, heute, gestern) {
   if (datum === heute) return "Heute";
   if (datum === gestern) return "Gestern";
   const [y, m, d] = datum.split("-").map(Number);
   const wt = WOCHENTAGE[new Date(y, m - 1, d).getDay()];
-  const jahr = heute && heute.slice(0, 4) !== String(y) ? String(y) : "";
-  return `${wt}, ${d}.${m}.${jahr}`;
+  const jahr = heute && heute.slice(0, 4) !== String(y) ? ` ${y}` : "";
+  return `${wt}, ${d}. ${MONATE_KURZ[m - 1]}${jahr}`;
 }
 
 /**

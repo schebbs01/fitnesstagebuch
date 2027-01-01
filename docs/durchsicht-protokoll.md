@@ -757,6 +757,22 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 
 - **0.25.0 am iPhone geprüft (Micha, 01.01.2027): passt alles,** bis auf den Schleier am oberen Rand bei „Training beenden“. Vermutete Ursache: Das iPhone färbt den oberen Streifen nur nach einem klebenden Kopf, dieser scrollte als einziger mit. In **Fassung 0.25.1** klebt die Titelzeile auch dort. **Für alle weiteren Bildschirme gilt: Der Kopf klebt immer.**
 
+### 01.01.2027, Design E, Schritt 3, Runde Training vorbereiten (Fassung 0.26.0, veröffentlicht am 01.01.2027)
+
+- **0.25.1 am iPhone geprüft (Micha): Der Schleier bei „Training beenden“ ist weg.**
+- **Umgebaut nach den Entwürfen 04 bis 11:** „Workout starten“, „Meine Workouts“ (auch leer), „Neuer Block“, „Übung wählen“, Sätze und Werte, Vorgaben. Auswahlzeilen stehen in einer Karte, die Beschriftung steht im Feld, „Zuletzt …“ im Kopf. Abläufe, Rechenregeln und Daten sind unverändert.
+- **Wie freigegeben:** Das gewählte Workout klappt an seinem Platz auf, die Reihenfolge bleibt. Bei „Training wiederholen“ steht oben der Name (ohne Namen die Übungen), darunter Tag, Zahl der Übungen und Dauer.
+- **Datum als „Di, 29. Dez.“,** mit Jahr, wenn es nicht das aktuelle ist. Gilt überall, wo bisher „Di, 29.12.“ stand, also auch in Übersicht, Verlauf und bei den Bestwerten.
+- **Ohne Rückfrage festgelegt:**
+  - Monate kurz: Jan., Feb., März, Apr., Mai, Juni, Juli, Aug., Sept., Okt., Nov., Dez.
+  - „Wählen“ mit Pfeil führt weiter, „Wählen“ mit Kreis wählt auf demselben Bildschirm aus.
+  - Viele verschiedene Sätze vom letzten Mal stehen unter dem Kopf statt darin, sonst würde der klebende Kopf zu hoch. Dort steht auch „Letzter Satz, noch kein Training mit dieser Übung.“
+  - Gibt es keine Werte vom letzten Mal, steht im Kopf „Neuer Block · Klassisch“, beim Ändern von Vorgaben „Vorgaben ändern“.
+  - Vorbefüllte Zahlen sind grau und werden beim Tippen dunkel. Leere Felder haben einen Rand statt einer Fläche. Beides wie in den Satzzeilen, auch bei den Stufen der Pyramide.
+  - Ein einzelnes Feld bleibt halb so breit wie die Karte. Beim Intervall stehen Arbeit und Pause nebeneinander, Runden darüber.
+  - Die Schreibweise der Werte bleibt „3 × 24 kg · 15 Wdh“. Der Entwurf zeigt „3 × 24 kg × 15“, das sind Beispiele.
+- **Geprüft** im Browser mit dem Testkonto, hell und dunkel, dabei ein Testtraining gestartet, gespeichert und wieder gelöscht. Den leeren Zustand von „Meine Workouts“ nur nachgestellt, weil im Testkonto Workouts gespeichert sind.
+
 ## Parkplatz
 
 - *Erledigt mit 0.19.0:* **Auswertung mit Balken** (22.12.2026, Micha): Der Verlauf je Übung als Liste ist unübersichtlich, die einzelnen Sätze sind nicht wichtig. Vorbild Apple Health: Balken über die Zeit, Zeitraum umschaltbar (Woche, Monat, 6 Monate, Jahr), oben eine große Zahl. Offen: was bei Übungen mit Gewicht gezeigt wird.

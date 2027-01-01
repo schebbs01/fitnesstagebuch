@@ -60,8 +60,9 @@ test("Verlauf nach Monaten gegliedert, auch über den Jahreswechsel", () => {
 test("Tagestext: Heute, Gestern, sonst Wochentag und Datum, fremdes Jahr mit Jahreszahl", () => {
   assert.equal(v.tagText("2026-11-28", "2026-11-28", "2026-11-27"), "Heute");
   assert.equal(v.tagText("2026-11-27", "2026-11-28", "2026-11-27"), "Gestern");
-  assert.equal(v.tagText("2026-11-26", "2026-11-28", "2026-11-27"), "Do, 26.11.");
-  assert.equal(v.tagText("2025-12-31", "2026-11-28", "2026-11-27"), "Mi, 31.12.2025");
+  assert.equal(v.tagText("2026-11-26", "2026-11-28", "2026-11-27"), "Do, 26. Nov.");
+  assert.equal(v.tagText("2025-12-31", "2026-11-28", "2026-11-27"), "Mi, 31. Dez. 2025");
+  assert.equal(v.tagText("2026-03-05", "2026-11-28", "2026-11-27"), "Do, 5. März"); // ohne Punkt, nicht abgekürzt
 });
 
 test("Zeilentext Grease the Groove: Sätze und Wiederholungen", () => {

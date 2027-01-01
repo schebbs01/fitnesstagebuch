@@ -203,6 +203,10 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .feld { display: flex; flex-direction: column; gap: 6px; }
 .textin { width: 100%; min-height: 42px; border: 0; border-radius: 11px; background: var(--surface); padding: 0 12px; font-size: 16px; }
+.suchfeld { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border-radius: 11px; background: var(--surface); color: var(--muted); }
+.suchfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.suchfeld svg { flex: none; width: 16px; height: 16px; }
+.suchfeld input { flex: 1; min-width: 0; width: 100%; height: 42px; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: 16px; }
 .textin:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .karte .textin, .hinweis .textin { background: var(--surface-2); }
 
@@ -212,7 +216,7 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .zeile b { font-weight: 500; }
 .zeile .stack { display: flex; flex-direction: column; min-width: 0; }
 .zeile .sub { font-size: 13px; color: var(--muted); }
-.zeile .go { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.zeile .go { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 
 /* Lange Namen und Aufzählungen: höchstens zwei Zeilen, damit die Liste ruhig bleibt. */
 .zeile .stack > b, .zeile .stack > .sub { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
@@ -224,6 +228,11 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .block-liste .zeile.unter { padding-left: 12px; }
 .block-liste .zeile small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .block-liste :focus-visible { outline-offset: -3px; }
+.block-liste > .small { padding: 14px 0; }
+.block-liste .lkopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 0 4px; }
+.block-liste .lkopf .lbl { flex: none; }
+.block-liste .lfuss { display: flex; padding: 8px 0; }
+.block-liste :is(.lkopf, .sblocks) + .zeile, .block-liste .lkopf + .small, .block-liste .lfuss { border-top: 1px solid var(--line); }
 .archivliste { margin-top: 4px; }
 .filter { display: flex; flex-direction: column; gap: 8px; }
 
@@ -431,15 +440,14 @@ input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
 .wblock > :is(.hinweis, .seg) { margin-top: 10px; }
 .wblock > .notiz { margin: 8px 0 6px; }
 .wuebung, .runde { display: flex; flex-direction: column; }
-.optionen { display: flex; flex-direction: column; gap: 8px; }
-.option { display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rahmen); text-align: left; width: 100%; }
-.option b { font-size: 16px; font-weight: 500; }
-.option span { font-size: 13px; color: var(--muted); }
+.zeile.option b { font-size: 16px; }
+.zeile.option .stack > .sub { display: block; }
 
 .stepper { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .stepper .lbl { font-size: 16px; font-weight: 500; color: var(--ink); }
 .stepper .ctl { display: flex; align-items: center; gap: 6px; }
-.stepper .ctl button { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rahmen); font-size: 22px; line-height: 1; }
+.stepper .ctl button { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; }
+.stepper .ctl button svg { width: 16px; height: 16px; }
 .stepper .ctl button::after { content: ""; position: absolute; inset: -5px; }
 .stepper .ctl button:disabled { background: none; color: var(--sperr); opacity: .6; }
 .stepper .ctl b { min-width: 52px; text-align: center; font-size: 30px; font-weight: 300; letter-spacing: -.03em; }
@@ -447,17 +455,29 @@ input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
 .hinweis ul { margin: 0; padding-left: 18px; }
 .hinweis.vergessen .zeilen { flex-direction: row; flex-wrap: wrap; }
 
-/* Start aus dem Verlauf, Blockdauer beim Bearbeiten */
-.zeile.swahl[aria-pressed="true"] { background: var(--tag); color: var(--tag-ink); }
-.zeile.swahl[aria-pressed="true"] :is(.sub, .go) { color: var(--tag-muted); }
-.sblocks { display: flex; flex-direction: column; gap: 6px; padding: 0 0 4px 12px; }
-.sblock { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rahmen); color: var(--ink); font-size: 15px; }
+/* Workout starten, Meine Workouts: Das gewählte Training klappt an seinem Platz auf, seine Zeile reicht bis an den Rand der Karte. */
+.startwege { display: flex; flex-direction: column; gap: 8px; }
+.startwege .row2 { grid-template-columns: 1fr 1.15fr; }
+.startwege .row2 .btn { padding: 6px 4px; font-size: 14px; }
+.startwege .small { padding: 0 4px 4px; }
+.block-liste .zeile.swahl { min-height: 58px; }
+.block-liste .zeile.swahl[aria-pressed="true"] { width: calc(100% + 28px); margin: 0 -14px; padding: 9px 14px; background: var(--tag); color: var(--tag-ink); border-top-color: transparent; }
+.zeile.swahl[aria-pressed="true"] .sub { color: var(--tag-muted); }
+.zeile.swahl[aria-pressed="true"] .go { color: var(--tag-ink); font-weight: 600; }
+.nochleer { align-items: center; gap: 4px; padding: 38px 36px; text-align: center; }
+.nochleer svg { margin-bottom: 8px; color: var(--muted); }
+.nochleer b { font-size: 16px; font-weight: 500; }
+.sblocks { display: flex; flex-direction: column; padding: 4px 0 12px; }
+.sblocks .small { padding-top: 2px; font-size: 13px; }
+.sblock { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 0; font-size: 15px; line-height: 24px; }
+.sblock + .sblock { border-top: 1px solid var(--line); }
 .sblock b { font-weight: 500; }
 .sblock .box { flex: none; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid var(--rand); color: transparent; display: grid; place-items: center; }
 .sblock .box svg { width: 15px; height: 15px; }
 .sblock[aria-pressed="true"] .box { background: var(--done); border-color: var(--done); color: var(--done-ink); }
 .sblock .inh { flex: 1; min-width: 0; }
-.sblock .ue { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 13px; color: var(--muted); }
+.sblock .ue { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.sblock .ue span:first-child { flex-shrink: .5; }
 .sblock .ue span:last-child { text-align: right; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row2 .btn.big { padding: 0 8px; }
@@ -506,18 +526,25 @@ input.bez:not(:placeholder-shown) { font-size: 20px; letter-spacing: -.02em; }
 .rahmen b { font-weight: 500; line-height: 1.3; }
 .rahmen .link { flex: none; }
 .ergebnis { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-.ergebnis .grossfelder { grid-template-columns: 1fr 1fr; }
-.ergebnis .grossfelder .link { justify-self: start; }
-.ergebnis .grossfeld { gap: 0; padding: 9px 12px 7px; border-radius: 12px; background: var(--surface-2); }
-.ergebnis .grossfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
-.ergebnis .grossfeld .in { background: none; box-shadow: none; padding: 0; }
-.ergebnis .grossfeld input { min-height: 42px; color: var(--muted); }
-.ergebnis .grossfeld.da input { color: var(--ink); font-weight: 400; }
 .karte .grossfeld .in { background: var(--surface-2); }
+/* Beschriftung im Feld. Ein einzelnes Feld bleibt halb so breit wie die Karte. */
+:is(.ergebnis, .vorgaben) .grossfelder { grid-template-columns: 1fr 1fr; }
+.ergebnis .grossfelder .link { justify-self: start; }
+:is(.ergebnis, .vorgaben) .grossfeld { gap: 0; padding: 9px 12px 7px; border-radius: 12px; background: var(--surface-2); }
+/* Noch kein Wert: Rand statt Fläche, wie in den Satzzeilen. */
+.vorgaben .grossfeld:has(input:placeholder-shown) { background: none; box-shadow: inset 0 0 0 1px var(--rand); }
+:is(.ergebnis, .vorgaben) .grossfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+:is(.ergebnis, .vorgaben) .grossfeld .in { background: none; box-shadow: none; padding: 0; }
+:is(.ergebnis, .vorgaben) .grossfeld input { min-height: 42px; color: var(--muted); }
+:is(.ergebnis, .vorgaben) .grossfeld.da input { color: var(--ink); font-weight: 400; }
+.small.einzug { padding: 0 6px; }
+.vorgaben .grossfelder.intervall > :nth-child(2) { grid-column: 1; } /* Arbeit und Pause nebeneinander */
 .stufen { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .stufen label { display: flex; align-items: center; gap: 8px; }
 .stufen label span { min-width: 18px; font-size: 13px; color: var(--muted); text-align: right; }
-.stufen input { width: 100%; min-width: 0; min-height: 42px; font-size: 20px; text-align: center; border: 0; border-radius: 11px; background: var(--surface); }
+.stufen input { width: 100%; min-width: 0; min-height: 42px; font-size: 20px; text-align: center; border: 0; border-radius: 11px; background: var(--surface-2); color: var(--muted); }
+.stufen .da input { color: var(--ink); }
+.stufen input:placeholder-shown { background: none; box-shadow: inset 0 0 0 1px var(--rand); }
 .teilfeld { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; font-size: 15px; }
 .teilfeld .in { display: flex; align-items: center; gap: 6px; flex: none; }
 .teilfeld input { width: 66px; min-height: 34px; font-size: 16px; text-align: right; padding: 0 6px; border: 0; border-radius: 8px; background: var(--surface-2); }

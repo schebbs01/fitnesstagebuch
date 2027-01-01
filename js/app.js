@@ -906,12 +906,20 @@ const SYM = {
   auf: sym('<path d="M5 9l7 7 7-7"/>', 2.2),
   zu: sym('<path d="M5 15l7-7 7 7"/>', 2.2),
   warm: sym('<path d="M12 3.5c.5 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5 .3 1.8 1 2.5 1.8 3C11.5 9.5 10.5 6.5 12 3.5z"/>'),
+  minus: sym('<path d="M5 12h14"/>', 2.2),
+  rechts: sym('<path d="M9 5l7 7-7 7"/>', 2.2),
+  kreis: sym('<circle cx="12" cy="12" r="8"/>'),
+  lupe: sym('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
   menue: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>`,
 };
 /** Leise Aktion mit Symbol. „+ Satz“ heißt für Vorlesehilfen „Satz hinzufügen“. */
 const leise = (aktion, id, symbol, text, { warn = false, vorlesen = "", mehr = "" } = {}) =>
   `<button class="link${warn ? " warn" : ""}" data-a="${aktion}"${id ? ` data-id="${esc(id)}"` : ""}${vorlesen ? ` aria-label="${vorlesen}"` : ""} ${mehr}>${SYM[symbol]}${text}</button>`;
 const plusLink = (aktion, id, text) => leise(aktion, id, "plus", text, { vorlesen: `${text} hinzufügen` });
+
+/** Rechts in einer Auswahlzeile: „Wählen“ mit Pfeil führt weiter, „○ Wählen“ und „✓ Gewählt“ bleiben auf dem Bildschirm. */
+const GEHT_WEITER = `<span class="go">Wählen${SYM.rechts}</span>`;
+const gewaehltText = (an) => `<span class="go">${an ? `${SYM.haken}Gewählt` : `${SYM.kreis}Wählen`}</span>`;
 
 const SPALTE = { gewicht_kg: "kg", wiederholungen: "Wdh", distanz_m: "km", dauer_s: "Zeit" };
 const spaltenText = (mg) => mg.map((k) => `<span class="${k}">${SPALTE[k]}</span>`).join("");
@@ -1109,9 +1117,9 @@ function vStart() {
   return `
   ${seitenKopf("Workout starten", { knopf: ["heute", "Abbrechen"] })}
   ${schemaHinweis()}
-  ${vStartAnlegen(bereit)}
-  <button class="btn big secondary" data-a="meineOeffnen" ${st.geladen.has("vorlagen") ? "" : "disabled"}>Meine Workouts${meineAnzahl() ? ` (${meineAnzahl()})` : ""}</button>
-  <button class="btn big secondary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout starten</button>
+  <div class="startwege">${vStartAnlegen(bereit)}
+    <div class="row2"><button class="btn big secondary" data-a="meineOeffnen" ${st.geladen.has("vorlagen") ? "" : "disabled"}>Meine Workouts${meineAnzahl() ? ` (${meineAnzahl()})` : ""}</button>
+      <button class="btn big secondary" data-a="workoutStarten" ${bereit ? "" : "disabled"}>Leeres Workout starten</button></div></div>
   ${st.geladen.has("eintraege") ? vStartVerlauf(bereit) : ""}
   <div class="spacer"></div>
   ${st.geladen.has("eintraege") ? vStartAktionen(bereit) : ""}`;
@@ -1459,7 +1467,9 @@ function vorlageTitel(v) {
 /** „5 Übungen“: Zahl der verschiedenen Übungen in einem Aufbau. */
 const uebungsZahl = (v) => mehrzahl(new Set(v.bloecke.flatMap((b) => b.uebungen.map((x) => x.uebung_id))).size, "Übung", "Übungen");
 /** Zeile unter dem Namen eines gespeicherten Workouts: „5 Übungen · zuletzt heute“. */
-const vorlageUntertitel = (v, zuletzt) => [uebungsZahl(v), zuletzt && "zuletzt " + verlauf.tagText(zuletzt.datum, heute(), gestern()).replace("Heute", "heute").replace("Gestern", "gestern")].filter(Boolean).join(" · ");
+const vorlageUntertitel = (v, zuletzt) => [uebungsZahl(v), zuletzt && "zuletzt " + tagKlein(zuletzt.datum)].filter(Boolean).join(" · ");
+/** Tag mitten im Satz: „zuletzt heute“. */
+const tagKlein = (datum) => verlauf.tagText(datum, heute(), gestern()).replace("Heute", "heute").replace("Gestern", "gestern");
 /** Blöcke einer Vorlage mit den Werten, mit denen der Start tatsächlich beginnt; `id` bleibt die des Vorlagen-Blocks. */
 const vorlageBloecke = (v) => vl.aufbauAusVorlage(v, v.bloecke.map((b) => b.id), sp.neueId, uebungMit, st.bestand.eintraege).bloecke
   .map((b) => ({ ...b, id: b.vorlage_block_id }));
@@ -1489,6 +1499,8 @@ function vMeine() {
   ${st.geladen.has("eintraege") ? vStartAktionen(bereit) : ""}`;
 }
 
+const BLATT = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16.5" rx="2.5"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>`;
+
 function vMeineListe() {
   const s = st.start?.art === "vorlage" ? st.start : (st.start = { ...neuerStart(), art: "vorlage" });
   if (!st.geladen.has("vorlagen")) return "";
@@ -1496,9 +1508,10 @@ function vMeineListe() {
   const zeilen = liste.map(({ vorlage: v, zuletzt }) => {
     const an = s.art === "vorlage" && s.id === v.id;
     return `<button class="zeile swahl" data-a="sWahl" data-art="vorlage" data-id="${esc(v.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(vorlageTitel(v))}</b><span class="sub">${esc(vorlageUntertitel(v, zuletzt))}</span></span>
-      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${an ? vStartBloecke(vorlageBloecke(v)) : ""}`;
+      ${gewaehltText(an)}</button>${an ? vStartBloecke(vorlageBloecke(v)) : ""}`;
   }).join("");
-  return `<div class="zeilen">${zeilen || `<p class="small">Noch keine gespeicherten Workouts. „Workout anlegen“ und dann „Speichern“ legt eins hier ab.</p>`}</div>`;
+  if (!zeilen) return `<div class="karte nochleer">${BLATT}<b>Noch keine gespeicherten Workouts.</b><span class="lbl">„Workout anlegen“ und dann „Speichern“ legt eins hier ab.</span></div>`;
+  return `<div class="block-liste">${zeilen}</div>`;
 }
 
 /** Kurzer Text zu den Sätzen einer Übung im Block: „3 × 20 Wdh“; „○“ steht für einen beim letzten Mal nicht gemachten Satz. */
@@ -1512,16 +1525,16 @@ function vStartVerlauf(bereit) {
   const liste = wo.workoutsZumStart(st.bestand.eintraege, heute(), s.tage);
   const zeilen = liste.map((e) => {
     const an = s.art !== "vorlage" && s.id === e.id;
-    const titel = [verlauf.tagText(e.datum, heute(), gestern()), e.dauer_s != null ? ein.dauerText(e.dauer_s) : null, e.name].filter(Boolean).join(" · ");
     const namen = [...new Set(e.bloecke.flatMap((b) => b.uebungen.map((x) => anzeigeName(uebungMit(x.uebung_id)))))].join(", ") || "ohne Übungen";
-    const sub = e.name ? uebungsZahl(e) : namen; // ohne Namen sagen die Übungen, welches Training es war
+    const titel = e.name || namen; // ohne Namen sagen die Übungen, welches Training es war
+    const sub = [verlauf.tagText(e.datum, heute(), gestern()), uebungsZahl(e), e.dauer_s != null ? ein.dauerText(e.dauer_s) : null].filter(Boolean).join(" · ");
     const detail = an ? vStartBloecke(e.bloecke) : "";
     return `<button class="zeile swahl" data-a="sWahl" data-art="verlauf" data-id="${esc(e.id)}" aria-pressed="${an}"><span class="stack"><b>${esc(titel)}</b><span class="sub">${esc(sub)}</span></span>
-      <span class="go">${an ? "Gewählt" : "Wählen"}</span></button>${detail}`;
+      ${gewaehltText(an)}</button>${detail}`;
   }).join("");
-  return `<section class="sec"><div class="eyebrow">Training wiederholen · ${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</div>
-    <div class="zeilen">${zeilen || `<p class="small">Kein Training in diesem Zeitraum.</p>`}</div>
-    ${s.tage === 7 ? `<button class="link" data-a="sAelter">Ältere anzeigen</button>` : ""}</section>`;
+  return `<section class="block-liste"><div class="lkopf"><h2>Training wiederholen</h2><span class="lbl">${s.tage === 7 ? "letzte 7 Tage" : "letzte 30 Tage"}</span></div>
+    ${zeilen || `<p class="small">Kein Training in diesem Zeitraum.</p>`}
+    ${s.tage === 7 ? `<div class="lfuss">${leise("sAelter", "", "auf", "Ältere anzeigen")}</div>` : ""}</section>`;
 }
 
 function startGewaehlt() {
@@ -1733,10 +1746,10 @@ const schrittKopf = (titel, unter = "") => seitenKopf(titel, {
   knopf: ["wSchrittZu", "Abbrechen"], unter: unter && `<span>${unter}</span>`, zurueck: st.workout.schritt.zurueck ? ["wSchrittZurueck", "‹ Zurück"] : null });
 
 function vWFormat() {
-  const opt = (f, text) => `<button class="option" data-a="wFormat" data-v="${f}"><b>${wo.FORMAT_NAME[f]}</b><span>${text}</span></button>`;
+  const opt = (f, text) => `<button class="zeile option" data-a="wFormat" data-v="${f}"><span class="stack"><b>${wo.FORMAT_NAME[f]}</b><span class="sub">${text}</span></span>${GEHT_WEITER}</button>`;
   return `
   ${schrittKopf("Neuer Block")}
-  <div class="optionen">
+  <div class="block-liste">
     ${opt("klassisch", "Sätze, auch auf Zeit. Mehrere Übungen nacheinander oder im Wechsel.")}
     ${opt("einmal", "Ein Wert, z. B. Warm up oder Lauf.")}
     ${opt("emom", "Jede Minute (oder alle 2, 3 …) eine neue Runde.")}
@@ -1752,15 +1765,22 @@ function vWFormat() {
 const RAHMEN_ZEIT = (k) => k !== "runden";
 const rahmenFelder = (format, r) => Object.fromEntries(fo.RAHMEN_FELDER[format].map((k) => [k, RAHMEN_ZEIT(k) ? ein.ziffernAusDauer(r[k]) : String(r[k] ?? "")]));
 
+/** Ist das Feld schon getippt? Dann dunkel statt grau, auch nach erneutem Zeichnen. Gemerkt im Schritt. */
+const daKlasse = (s, k) => (s.getippt?.[k] ? " da" : "");
+function merkeGetippt(el, k) {
+  (st.workout.schritt.getippt ||= {})[k] = true;
+  el.closest("label")?.classList.add("da");
+}
+
 /** Vorgaben eines Blocks mit Runden: für einen neuen Block vor der Übung, sonst zum Ändern. */
 function vWRahmen() {
   const s = st.workout.schritt;
-  const feld = (k) => `<label class="grossfeld"><span class="lbl">${fo.RAHMEN_NAME[k]}</span><span class="in">
+  const feld = (k) => `<label class="grossfeld${s.ziel ? " da" : daKlasse(s, k)}"><span class="lbl">${fo.RAHMEN_NAME[k]}</span><span class="in">
       <input data-b="wRahmen" data-k="${k}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${RAHMEN_ZEIT(k) ? "m:ss" : "0"}" value="${esc(RAHMEN_ZEIT(k) ? ein.ziffernAnzeige(s.felder[k]) : s.felder[k])}"></span></label>`;
   return `
-  ${schrittKopf(esc(wo.FORMAT_NAME[s.format]))}
-  <div class="grossfelder">${fo.RAHMEN_FELDER[s.format].map(feld).join("")}</div>
-  <button class="btn big primary" data-a="wRahmenOk">${s.ziel ? "Übernehmen" : "Weiter zur Übung"}</button>
+  ${schrittKopf(esc(wo.FORMAT_NAME[s.format]), s.ziel ? "Vorgaben ändern" : "Neuer Block")}
+  <div class="karte vorgaben"><div class="grossfelder ${s.format}">${fo.RAHMEN_FELDER[s.format].map(feld).join("")}</div>
+    <button class="btn big primary" data-a="wRahmenOk">${s.ziel ? "Übernehmen" : "Weiter zur Übung"}</button></div>
   <div class="spacer"></div>`;
 }
 
@@ -1801,18 +1821,20 @@ function wTreffer() {
     const u = uebungMit(id);
     const art = stamm.istVersteckt(u, st.bestand) ? "eigenständige Trainingsart" : taName(u.trainingsart_id);
     return `<button class="zeile" data-a="wWahl" data-id="${esc(id)}"><span class="stack"><b>${esc(anzeigeName(u))}</b>
-      <span class="sub">${esc(art)} · ${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " · je Seite" : ""}</span></span><span class="go">Wählen</span></button>`;
+      <span class="sub">${esc(art)} · ${esc(stamm.messgroessenText(u.messgroessen))}${u.je_seite ? " ·&nbsp;je&nbsp;Seite" : ""}</span></span>${GEHT_WEITER}</button>`;
   }).join("");
-  const neuZeile = q && !gleich ? `<button class="zeile neu" data-a="wNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b></span><span class="go">Anlegen</span></button>` : "";
+  const neuZeile = q && !gleich ? `<button class="zeile neu" data-a="wNeu"><span class="stack"><b>„${esc(q)}“ neu anlegen</b></span><span class="go">${SYM.plus}Anlegen</span></button>` : "";
   return zeilen + archiv.map(archivZeile).join("") + neuZeile + (!zeilen && !q ? `<p class="small">Noch keine Übung. Tippe den Namen oben ein, dann lässt sie sich anlegen.</p>` : "");
 }
+
+const schrittOrt = (s) => `${s.ziel ? "Weitere Übung im Block" : "Neuer Block"} · ${esc(wo.FORMAT_NAME[s.format])}`;
 
 function vWWahl() {
   const s = st.workout.schritt;
   return `
-  ${schrittKopf("Übung wählen", `${s.ziel ? "Weitere Übung im Block" : "Neuer Block"} · ${esc(wo.FORMAT_NAME[s.format])}`)}
-  <input class="textin" id="w-suche" data-b="wSuche" placeholder="Suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
-  <div class="zeilen" id="w-treffer">${wTreffer()}</div>
+  ${schrittKopf("Übung wählen", schrittOrt(s))}
+  <label class="suchfeld">${SYM.lupe}<input id="w-suche" data-b="wSuche" aria-label="Suchen oder neu anlegen" placeholder="Suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}"></label>
+  <div class="block-liste" id="w-treffer">${wTreffer()}</div>
   <div class="spacer"></div>`;
 }
 
@@ -1820,27 +1842,28 @@ function vWPlan() {
   const s = st.workout.schritt, u = uebungMit(s.uebung_id), pyramide = s.format === "pyramide";
   const mg = wo.messgroessenVon(u).filter((k) => !pyramide || k !== "wiederholungen");
   const l = wo.werteVomLetztenMal(u, st.bestand.eintraege);
-  const zuletzt = l
-    ? `Zuletzt ${esc(verlauf.tagText(l.datum, heute(), gestern()))}: ${esc(wo.letztesMalText(l, (w) => ein.werteText(w, u.je_seite)))}${l.ausWorkout ? "" : " (letzter Satz, noch kein Training mit dieser Übung)"}`
-    : "";
+  // Kurze Werte stehen im Kopf. Viele verschiedene Sätze würden ihn zu hoch machen, sie stehen darunter.
+  const werte = l ? wo.letztesMalText(l, (w) => ein.werteText(w, u.je_seite)) : "", kurz = werte.length <= 45;
+  const ort = l ? `Zuletzt ${esc(tagKlein(l.datum))}${kurz ? `: ${esc(werte)}` : ""}` : schrittOrt(s);
+  const dazu = [kurz ? "" : werte, l && !l.ausWorkout ? "Letzter Satz, noch kein Training mit dieser Übung." : ""].filter(Boolean);
   const name = (k) => (k === "wiederholungen" || k === "dauer_s") && u.je_seite ? `${stamm.MESSGROESSE_NAME[k]} je Seite` : stamm.MESSGROESSE_NAME[k];
-  const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld"><span class="lbl">${esc(name(k))}</span><span class="in">
+  const feld = (k) => { const e = EINGABE[k]; return `<label class="grossfeld${daKlasse(s, k)}"><span class="lbl">${esc(name(k))}</span><span class="in">
       <input data-b="wPlan" data-k="${k}" data-markieren inputmode="${e.modus}" ${e.modus === "numeric" ? 'pattern="[0-9]*"' : ""} autocomplete="off" placeholder="${e.platzhalter}" value="${esc(feldWert(k, s.felder))}">${e.einheit ? `<em>${e.einheit}</em>` : ""}</span></label>`; };
   return `
-  ${schrittKopf(esc(anzeigeName(u)))}
-  ${zuletzt ? `<p class="small">${zuletzt}</p>` : ""}
-  ${pyramide ? `<div class="stepper"><span class="lbl">Stufen</span><span class="ctl">
-    <button data-a="wStufenZahl" data-v="-1" aria-label="Eine Stufe weniger" ${s.stufen.length <= 1 ? "disabled" : ""}>−</button>
+  ${schrittKopf(esc(anzeigeName(u)), ort)}
+  ${dazu.map((t) => `<p class="small einzug">${esc(t)}</p>`).join("")}
+  <div class="karte vorgaben">${pyramide ? `<div class="stepper"><span class="lbl">Stufen</span><span class="ctl">
+    <button data-a="wStufenZahl" data-v="-1" aria-label="Eine Stufe weniger" ${s.stufen.length <= 1 ? "disabled" : ""}>${SYM.minus}</button>
     <b>${s.stufen.length}</b>
-    <button data-a="wStufenZahl" data-v="1" aria-label="Eine Stufe mehr" ${s.stufen.length >= fo.MAX_STUFEN ? "disabled" : ""}>+</button></span></div>
+    <button data-a="wStufenZahl" data-v="1" aria-label="Eine Stufe mehr" ${s.stufen.length >= fo.MAX_STUFEN ? "disabled" : ""}>${SYM.plus}</button></span></div>
   <div class="feld"><span class="lbl">Wiederholungen je Stufe${u.je_seite ? " und Seite" : ""}</span>
-    <div class="stufen">${s.stufen.map((t, i) => `<label><span>${i + 1}</span><input data-b="wStufen" data-i="${i}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Stufe ${i + 1}" value="${esc(t)}"></label>`).join("")}</div></div>` : `<div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
-    <button data-a="wPlanSaetze" data-v="-1" aria-label="Ein Satz weniger" ${s.saetze <= 1 ? "disabled" : ""}>−</button>
+    <div class="stufen">${s.stufen.map((t, i) => `<label class="${daKlasse(s, "stufe" + i).trim()}"><span>${i + 1}</span><input data-b="wStufen" data-i="${i}" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Stufe ${i + 1}" placeholder=" " value="${esc(t)}"></label>`).join("")}</div></div>` : `<div class="stepper"><span class="lbl">Sätze</span><span class="ctl">
+    <button data-a="wPlanSaetze" data-v="-1" aria-label="Ein Satz weniger" ${s.saetze <= 1 ? "disabled" : ""}>${SYM.minus}</button>
     <b>${s.saetze}</b>
-    <button data-a="wPlanSaetze" data-v="1" aria-label="Ein Satz mehr" ${s.saetze >= 30 ? "disabled" : ""}>+</button></span></div>`}
-  <div class="grossfelder">${mg.map(feld).join("")}</div>
-  <button class="btn big primary" data-a="wPlanOk">Übernehmen</button>
-  ${pyramide ? "" : `<p class="small">Gilt für alle Sätze in diesem Workout. Einzelne Sätze kannst du danach anpassen.</p>`}
+    <button data-a="wPlanSaetze" data-v="1" aria-label="Ein Satz mehr" ${s.saetze >= 30 ? "disabled" : ""}>${SYM.plus}</button></span></div>`}
+  ${mg.length ? `<div class="grossfelder">${mg.map(feld).join("")}</div>` : ""}
+  <button class="btn big primary" data-a="wPlanOk">Übernehmen</button></div>
+  ${pyramide ? "" : `<p class="small einzug">Gilt für alle Sätze in diesem Workout. Einzelne Sätze kannst du danach anpassen.</p>`}
   <div class="spacer"></div>`;
 }
 
@@ -3111,10 +3134,11 @@ document.addEventListener("input", (ev) => {
     if (b === "wRahmen" && w.schritt?.felder) {
       const k = el.dataset.k, z = ein.nurZiffern(el.value);
       w.schritt.felder[k] = z;
+      merkeGetippt(el, k);
       el.value = RAHMEN_ZEIT(k) ? ein.ziffernAnzeige(z) : z;
       return;
     }
-    if (b === "wStufen" && w.schritt) { el.value = w.schritt.stufen[el.dataset.i] = ein.nurZiffern(el.value); return; }
+    if (b === "wStufen" && w.schritt) { el.value = w.schritt.stufen[el.dataset.i] = ein.nurZiffern(el.value); merkeGetippt(el, "stufe" + el.dataset.i); return; }
     if (b === "wErg") {
       const f = w.erg?.[el.dataset.id], z = ein.nurZiffern(el.value);
       if (!f) return;
@@ -3146,6 +3170,7 @@ document.addEventListener("input", (ev) => {
     if (b === "wSuche" && w.schritt) { w.schritt.suche = el.value; $("w-treffer").innerHTML = wTreffer(); return; }
     if (b === "wPlan" && w.schritt?.felder) {
       const k = el.dataset.k, f = w.schritt.felder;
+      merkeGetippt(el, k);
       if (k === "dauer_s") { f.dauer_ziffern = ein.nurZiffern(el.value); el.value = ein.ziffernAnzeige(f.dauer_ziffern); }
       else f[EINGABE[k].feld] = el.value;
       return;
