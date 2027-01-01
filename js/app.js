@@ -277,6 +277,7 @@ function vAnmeldung() {
     <button class="btn big primary" type="submit">Anmelden</button>
     <p class="small einzug">Die Anmeldung braucht einmal Internet. Danach bleibt die App angemeldet, auch offline.</p>
   </form>
+  <p class="fuss">Fassung ${esc(APP_VERSION)}</p>
   <div class="spacer"></div>`;
 }
 

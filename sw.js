@@ -1,12 +1,12 @@
 // Service Worker: hält die App offline verfügbar, auch die Firebase-Bausteine (wie Technik-Test 2).
 // VERSION muss mit js/version.js übereinstimmen. Eine neue Versionsnummer erzeugt einen neuen
 // Zwischenspeicher, sonst käme ein Update nie auf dem iPhone an.
-const VERSION = "0.30.0";
+const VERSION = "0.30.1";
 const CACHE = "ft-" + VERSION;
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DATEIEN = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
-  "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./schrift/figtree.woff2",
+  "./symbol-180.png", "./symbol-192.png", "./symbol-512.png", "./schrift/figtree.woff2",
   "./js/app.js", "./js/speicher.js", "./js/schema.js", "./js/sicherung.js", "./js/anzeige.js", "./js/version.js", "./js/stamm.js", "./js/eintrag.js", "./js/verlauf.js", "./js/neustart.js", "./js/workout.js", "./js/vorlage.js", "./js/auswertung.js", "./js/format.js", "./js/bestwerte.js", "./js/garmin.js", "./js/diagramm.js",
   FB + "firebase-app.js", FB + "firebase-auth.js", FB + "firebase-firestore.js",
 ];

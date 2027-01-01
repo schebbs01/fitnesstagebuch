@@ -75,6 +75,7 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.29.1 am iPhone geprüft (Micha, 01.01.2027):** Datumsfeld passt. Die Knöpfe unten sollen gleich breit sein, umgesetzt in 0.29.2.
 - **0.29.2 am iPhone geprüft (Micha, 01.01.2027): passt alles.** Schritt 4 ist damit abgenommen.
 - **App-Symbol neu (01.01.2027), Fassung 0.30.0:** Figur im Liegestütz, dunkelgrün auf hellem Grün (Micha). Damit ist Design E fertig gebaut. Begründungen im Protokoll (Bau, 01.01.2027).
+- **0.30.0 am iPhone:** neues Symbol im Teilen-Menü, beim Ablegen aber nicht. In 0.30.1 heißen die Bilder anders, die Anmeldeseite zeigt die Fassung (01.01.2027).
 - **Nächster Schritt:** Micha legt die App am iPhone neu auf den Home-Bildschirm und prüft das Symbol. Danach ist Design E abgenommen.
 
 ## Einstieg

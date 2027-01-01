@@ -824,6 +824,10 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Dunkelgrün auf hellem Grün, weil das auf hellem und dunklem Hintergrund auffällt.
   - Selbst gezeichnet. Haltung und Proportionen richten sich nach einem Bild von Micha, das wahrscheinlich einer Bildagentur gehört. Deshalb ist es keine Kopie.
   - Die Zeichnung liegt in `docs/referenz/app-symbol/app-symbol.svg`. Daraus sind die drei Bilddateien erzeugt, ohne runde Ecken, denn die schneidet das iPhone selbst.
+- **0.30.0 am iPhone (Micha, 01.01.2027): Das neue Symbol steht im Teilen-Menü, beim Ablegen auf dem Home-Bildschirm aber nicht.** Vermutete Ursache: Die Bilder hießen wie vorher, und der Zwischenspeicher im Browser liefert beim ersten Öffnen noch die alte Seite. Sicher nachweisen lässt sich das nur am iPhone. **Geändert in 0.30.1:**
+  - Die Bilder heißen jetzt `symbol-180.png`, `symbol-192.png` und `symbol-512.png` und haben keine Durchsichtigkeit mehr. **Bei jedem neuen Symbol neue Dateinamen vergeben.**
+  - Die alten Dateien bleiben vorerst mit dem neuen Bild liegen, damit eine noch zwischengespeicherte alte Seite sie findet.
+  - Die Anmeldeseite zeigt unten die Fassung. So ist vor dem Ablegen zu sehen, ob die neue Seite geladen ist.
 
 ## Parkplatz
 

@@ -68,3 +68,14 @@ test("Service Worker hält alle eigenen Dateien der App vor", () => {
   for (const datei of ausCss) assert.ok(sw.includes(`"${datei}"`), `${datei} fehlt im Service Worker`);
   for (const [, datei] of sw.matchAll(/"(\.\/[^"]+)"/g)) assert.ok(existsSync(new URL("../" + datei, import.meta.url)), `${datei} gibt es nicht`);
 });
+
+test("App-Symbol: jede angegebene Datei gibt es, und sie liegt im Service Worker", () => {
+  const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  const sw = lies("sw.js");
+  const dateien = [lies("index.html").match(/rel="apple-touch-icon"[^>]*href="([^"]+)"/)[1], ...JSON.parse(lies("manifest.webmanifest")).icons.map((i) => i.src)];
+  assert.equal(dateien.length, 3);
+  for (const datei of dateien) {
+    assert.ok(existsSync(new URL("../" + datei, import.meta.url)), `${datei} gibt es nicht`);
+    assert.ok(sw.includes(`"./${datei}"`), `${datei} fehlt im Service Worker`);
+  }
+});
