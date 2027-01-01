@@ -802,6 +802,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
   - Schalter tragen eingeschaltet ein Häkchen, auch im Schnelleintrag.
 - **Test angepasst:** Der Auswahlpfeil steckt als Bild direkt im Stil („data:“). Der Test, ob der Service Worker alle Dateien vorhält, übergeht solche Bilder, echte Dateien prüft er weiter.
 - **Geprüft** im Browser mit dem Testkonto, hell und dunkel: alle vier Zeiträume, Balken antippen, Sprung zurück an dieselbe Stelle, Namen tippen mit Hinweis auf ähnliche Übungen, „Einseitige Übung“ mit Frage nach bisherigen Einträgen, „Zweite Übung“, Archiv. Beim Prüfen wurde nichts gespeichert oder gelöscht. Nur nachgestellt: leerer Verlauf und sehr lange Zahlen im Kopf.
+- **0.28.0 am iPhone geprüft (Micha, 01.01.2027): passt alles.**
 
 ## Parkplatz
 
