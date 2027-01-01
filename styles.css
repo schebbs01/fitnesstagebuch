@@ -236,6 +236,9 @@ dl.angaben dd { margin: 0; font-weight: 600; word-break: break-word; }
 .suchfeld input { flex: 1; min-width: 0; width: 100%; height: 42px; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: 16px; }
 /* Leeres Suchfeld: kein Platz für das „×“ zum Leeren, sonst wird der Hinweistext abgeschnitten. */
 .suchfeld input:placeholder-shown::-webkit-search-cancel-button { display: none; }
+/* Das iPhone rechnet beim Datumsfeld den Innenabstand zur Breite dazu, solange es sein eigenes Aussehen behält. */
+input.textin[type="date"] { -webkit-appearance: none; appearance: none; display: flex; align-items: center; min-width: 0; max-width: 100%; }
+input.textin[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .textin:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .karte .textin, .hinweis .textin { background-color: var(--surface-2); }
 
@@ -482,6 +485,7 @@ textarea.notiz { min-height: 64px; resize: vertical; }
 .actions.quer { flex-direction: row; align-items: center; gap: 8px; }
 .actions.quer .link { flex: none; padding: 0 12px 0 6px; }
 .actions.quer .btn { flex: 1; width: auto; }
+.actions.quer .btn.schmal { flex: none; padding: 0 18px; }
 .dauerzeile { display: flex; align-items: stretch; gap: 16px; }
 .dauerzeile .grossfeld { flex: 1; min-width: 0; }
 .pausenzeit { display: flex; flex-direction: column; }

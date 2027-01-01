@@ -1642,7 +1642,7 @@ function vWEntwurf(e) {
   <button class="btn big secondary" data-a="wBlockNeu" ${darfSchreiben() ? "" : "disabled"}>Block hinzufügen</button>
   <div class="spacer"></div>
   ${verwerfen}
-  <div class="actions quer">${verwerfenLink}${angepasst ? "" : `<button class="btn big secondary" data-a="wEntwurfSpeichern" ${bereit ? "" : "disabled"}>Speichern</button>`}${starten}</div>`;
+  <div class="actions quer">${verwerfenLink}${angepasst ? "" : `<button class="btn big secondary schmal" data-a="wEntwurfSpeichern" ${bereit ? "" : "disabled"}>Speichern</button>`}${starten}</div>`;
 }
 
 /** Getipptes Ergebnis eines Blocks mit Runden, beim ersten Anzeigen vorbefüllt: feste Rundenzahl oder das eingetragene Ergebnis. */

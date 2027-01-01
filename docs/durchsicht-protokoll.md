@@ -809,11 +809,14 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Umgebaut mit den Bausteinen der bisherigen Runden:** Anmeldung, „Verwalten“ (Trainingsarten, Workouts, Sicherung), Wiederherstellen, Daten importieren, „Workout anlegen“, „Workout anpassen“, „Workout bearbeiten“, „Training bearbeiten“, „Als Workout speichern?“. Daten und Abläufe unverändert, kein Tipp mehr.
 - **Ohne Rückfrage festgelegt:**
   - Löschen und Verwerfen stehen überall klein links neben dem Hauptknopf, wie schon bei „Training beenden“ und den Übungen. Die Rückfrage erscheint darüber und wird ins Bild geholt.
-  - „Angelegtes/Angepasstes Workout verwerfen“ heißt sichtbar nur „Verwerfen“, weil daneben „Speichern“ und „Starten“ stehen. Vorlesehilfen bekommen den langen Namen, die Rückfrage nennt ihn ganz. Im Datenmodell (Abschnitt 11) steht dafür „Abbrechen“; die App sagt schon seit 0.10.0 „verwerfen“. Offen, Frage an Micha.
+  - „Angelegtes/Angepasstes Workout verwerfen“ heißt sichtbar nur „Verwerfen“, weil daneben „Speichern“ und „Starten“ stehen. Vorlesehilfen bekommen den langen Namen, die Rückfrage nennt ihn ganz. Im Datenmodell (Abschnitt 11) stand dafür noch „Abbrechen“, die App sagt schon seit 0.10.0 „verwerfen“. Micha vorgelegt, ohne Einwand angeglichen (01.01.2027).
   - „Als Workout speichern?“: Die Abweichungen und „Workout aktualisieren“ stehen zusammen in einer Karte, das neue Workout mit Namen in der zweiten.
   - Bei den automatischen Kopien steht „Wählen“ mit Pfeil statt „Diese wählen“, weil es zum nächsten Bildschirm führt.
   - „Alle Läufe ansehen“ steht in der Vorschau-Karte.
 - **Geprüft** im Browser mit dem Testkonto, hell und dunkel. Dabei auch die übrigen Zustände aus der Anleitung: pausiertes, angelegtes und beendetes Training auf der Übersicht, EMOM, AMRAP, Intervall, For Time, Pyramide, Frei, „Zeit übernehmen“, Schnelleintrag mit Schalter „Grease the Groove“. Sie waren mit den früheren Runden schon umgestellt. Nur nachgestellt: „Als Workout speichern?“ und der Reiter „Workouts“ ohne Workouts. Wiederherstellen und Importieren nur bis zur Vorschau, es wurde nichts ausgeführt. Der Service Worker ließ sich im eingebauten Browser nicht anmelden, auch nicht für die veröffentlichte Fassung 0.28.0. Den Start ohne Netz prüft deshalb Micha am iPhone.
+- **0.29.0 am iPhone geprüft (Micha, 01.01.2027):** passt, bis auf zwei Punkte. **Behoben in 0.29.1:**
+  - Das Datumsfeld unter „Anderer Tag“ ragte rechts über die Karte. Das iPhone rechnet bei seinem eigenen Datumsfeld den Innenabstand zur Breite dazu. Das Feld hat jetzt das Aussehen der App, überall wo es vorkommt (Training, Schnelleintrag, Grease the Groove).
+  - „Speichern“ ist beim Anlegen eines Workouts nur so breit wie nötig, „Starten“ bekommt den Platz.
 
 ## Parkplatz
 
