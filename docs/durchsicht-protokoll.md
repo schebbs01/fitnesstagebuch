@@ -732,6 +732,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Bleibt wie bisher:** Der Kopf bleibt beim Scrollen stehen (31.12.2026). „Meine Workouts“ behält die feste Reihenfolge. Was im Entwurf fehlt, bleibt erhalten.
 - **Zu beobachten:** Der offene Haken wird rund und ähnelt dem „○“. Haken und „•••“ liegen eng beieinander.
 - **Schritt 1, Testseite `statusleiste-test/`:** drei Varianten für Uhrzeit und Akku am oberen Rand, jede mit eigenem Symbol. A wie die App heute, B und C mit dem Wert `default`. Veröffentlicht ohne neue Fassung, weil sich an der App nichts ändert. Wird nach dem Test gelöscht.
+- **Ergebnis am iPhone (Micha, 01.01.2027, hell und dunkel):** Mit `default` (B und C) reicht der Kopf bis an den oberen Rand, Uhrzeit und Akku sind im hellen Modus dunkel und im dunklen weiß. Die Farbangabe macht keinen sichtbaren Unterschied. Mit `black-translucent` und dunkelgrünem Streifen (A) legt das iPhone einen verwaschenen Streifen über den Kopf und macht den Titel unscharf. **Die App bekommt `default`.** Offen ist, ob ein vorhandenes Symbol den neuen Wert übernimmt. Dafür ist A nachträglich auf `default` umgestellt (Stand 2).
 
 ## Parkplatz
 
