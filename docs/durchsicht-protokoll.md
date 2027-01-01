@@ -733,7 +733,15 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Zu beobachten:** Der offene Haken wird rund und ähnelt dem „○“. Haken und „•••“ liegen eng beieinander.
 - **Schritt 1, Testseite `statusleiste-test/`:** drei Varianten für Uhrzeit und Akku am oberen Rand, jede mit eigenem Symbol. A wie die App heute, B und C mit dem Wert `default`. Veröffentlicht ohne neue Fassung, weil sich an der App nichts ändert. Wird nach dem Test gelöscht.
 - **Ergebnis am iPhone (Micha, 01.01.2027, hell und dunkel):** Mit `default` (B und C) reicht der Kopf bis an den oberen Rand, Uhrzeit und Akku sind im hellen Modus dunkel und im dunklen weiß. Die Farbangabe macht keinen sichtbaren Unterschied. Mit `black-translucent` und dunkelgrünem Streifen (A) legt das iPhone einen verwaschenen Streifen über den Kopf und macht den Titel unscharf. **Die App bekommt `default`.** Offen ist, ob ein vorhandenes Symbol den neuen Wert übernimmt. Dafür ist A nachträglich auf `default` umgestellt (Stand 2).
-- **Ein vorhandenes Symbol behält die alte Einstellung (Micha, 01.01.2027):** A zeigt `default` als Wert, das iPhone stellt aber weiter wie bei `black-translucent` dar. Für die neue Einstellung muss das App-Symbol einmal gelöscht und neu abgelegt werden. Geprüft wird noch, ob es mit altem Symbol ohne den eigenen Streifen auch gut aussieht (A, Stand 3).
+- **Ein vorhandenes Symbol behält die alte Einstellung (Micha, 01.01.2027):** A zeigt `default` als Wert, das iPhone stellt aber weiter wie bei `black-translucent` dar (Abstand oben 62 px, bei B und C 0 px). Für die neue Einstellung muss das App-Symbol einmal gelöscht und neu abgelegt werden. Geprüft wird noch, ob es mit altem Symbol ohne den eigenen Streifen auch gut aussieht (A, Stand 3).
+
+### 01.01.2027, Design E, Schritt 2: Grundlage (Fassung 0.24.0, auf dem Zweig `design-e`, noch nicht veröffentlicht)
+
+- **Umgestellt:** Farben und Werte aus `variablen.css`, Schrift Figtree, Kopf, Karten, Knöpfe, Felder, Haken, Umschalter, Auswahlknöpfe mit Häkchen, Leiste mit Symbolen. „Heute“ als Name der Startseite heißt „Übersicht“. Aufbau und Abläufe der einzelnen Bildschirme folgen in Schritt 3.
+- **Lime nur als Fläche:** Auf Weiß wäre es als Schrift oder Rand nicht zu lesen. Wo die alte Akzentfarbe Schrift war, steht jetzt Grau, Schwarz oder Dunkelgrün.
+- **Kopf:** „Abbrechen“ und „‹ Zurück“ rechts. Gibt es beide, steht „‹ Zurück“ in der Zeile darunter. Die Reiter in „Verwalten“, „Auswertung“ und auf der Seite einer Übung stehen schon jetzt im Kopf, weil sie auf dem hellen Hintergrund nicht zu erkennen wären. Der eigene Streifen am oberen Rand entfällt.
+- **Schrift in der App:** `schrift/figtree.woff2` (20 KB, Lizenz SIL Open Font License, liegt daneben). Der Verweis auf Google Fonts und der eigene Zwischenspeicher dafür entfallen. Ein Test prüft, dass der Service Worker jede Datei aus `styles.css` vorhält und keine fehlende Datei nennt, denn daran würde das ganze Update scheitern.
+- **Vor dem Veröffentlichen offen:** Ergebnis von Test A, Stand 3 (ob das vorhandene Symbol bleiben kann).
 
 ## Parkplatz
 

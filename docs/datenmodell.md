@@ -45,7 +45,7 @@ Version 0 beantwortet die Fragen 1 bis 3 (Abschnitt 12). Nicht gefragt und desha
 - **Alles frei anlegbar.** Trainingsarten und Übungen kommen vom Nutzer, nicht aus einer Bibliothek.
 - **Das Format gehört zum Block, nicht zur Übung.**
 - **Eingeben muss schneller gehen als Schreiben auf Papier.** Vorbefüllen mit den Werten vom letzten Mal ist deshalb überall die Regel.
-- **Wege in der Oberfläche sind beschriftet.** Kein bloßes „›“, kein unbeschriftetes Antippen einer Karte, kein langes Drücken.
+- **Wege in der Oberfläche sind beschriftet.** Kein bloßes „›“, kein unbeschriftetes Antippen einer Karte, kein langes Drücken. Ausgenommen sind nur die Leiste unten (Symbole) und der Knopf „+ …“ bei Grease the Groove. Beide tragen für Vorlesehilfen einen Namen.
 - **Stoppuhr ja, Intervall-Timer nein.** Start, Pause und Fertig speichern nur Zeitpunkte und funktionieren deshalb bei gesperrtem Bildschirm und geschlossener App.
 - **Lokal speichern, automatisch in Firebase spiegeln** (Firestore, Standort Frankfurt, kostenloser Spark-Tarif). Die App arbeitet offline und liefert Änderungen nach, sobald Netz da ist. Nur ein Gerät schreibt, ein Zusammenführen ist nicht nötig. Wiederherstellen heißt anmelden.
 - **Spiegelung ist keine Sicherung.** Sie überträgt Fehler genauso wie Einträge. Deshalb gibt es die Kopie vor jeder Schemaänderung (Abschnitt 13).
@@ -418,16 +418,18 @@ Leistung je Trainingsart = Summe über alle ihre Übungen, auch archivierte.
 
 Die Blockdauer dient in Version 0 nur der Anzeige.
 
-### Startseite
+### Übersicht (Startseite)
 
-- **Grease-the-Groove-Karte** direkt unter „Heute“, falls ein Tag läuft. Sie kann neben der Karte eines laufenden Workouts stehen.
+In der App heißt die Startseite „Übersicht“ (Micha, 01.01.2027). In diesem Dokument und in den Feldnamen (`auf_startseite`, `startseite_wert`) bleibt „Startseite“.
+
+- **Grease-the-Groove-Karte** ganz oben, falls ein Tag läuft. Sie kann neben der Karte eines laufenden Workouts stehen.
 - **Wochenüberblick** (Montag bis Sonntag, nach `datum`), drei Kacheln:
   - *Einträge:* Workout, Schnelleintrag und Grease-the-Groove-Tag zählen je 1.
   - *Trainingsdauer:* Summe `dauer_s`, unter 1 Stunde „45 Min“, ab 1 Stunde „1:30 Std.“.
   - *Distanz, Dauer oder Einträge* der Trainingsart mit `auf_startseite`, je nach `startseite_wert`. Die Kachel trägt deren Namen. Ohne eine solche Trainingsart entfällt die Kachel.
   - Archivierte Übungen zählen mit, ohne Kennzeichnung.
 - **„Zuletzt“:** drei Einträge, jede Zeile antippbar mit beschriftetem Weg, dazu ein beschrifteter Weg zur ganzen Verlaufsliste.
-- **Leiste unten** (31.12.2026): Heute, Verlauf, Auswertung, Verwalten. Sie steht nur in diesen vier Bereichen, nicht im Training und nicht in Formularen.
+- **Leiste unten** (31.12.2026): Übersicht, Verlauf, Auswertung, Verwalten, nur als Symbole mit Namen für Vorlesehilfen (01.01.2027). Sie steht nur in diesen vier Bereichen, nicht im Training und nicht in Formularen.
 - **Sicherungszeile** (Abschnitt 13).
 
 ### Verlaufsliste

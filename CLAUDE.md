@@ -21,7 +21,7 @@ Die Bedienung zeigt die Bildschirmskizze Version 5 (OneDrive `01_Projekte\App Fi
 
 - **Das Datenmodell ist verbindlich.** Willst du davon abweichen oder fehlt etwas, frag Micha. Nach seiner Entscheidung: Änderung in `docs/datenmodell.md` eintragen und in `docs/durchsicht-protokoll.md` unter „Bau“ begründen (Datum, Etappe, was, warum).
 - **Keine Workarounds.** Die App soll Umwege abschaffen. „Läuft schon, danach korrigieren“ ist keine Lösung für den Normalfall.
-- **Wege in der Oberfläche sind beschriftet.** Kein bloßes „›“, kein unbeschriftetes Antippen einer Karte, kein langes Drücken.
+- **Wege in der Oberfläche sind beschriftet.** Kein bloßes „›“, kein unbeschriftetes Antippen einer Karte, kein langes Drücken. Ausgenommen sind nur die Leiste unten (Symbole) und der Knopf „+ …“ bei Grease the Groove. Beide tragen für Vorlesehilfen einen Namen.
 - **Eingeben muss schneller gehen als Schreiben auf Papier.** Vorbefüllen mit den Werten vom letzten Mal ist die Regel.
 - **Eine Etappe nach der anderen** (A, B, C, D, siehe Projektstatus). Nichts aus späteren Etappen vorziehen, ohne zu fragen.
 - **Jede Etappe wird am iPhone abgenommen.** Micha probiert sie aus, erst dann beginnt die nächste. Sag ihm am Ende einer Etappe genau, was er prüfen soll.

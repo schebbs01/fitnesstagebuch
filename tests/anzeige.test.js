@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { sicherungsStand, kalendertag } from "../js/anzeige.js";
 import { APP_VERSION, kontoErlaubt } from "../js/version.js";
 
@@ -60,4 +60,10 @@ test("Service Worker hält alle eigenen Dateien der App vor", () => {
   for (const datei of ["./index.html", "./styles.css", ...module])
     assert.ok(sw.includes(`"${datei}"`), `${datei} fehlt im Service Worker`);
   assert.ok(html.includes('src="js/app.js"'));
+  // Ein falscher Pfad in DATEIEN ließe das ganze Update scheitern, eine fehlende Schrift fiele erst offline auf.
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const ausCss = [...css.matchAll(/url\("([^"]+)"\)/g)].map((m) => "./" + m[1]);
+  assert.ok(ausCss.length > 0);
+  for (const datei of ausCss) assert.ok(sw.includes(`"${datei}"`), `${datei} fehlt im Service Worker`);
+  for (const [, datei] of sw.matchAll(/"(\.\/[^"]+)"/g)) assert.ok(existsSync(new URL("../" + datei, import.meta.url)), `${datei} gibt es nicht`);
 });

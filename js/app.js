@@ -257,9 +257,18 @@ function schemaHinweis() {
 }
 
 // ---------- Ansichten ----------
+/**
+ * Kopf einer Ansicht: Titel links, „Abbrechen“ oder „‹ Zurück“ rechts. Gibt es beide, steht „‹ Zurück“ in der Zeile darunter.
+ * `knopf` und `zurueck`: [Aktion, Beschriftung, weitere Attribute]. `unter`: fertiges HTML für die zweite Zeile, z. B. Reiter.
+ */
+function seitenKopf(titel, { knopf = null, zurueck = null, unter = "", rechts = "", gross = false } = {}) {
+  const k = (x) => (x ? `<button class="link" data-a="${x[0]}" ${x[2] || ""}>${x[1]}</button>` : "");
+  return `<header class="bar${gross ? " gross" : ""}"><div class="oben"><h1>${titel}</h1>${rechts}${k(knopf)}</div>${unter || zurueck ? `<div class="unter">${unter || "<span></span>"}${k(zurueck)}</div>` : ""}</header>`;
+}
+
 function vAnmeldung() {
   return `
-  <header><div class="eyebrow">Fitness-Tagebuch</div><h1>Anmelden</h1></header>
+  ${seitenKopf("Anmelden", { rechts: "<p>Fitness-Tagebuch</p>" })}
   <form class="form" id="anmeldeformular">
     <label class="feld"><span class="lbl">E-Mail</span>
       <input class="textin" id="a-mail" type="email" autocomplete="username" inputmode="email" required></label>
@@ -278,7 +287,7 @@ function sicherungsZeile() {
 
 function vHeute() {
   return `
-  <header><div class="eyebrow">${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : st.nutzer.email === TESTKONTO ? " · Testkonto" : ""}</div><h1>Heute</h1></header>
+  ${seitenKopf("Übersicht", { gross: true, rechts: `<p>${esc(datumLang(new Date()))}${NUR_KONTO ? ` · ${kontoErlaubt(st.nutzer.email) ? "Testkonto" : "falsches Konto"}` : st.nutzer.email === TESTKONTO ? " · Testkonto" : ""}</p>` })}
   ${schemaHinweis()}
   ${gtgKarte()}
   ${vWoche()}
@@ -315,8 +324,15 @@ function heuteKnoepfe() {
 }
 
 /** Feste Leiste unten: die vier Bereiche der App. Nicht im Training und nicht in Formularen. */
-const BEREICHE = [["heute", "Heute"], ["verlauf", "Verlauf"], ["auswertung", "Auswertung"], ["verwalten", "Verwalten"]];
-const vLeiste = () => `<nav class="leiste" aria-label="Bereiche">${BEREICHE.map(([a, name]) => `<button data-a="${a}" ${st.ansicht === a ? `aria-current="page"` : ""}>${name}</button>`).join("")}</nav>`;
+const BEREICHE = [["heute", "Übersicht"], ["verlauf", "Verlauf"], ["auswertung", "Auswertung"], ["verwalten", "Verwalten"]];
+const BEREICH_SYMBOL = {
+  heute: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8.5 14.5l2.5 2.5 4.5-5"/><rect x="3.5" y="5" width="17" height="15.5" rx="3"/></svg>`,
+  verlauf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3"/><path d="M3.5 3.8v4.5H8M12 7.5V12l3.2 2"/></svg>`,
+  auswertung: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>`,
+  verwalten: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg>`,
+};
+const HEUTE_AKTIV = `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5v3M16.5 3.5v3" stroke="currentColor" stroke-width="2.2"/><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="currentColor"/><path d="M8.5 13l2.5 2.5 4.5-5" stroke="var(--leiste-an)" stroke-width="2"/></svg>`;
+const vLeiste = () => `<nav class="leiste" aria-label="Bereiche">${BEREICHE.map(([a, name]) => `<button data-a="${a}" ${st.ansicht === a ? `aria-current="page"` : ""} aria-label="${name}">${st.ansicht === a && a === "heute" ? HEUTE_AKTIV : BEREICH_SYMBOL[a]}</button>`).join("")}</nav>`;
 
 // ---------- „Zuletzt“ und Verlaufsliste (Datenmodell, Abschnitt 12) ----------
 // Jede Zeile trägt den beschrifteten Weg „Bearbeiten“. Schnelleintrag öffnet sein Formular,
@@ -377,7 +393,7 @@ function summenText(s) {
 }
 
 function vAuswertung() {
-  const kopf = `<header class="bar"><span></span><h2>Auswertung</h2><span></span></header>`;
+  const kopf = seitenKopf("Auswertung", { unter: `<div class="tabs"><button data-a="auswArt" data-v="monat" aria-pressed="${st.ausw.art === "monat"}">Monat</button><button data-a="auswArt" data-v="jahr" aria-pressed="${st.ausw.art === "jahr"}">Jahr</button></div>` });
   if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p><div class="spacer"></div>`;
   const z = st.ausw, bl = aw.blaettern(z.art, z.monat, heute(), st.bestand.eintraege);
   const t = aw.summentabelle(st.bestand, bl.zeitraum), td = di.trainingsdauerDiagramm(st.bestand.eintraege, bl.zeitraum);
@@ -390,7 +406,6 @@ function vAuswertung() {
   };
   const nav = (r, text) => `<button data-a="auswBlaettern" data-v="${esc(r.ziel || "")}" ${r.ziel ? "" : "disabled"}>${text}</button>`;
   return `${kopf}
-  <div class="tabs"><button data-a="auswArt" data-v="monat" aria-pressed="${z.art === "monat"}">Monat</button><button data-a="auswArt" data-v="jahr" aria-pressed="${z.art === "jahr"}">Jahr</button></div>
   <div class="blaettern">${nav(bl.zurueck, `‹ ${esc(bl.zurueck.text)}`)}<b>${esc(bl.titel)}</b>${nav(bl.weiter, `${esc(bl.weiter.text)} ›`)}</div>
   ${diagramm(td.diagramm, td.spalten, { wahl: z.wahl ?? null, aktion: "auswWahl", gesamtText: mehrzahl(t.anzahl, "Eintrag", "Einträge") })}
   ${t.gruppen.map((g) => `<section class="block-liste">${gruppe(g)}</section>`).join("")
@@ -401,7 +416,7 @@ function vAuswertung() {
 /** Seite einer Übung: je Messgröße ein Diagramm, darunter die Bestwerte (Datenmodell, Abschnitt 12). */
 function vUebung() {
   const u = uebungMit(st.ue.id);
-  const kopf = `<header class="bar"><button class="link" data-a="uebungZurueck">‹ Zurück</button><h2>${esc(anzeigeName(u))}</h2><span></span></header>`;
+  const kopf = seitenKopf(esc(anzeigeName(u)), { knopf: ["uebungZurueck", "‹ Zurück"] });
   if (!summenGeladen()) return `${kopf}<p class="small">Lädt …</p>`;
   if (!u) return `${kopf}<p class="small">Diese Übung gibt es nicht mehr.</p>`;
   const es = st.bestand.eintraege, tag = (d) => verlauf.tagText(d, heute(), gestern());
@@ -413,8 +428,7 @@ function vUebung() {
   const art = (st.ue.art ||= di.anfangsZeitraum(u, es, heute())), n = st.ue.zurueck || 0;
   const spalten = di.abschnitte(art, heute(), n), tage = di.tageMit(u, es);
   const frueher = !!tage && tage.erster < spalten[0].von;
-  return `${kopf}
-  <div class="tabs">${di.ZEITRAEUME.map(([v, name]) => `<button data-a="ueZeitraum" data-v="${v}" aria-pressed="${v === art}">${name}</button>`).join("")}</div>
+  return `${seitenKopf(esc(anzeigeName(u)), { knopf: ["uebungZurueck", "‹ Zurück"], unter: `<div class="tabs">${di.ZEITRAEUME.map(([v, name]) => `<button data-a="ueZeitraum" data-v="${v}" aria-pressed="${v === art}">${name}</button>`).join("")}</div>` })}
   <div class="blaettern spanne"><button data-a="ueBlaettern" data-v="1" ${frueher ? "" : "disabled"}>‹ Früher</button><b>${esc(di.spanneText(spalten[0].von, spalten.at(-1).bis))}</b><button data-a="ueBlaettern" data-v="-1" ${n ? "" : "disabled"}>Später ›</button></div>
   ${di.diagramme(u, es, spalten).map((x) => diagramm(x, spalten, { wahl: st.ue.wahl, aktion: "ueWahl" })).join("")}
   <p class="small">Antippen zeigt die Werte für ${{ halbjahr: "diese Woche", jahr: "diesen Monat" }[art] || "diesen Tag"}.</p>
@@ -464,7 +478,7 @@ function vVerlauf() {
     : !gruppen.length ? `<p class="small">Noch keine Einträge.</p>`
     : gruppen.map((g) => `<div class="ghead">${esc(g.titel)}</div>${g.eintraege.map(verlaufZeile).join("")}`).join("");
   return `
-  <header class="bar"><span></span><h2>Verlauf</h2><span></span></header>
+  ${seitenKopf("Verlauf")}
   <div class="zeilen">${inhalt}</div>
   <div class="spacer"></div>`;
 }
@@ -702,7 +716,7 @@ function vSchnell() {
   const reihe = [s.zuletzt, ...ein.zuletztBenutzt(st.bestand.eintraege), ...[...alle].sort((a, b) => anzeigeName(a).localeCompare(anzeigeName(b), "de-DE")).map((x) => x.id)];
   const knoepfe = [...new Set(reihe)].filter((id) => id && alle.some((x) => x.id === id)).slice(0, 4);
   if (s.uebung_id && !knoepfe.includes(s.uebung_id)) knoepfe.splice(3, 1, s.uebung_id);
-  const kacheln = knoepfe.map((id) => `<button class="kachel" data-a="qWahl" data-id="${esc(id)}" aria-pressed="${id === s.uebung_id}">${esc(anzeigeName(uebungMit(id)))}</button>`).join("");
+  const kacheln = knoepfe.map((id) => `<button class="kachel" data-a="qWahl" data-id="${esc(id)}" aria-pressed="${id === s.uebung_id}">${id === s.uebung_id ? HAKEN : ""}<span>${esc(anzeigeName(uebungMit(id)))}</span></button>`).join("");
   const mg = schnellMessgroessen(s, u);
   // Ein gespeicherter Eintrag behält sein eigenes „je Seite“, auch wenn die Übung inzwischen anders steht.
   const gespeichert = s.bearbeitet && st.bestand.eintraege.find((e) => e.id === s.bearbeitet)?.bloecke?.[0]?.uebungen?.[0];
@@ -714,15 +728,15 @@ function vSchnell() {
   const gtgMoeglich = u && !s.nurGtg && u.messgroessen.includes("wiederholungen") && !s.bearbeitet;
   const lage = gtgLage(), laeuft = !!u && gtgLaeuftMit(u.id);
   const andere = lage.zeilen.map((z) => anzeigeName(uebungMit(z.uebung_id))).join(", ");
-  const gtgText = laeuft ? "Diese Übung sammelst du heute schon, siehe Startseite."
+  const gtgText = laeuft ? "Diese Übung sammelst du heute schon, siehe Übersicht."
     : lage.e?.gtg_beendet_am ? "Heute schon beendet. Mit dem Start sammelst du weiter."
-    : andere ? `Kommt auf der Startseite zu ${andere} dazu.`
+    : andere ? `Kommt auf der Übersicht zu ${andere} dazu.`
     : "Einzelne Sätze über den Tag verteilt";
   const p = pruefeSchnell();
   // Speichern steht direkt unter den Zahlenfeldern und bleibt so auch bei offener Zifferntastatur sichtbar
   // (Micha, 28.11.2026: das Mitrücken über der Tastatur lag am iPhone hinter der Leiste der Tastatur).
   return `
-  <header class="bar"><button class="link" data-a="schnellAbbrechen">Abbrechen</button><h2>${s.nurGtg ? "Übung dazunehmen" : s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag"}</h2><span></span></header>
+  ${seitenKopf(s.nurGtg ? "Übung dazunehmen" : s.bearbeitet ? "Schnelleintrag bearbeiten" : "Schnelleintrag", { knopf: ["schnellAbbrechen", "Abbrechen"] })}
   <div class="feld"><span class="lbl">Übung</span>
     ${kacheln ? `<div class="kacheln">${kacheln}</div>` : `<p class="small">Noch keine Übung. Tippe den Namen unten ein, dann lässt sie sich anlegen.</p>`}
     <input class="textin" id="q-suche" data-b="qSuche" placeholder="Andere suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
@@ -908,7 +922,7 @@ function vSatzZeile(d, nr, mg, { felder, menue, p, name = "", ohneHaken = false,
     ${darueber ? "" : name ? `<span class="nr name">${wer}</span>` : `<span class="nr">${d.aufwaermsatz ? "Aufw." : nr}${zeichen}</span>`}
     <div class="satzfelder">${mg.map(eingabe).join("")}</div>
     ${ohneHaken ? "" : `<button class="haken" data-a="${p}Haken" data-id="${esc(d.id)}" aria-pressed="${!offen}" aria-label="Abhaken">${HAKEN}</button>`}
-    <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">…</button>
+    <button class="mehr" data-a="${p}Menue" data-id="${esc(d.id)}" aria-label="Satzmenü" aria-expanded="${menue === d.id}">•••</button>
   </div>${menueHtml}`;
 }
 
@@ -934,7 +948,7 @@ function vBearbeiten() {
         <div class="zeilen"><button class="btn danger" data-a="bLoeschen">Löschen</button><button class="btn secondary" data-a="bLoeschNein">Behalten</button></div></div>`
     : `<button class="link warn" data-a="bLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>${gtg ? "Tag löschen" : "Eintrag löschen"}</button>`;
   return `
-  <header class="bar"><button class="link" data-a="bAbbrechen">Abbrechen</button><h2>${gtg ? "Grease the Groove" : "Eintrag bearbeiten"}</h2><span></span></header>
+  ${seitenKopf(gtg ? "Grease the Groove" : "Eintrag bearbeiten", { knopf: ["bAbbrechen", "Abbrechen"] })}
   <p class="small">${esc(tagText)}${gtg && e.datum === heute() ? (e.gtg_beendet_am ? ". Für heute beendet." : ". Der Tag endet automatisch um Mitternacht.") : ""}</p>
   ${bloecke}
   <p class="small" id="b-offen">${esc(ein.offeneZeilenText(e))}</p>
@@ -1074,7 +1088,7 @@ function uebernehmeGetipptes() {
 function vStart() {
   const bereit = darfSchreiben() && st.geladen.has("eintraege") && st.geladen.has("uebungen");
   return `
-  <header class="bar"><button class="link" data-a="heute">Abbrechen</button><h2>Workout starten</h2><span></span></header>
+  ${seitenKopf("Workout starten", { knopf: ["heute", "Abbrechen"] })}
   ${schemaHinweis()}
   ${vStartAnlegen(bereit)}
   <button class="btn big secondary" data-a="meineOeffnen" ${st.geladen.has("vorlagen") ? "" : "disabled"}>Meine Workouts${meineAnzahl() ? ` (${meineAnzahl()})` : ""}</button>
@@ -1174,7 +1188,7 @@ function vWAbschluss(e) {
         <div class="zeilen"><button class="btn danger" data-a="wVerwerfen">Endgültig verwerfen</button><button class="btn secondary" data-a="wAbFrageNein">Behalten</button></div></div>`
     : `<button class="link warn" data-a="wAbVerwerfenFrage">Training verwerfen</button>`;
   return `
-  <header class="bar"><span></span><h2>Training beenden</h2><span></span></header>
+  ${seitenKopf("Training beenden")}
   ${schemaHinweis()}
   <div class="dauerzeile"><label class="grossfeld"><span class="lbl">Trainingsdauer</span><span class="in">
     <input id="ab-dauer" data-b="wAbDauer" data-markieren inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(ein.ziffernAnzeige(ziffern))}"></span></label>${vPausenzeit(e)}</div>
@@ -1251,7 +1265,7 @@ function vVorlagenFrage() {
   const { f, frage } = offeneVFrage();
   const t = frage.vorlage, titel = t ? esc(vorlageTitel(t)) : "";
   return `
-  <header class="bar"><span></span><h2>Als Workout speichern?</h2><span></span></header>
+  ${seitenKopf("Als Workout speichern?")}
   ${t ? `<div class="feld"><span>Anders als in „${titel}“:</span><ul class="abw">${frage.abweichungen.map((a) => `<li>${esc(abweichungText(a))}</li>`).join("")}</ul></div>` : ""}
   <p class="small">Gespeichert wird der ganze Aufbau, auch nicht abgehakte Sätze.</p>
   ${frage.aktualisieren ? `<button class="btn big primary" data-a="vfAktualisieren">Workout aktualisieren</button>` : ""}
@@ -1308,7 +1322,7 @@ function vWKorrektur(e) {
         <div class="zeilen"><button class="btn danger" data-a="wKLoeschen">Endgültig löschen</button><button class="btn secondary" data-a="wKFrageNein">Behalten</button></div></div>`
     : `<button class="link warn" data-a="wKLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Training löschen</button>`;
   return `
-  <header class="bar"><button class="link" data-a="wKAbbrechen">Abbrechen</button><h2>Training bearbeiten</h2><span></span></header>
+  ${seitenKopf("Training bearbeiten", { knopf: ["wKAbbrechen", "Abbrechen"] })}
   ${schemaHinweis()}
   ${original ? "" : `<div class="hinweis"><span>Dieses Training gibt es nicht mehr (auf einem anderen Gerät gelöscht?). Speichern legt es wieder an.</span></div>`}
   <p class="small">Änderungen gelten erst mit „Speichern“.</p>
@@ -1371,7 +1385,7 @@ function vWVorlage(e) {
         <div class="zeilen"><button class="btn danger" data-a="wVLoeschen">Löschen</button><button class="btn secondary" data-a="wVFrageNein">Behalten</button></div></div>`
     : `<button class="link warn" data-a="wVLoeschFrage" ${darfSchreiben() ? "" : "disabled"}>Workout löschen</button>`;
   return `
-  <header class="bar"><button class="link" data-a="wVAbbrechen">Abbrechen</button><h2>${v ? "Workout bearbeiten" : "Neues Workout"}</h2><span></span></header>
+  ${seitenKopf(v ? "Workout bearbeiten" : "Neues Workout", { knopf: ["wVAbbrechen", "Abbrechen"] })}
   ${schemaHinweis()}
   <input class="textin" id="v-name" data-b="wVName" placeholder="Name (optional)" autocomplete="off" autocapitalize="sentences" value="${esc(k.name)}">
   ${v ? `<p class="small">Mit diesen Werten beginnt der nächste Start.</p>` : ""}
@@ -1448,7 +1462,7 @@ const meineAnzahl = () => st.bestand.vorlagen.filter((v) => !v.archiviert).lengt
 function vMeine() {
   const bereit = darfSchreiben() && st.geladen.has("eintraege") && st.geladen.has("uebungen");
   return `
-  <header class="bar"><button class="link" data-a="meineZurueck">‹ Zurück</button><h2>Meine Workouts</h2><span></span></header>
+  ${seitenKopf("Meine Workouts", { knopf: ["meineZurueck", "‹ Zurück"] })}
   ${schemaHinweis()}
   ${st.geladen.has("eintraege") && st.geladen.has("uebungen") ? vMeineListe() : `<p class="small">Lädt …</p>`}
   <div class="spacer"></div>
@@ -1556,7 +1570,7 @@ function vWEntwurf(e) {
   const bereit = darfSchreiben() && e.bloecke.length > 0;
   const starten = `<button class="btn big primary" data-a="wEntwurfStarten" ${bereit ? "" : "disabled"}>Starten</button>`;
   return `
-  <header class="bar"><button class="link" data-a="wUebersicht">‹ Übersicht</button><h2>${angepasst ? "Workout anpassen" : "Workout anlegen"}</h2><span></span></header>
+  ${seitenKopf(angepasst ? "Workout anpassen" : "Workout anlegen", { knopf: ["wUebersicht", "‹ Übersicht"] })}
   ${schemaHinweis()}
   ${angepasst
     ? `<p class="small">Änderungen gelten nur für heute.${vorlage ? ` Das Workout „${esc(vorlageTitel(vorlage))}“ bleibt, wie es ist.` : ""}</p>`
@@ -1688,9 +1702,8 @@ function vWBlock(e, b) {
 }
 
 /** Kopfzeile eines Schritts: „Zurück“ zum vorigen Schritt (Eingaben bleiben), „Abbrechen“ verlässt das Anlegen. */
-const schrittKopf = (titel) => (st.workout.schritt.zurueck
-  ? `<header class="bar"><button class="link" data-a="wSchrittZurueck">‹ Zurück</button><h2>${titel}</h2><button class="link" data-a="wSchrittZu">Abbrechen</button></header>`
-  : `<header class="bar"><button class="link" data-a="wSchrittZu">Abbrechen</button><h2>${titel}</h2><span></span></header>`);
+const schrittKopf = (titel, unter = "") => seitenKopf(titel, {
+  knopf: ["wSchrittZu", "Abbrechen"], unter: unter && `<span>${unter}</span>`, zurueck: st.workout.schritt.zurueck ? ["wSchrittZurueck", "‹ Zurück"] : null });
 
 function vWFormat() {
   const opt = (f, text) => `<button class="option" data-a="wFormat" data-v="${f}"><b>${wo.FORMAT_NAME[f]}</b><span>${text}</span></button>`;
@@ -1770,8 +1783,7 @@ function wTreffer() {
 function vWWahl() {
   const s = st.workout.schritt;
   return `
-  ${schrittKopf("Übung wählen")}
-  <p class="small">${s.ziel ? "Weitere Übung im Block" : "Neuer Block"} · ${esc(wo.FORMAT_NAME[s.format])}</p>
+  ${schrittKopf("Übung wählen", `${s.ziel ? "Weitere Übung im Block" : "Neuer Block"} · ${esc(wo.FORMAT_NAME[s.format])}`)}
   <input class="textin" id="w-suche" data-b="wSuche" placeholder="Suchen oder neu anlegen" autocomplete="off" autocapitalize="words" value="${esc(s.suche)}">
   <div class="zeilen" id="w-treffer">${wTreffer()}</div>
   <div class="spacer"></div>`;
@@ -2057,8 +2069,7 @@ function vVerwalten() {
   const reiter = (k, l) => `<button data-a="reiter" data-v="${k}" aria-pressed="${st.reiter === k}">${l}</button>`;
   const inhalt = { uebungen: vReiterUebungen, trainingsarten: vReiterTrainingsarten, vorlagen: vReiterVorlagen, sicherung: vReiterSicherung }[st.reiter]();
   return `
-  <header class="bar"><span></span><h2>Verwalten</h2><span></span></header>
-  <div class="tabs">${reiter("uebungen", "Übungen")}${reiter("trainingsarten", "Trainingsarten")}${reiter("vorlagen", "Workouts")}${reiter("sicherung", "Sicherung")}</div>
+  ${seitenKopf("Verwalten", { unter: `<div class="tabs">${reiter("uebungen", "Übungen")}${reiter("trainingsarten", "Trainingsarten")}${reiter("vorlagen", "Workouts")}${reiter("sicherung", "Sicherung")}</div>` })}
   ${schemaHinweis()}
   ${inhalt}`;
 }
@@ -2170,7 +2181,7 @@ function vReiterSicherung() {
 // die Tastatur mitten im Tippen). Alles Übrige steht in #form-rest und wird bei Bedarf allein erneuert.
 
 const chip = (aktion, wert, gedrueckt, text, extra = "") =>
-  `<button class="chip" data-a="${aktion}" data-v="${esc(wert)}" aria-pressed="${!!gedrueckt}" ${extra}>${text}</button>`;
+  `<button class="chip" data-a="${aktion}" data-v="${esc(wert)}" aria-pressed="${!!gedrueckt}" ${extra}>${gedrueckt ? HAKEN : ""}${text}</button>`;
 const schalter = (aktion, an, titel, erklaerung, gesperrt = false) =>
   `<button class="toggle" data-a="${aktion}" aria-pressed="${!!an}" ${gesperrt ? "disabled" : ""}><span>${esc(titel)}<small>${esc(erklaerung)}</small></span><span class="sw"></span></button>`;
 /** Eine Antwort zu einer Frage, mit Punkt wie in einer Auswahlliste. */
@@ -2272,7 +2283,7 @@ function taFormRest(f) {
     ${uebungen.length ? `<button class="zeile" data-a="taUebungen"><span class="stack"><b>${mehrzahl(uebungen.length, "Übung", "Übungen")}</b><span class="sub">${esc(uebungen.map((u) => u.name + (u.archiviert ? " (archiviert)" : "")).join(", "))}</span></span><span class="go">Ansehen</span></button>` : ""}
     ${eigen ? `<div class="feld"><span class="lbl">Was wird erfasst?</span>${messgroessenChips("taMg", f.messgroessen)}
       ${f.neu ? "" : `<p class="small">Abwählen blendet nur aus. Gespeicherte Werte bleiben erhalten.</p>`}</div>` : ""}
-    ${werte.length ? schalter("taStart", f.auf_startseite, "Auf der Startseite zeigen",
+    ${werte.length ? schalter("taStart", f.auf_startseite, "Auf der Übersicht zeigen",
       andere ? `Geht bei genau einer Trainingsart. „${andere.name}“ verliert den Schalter.` : "Geht bei genau einer Trainingsart.") : ""}
     ${werte.length && f.auf_startseite ? `<div class="feld"><span class="lbl">Welcher Wert?</span><div class="chips">${werte.map((k) => chip("taWert", k, k === wert, stamm.STARTSEITE_NAME[k])).join("")}</div></div>` : ""}
     ${f.neu ? "" : `<p class="small">Umbenennen wirkt sich auf alle bisherigen und zukünftigen Einträge aus.</p>`}
@@ -2285,7 +2296,7 @@ function vRueckfrage(f) {
   const r = f.rueckfrage;
   const ta = st.bestand.trainingsarten.find((t) => t.id === f.trainingsart_id);
   return `
-  <header class="bar"><button class="link" data-a="rueckfrageZurueck">Zurück</button><h2>Zweite Übung</h2><span></span></header>
+  ${seitenKopf("Zweite Übung", { knopf: ["rueckfrageZurueck", "Zurück"] })}
   <p>${esc(ta?.name)} bekommt eine zweite Übung. Deine bisherigen Einträge stehen dann unter der Übung „${esc(r.bisherige.name)}“.</p>
   <label class="feld"><span class="lbl">Bisherige Übung heißt künftig</span>
     <input class="textin" id="f-bisherige" data-b="nameBisherige" data-markieren value="${esc(r.nameBisherige)}" autocomplete="off"></label>
@@ -2308,7 +2319,7 @@ function vFormular() {
   const titel = f.art === "uebung" ? (f.neu ? "Neue Übung" : "Übung bearbeiten") : (f.neu ? "Neue Trainingsart" : "Trainingsart bearbeiten");
   const platzhalter = f.art === "uebung" ? "z. B. Kreuzheben" : "z. B. Schwimmen";
   return `
-  <header class="bar"><button class="link" data-a="fAbbrechen">Abbrechen</button><h2>${titel}</h2><span></span></header>
+  ${seitenKopf(titel, { knopf: ["fAbbrechen", "Abbrechen"] })}
   <label class="feld"><span class="lbl">Name</span>
     <input class="textin" id="f-name" data-b="name" ${f.neu ? "" : "data-markieren"} value="${esc(f.name)}" placeholder="${platzhalter}" autocomplete="off" autocapitalize="words"></label>
   <div id="form-rest" class="form-rest">${formRest()}</div>`;
@@ -2504,7 +2515,7 @@ function vergleichsTabelle(bestandJetzt, bestandDanach) {
 
 function vWiederherstellen() {
   const wh = st.wh;
-  const kopf = `<header class="bar"><button class="link" data-a="whAbbrechen">Abbrechen</button><h2>Wiederherstellen</h2><span></span></header>`;
+  const kopf = seitenKopf("Wiederherstellen", { knopf: ["whAbbrechen", "Abbrechen"] });
   const ohneNetz = navigator.onLine ? "" : `<div class="hinweis"><b>Kein Internet</b><span>Wiederherstellen braucht Netz.</span></div>`;
 
   if (wh.phase === "quelle") {
@@ -2571,7 +2582,7 @@ const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 
 function vGarmin() {
   const gi = st.gi;
-  const kopf = `<header class="bar"><button class="link" data-a="giAbbrechen" ${gi.phase === "laeuft" ? "disabled" : ""}>Abbrechen</button><h2>Daten importieren</h2><span></span></header>`;
+  const kopf = seitenKopf("Daten importieren", { knopf: ["giAbbrechen", "Abbrechen", `${gi.phase === "laeuft" ? "disabled" : ""}`] });
   const ohneNetz = navigator.onLine ? "" : `<div class="hinweis"><b>Kein Internet</b><span>Die Übernahme braucht Netz.</span></div>`;
   if (gi.phase === "laeuft") return `${kopf}<div class="hinweis"><b>Wird übernommen …</b><span>Erst eine Kopie des jetzigen Stands, dann die Läufe. Bitte die App offen lassen.</span></div>`;
   if (gi.phase === "fehler") return `${kopf}

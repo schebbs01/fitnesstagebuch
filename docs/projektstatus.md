@@ -60,8 +60,8 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.22.0 am iPhone geprüft (Micha, 31.12.2026): passt.**
 - **Grease the Groove mit mehreren Übungen und „Für heute beenden“ gebaut und im Browser mit dem Testkonto geprüft (31.12.2026), Fassung 0.23.0,** Schemaversion 5 (Datenmodell, Abschnitt 8; Protokoll, Bau). Am iPhone zu prüfen. Damit sind alle vier Schritte vom 31.12.2026 gebaut.
 - **0.23.0 am iPhone geprüft (Micha, 31.12.2026): passt. Etappe B abgenommen (Micha, 31.12.2026).** In 0.23.1 heißt der Schalter im Schnelleintrag „Grease the Groove“ statt „Über den Tag sammeln“ (Protokoll, Bau).
-- **Design E entschieden (Micha, 01.01.2027):** Das neue Aussehen liegt in `01_Design\Uebergabe-Design-E`, Plan und Entscheidungen stehen im Protokoll (Bau, 01.01.2027). An der App ist noch nichts geändert, online bleibt Fassung 0.23.1.
-- **Nächster Schritt:** Design E, Schritt 1: Der Wert `default` passt am iPhone (Micha, 01.01.2027). Micha prüft noch, ob ein vorhandenes Symbol ihn übernimmt (Testseite A, Stand 2). Danach Schritt 2, die Grundlage, auf dem Zweig `design-e`.
+- **Design E entschieden (Micha, 01.01.2027):** Das neue Aussehen liegt in `01_Design\Uebergabe-Design-E`, Plan und Entscheidungen stehen im Protokoll (Bau, 01.01.2027). Online ist weiter Fassung 0.23.1. **Schritt 2, die Grundlage, ist auf dem Zweig `design-e` gebaut (Fassung 0.24.0)** und im Browser mit dem Testkonto hell und dunkel geprüft, noch nicht veröffentlicht.
+- **Nächster Schritt:** Micha öffnet Testseite A (Stand 3) über das vorhandene Symbol. Sie zeigt, ob das App-Symbol neu abgelegt werden muss. Danach 0.24.0 veröffentlichen und am iPhone prüfen, dann Schritt 3, Runde Training.
 
 ## Einstieg
 
@@ -191,7 +191,7 @@ Begründungen im Durchsicht-Protokoll, Regeln im Datenmodell.
 
 ### Oberfläche
 
-- Wege sind beschriftet: kein bloßes „›“, kein unbeschriftetes Antippen, kein langes Drücken.
+- Wege sind beschriftet: kein bloßes „›“, kein unbeschriftetes Antippen, kein langes Drücken. Ausgenommen sind die Leiste unten und der Knopf „+ …“ bei Grease the Groove.
 - Eingeben muss schneller gehen als Schreiben auf Papier.
 - Keine Skizze Version 6. Für den Bau gelten Datenmodell und Skizze v5, bei Abweichung das Datenmodell.
 - Bau im Code-Bereich der Claude-App. Repository außerhalb von OneDrive, gesichert auf GitHub. Die Dokumente im Repository sind die gültige Fassung (26.11.2026).
