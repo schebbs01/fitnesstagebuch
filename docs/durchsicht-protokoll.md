@@ -743,7 +743,7 @@ Grundlage: `01_Design\Uebergabe-Design-E` mit `ANLEITUNG.md`. Geändert wird nur
 - **Schrift in der App:** `schrift/figtree.woff2` (20 KB, Lizenz SIL Open Font License, liegt daneben). Der Verweis auf Google Fonts und der eigene Zwischenspeicher dafür entfallen. Ein Test prüft, dass der Service Worker jede Datei aus `styles.css` vorhält und keine fehlende Datei nennt, denn daran würde das ganze Update scheitern.
 - **Symbol neu anlegen:** Micha legt erst das neue Symbol an, meldet sich dort an und vergleicht die Daten. Erst danach löscht er das alte. So geht nichts verloren, falls die Anmeldung hakt.
 
-### 01.01.2027, Design E, Schritt 3, Runde Training (Fassung 0.25.0)
+### 01.01.2027, Design E, Schritt 3, Runde Training (Fassung 0.25.0, veröffentlicht am 01.01.2027)
 
 - **0.24.0 am iPhone geprüft (Micha): passt alles.** Das App-Symbol ist neu angelegt. Ganz zum Schluss von Design E wird das App-Symbol selbst an das neue Aussehen angepasst (Micha).
 - **Umgebaut nach den Entwürfen 12 bis 14:** Uhrleiste mit „‹ Übersicht“ links, Uhr in der Mitte, „Start 16:45 Uhr“; Satzzeilen mit „Satz 1“, festen Feldbreiten und Einheiten einmal über den Spalten; leise Aktionen mit Symbol; Ergebnis mit grünem Haken; „Training beenden“ mit der Dauer groß im Kopf, „Training verwerfen“ klein neben „Speichern“.

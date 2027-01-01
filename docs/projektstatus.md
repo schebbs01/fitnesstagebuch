@@ -62,7 +62,7 @@ Stand: 01.01.2027. Wird bei jedem größeren Schritt aktualisiert.
 - **0.23.0 am iPhone geprüft (Micha, 31.12.2026): passt. Etappe B abgenommen (Micha, 31.12.2026).** In 0.23.1 heißt der Schalter im Schnelleintrag „Grease the Groove“ statt „Über den Tag sammeln“ (Protokoll, Bau).
 - **Design E entschieden (Micha, 01.01.2027):** Das neue Aussehen liegt in `01_Design\Uebergabe-Design-E`, Plan und Entscheidungen stehen im Protokoll (Bau, 01.01.2027). **Schritt 2, die Grundlage, ist gebaut (Fassung 0.24.0),** im Browser mit dem Testkonto hell und dunkel geprüft und am 01.01.2027 veröffentlicht.
 - **0.24.0 am iPhone geprüft (Micha, 01.01.2027): passt alles,** das App-Symbol ist neu angelegt.
-- **Design E, Schritt 3, Runde Training gebaut (01.01.2027), Fassung 0.25.0:** laufendes Training, Blöcke nach Uhr und „Training beenden“, im Browser mit dem Testkonto geprüft. Begründungen im Protokoll (Bau, 01.01.2027).
+- **Design E, Schritt 3, Runde Training gebaut und veröffentlicht (01.01.2027), Fassung 0.25.0:** laufendes Training, Blöcke nach Uhr und „Training beenden“, im Browser mit dem Testkonto geprüft. Begründungen im Protokoll (Bau, 01.01.2027).
 - **Nächster Schritt:** Micha prüft 0.25.0 am iPhone. Danach Design E, Schritt 3, Runde „Training vorbereiten“ (Entwürfe 04 bis 11).
 - **Ganz zum Schluss von Design E (Micha, 01.01.2027):** das App-Symbol an das neue Aussehen anpassen.
 

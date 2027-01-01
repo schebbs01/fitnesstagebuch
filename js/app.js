@@ -1722,8 +1722,8 @@ function vWBlock(e, b) {
     }).join("");
   }
   const notizOffen = w.notizOffen.includes(b.id) || textWert("notiz");
-  const fuss = `<div class="wbfuss">${plus}${einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : plusLink("wUebungNeu", b.id, "Übung")}
-      ${notizOffen ? "" : plusLink("wNotizAuf", b.id, "Notiz")}</div>
+  const aktionen = [plus, einmal || (mitRunden && fo.hatErgebnis(b)) ? "" : plusLink("wUebungNeu", b.id, "Übung"), notizOffen ? "" : plusLink("wNotizAuf", b.id, "Notiz")].join("");
+  const fuss = `${aktionen ? `<div class="wbfuss">${aktionen}</div>` : ""}
     ${notizOffen ? `<textarea class="textin notiz" id="notiz-${esc(b.id)}" data-b="wText" data-k="notiz:${esc(b.id)}" rows="2" placeholder="${b.format === "frei" ? "Ablauf notieren, z. B. 3 Runden auf Zeit" : "Notiz zum Block"}">${esc(textWert("notiz"))}</textarea>` : ""}`;
   return `<article class="karte block wblock" id="blk-${esc(b.id)}">${kopf}${frage}${ablauf}${inhalt}${fuss}${imKorrektur() && !(mitRunden && (b.format === "for_time" || !fo.hatErgebnis(b))) ? vBlockdauer(b) : ""}</article>`;
 }
